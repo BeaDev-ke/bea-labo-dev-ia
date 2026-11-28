@@ -9,8 +9,6 @@ import {
   Bold,
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Contrast,
   Copy,
@@ -25,10 +23,8 @@ import {
   FolderOpen,
   Heart,
   Highlighter,
-  Image as ImageIcon,
   Italic,
   KeyRound,
-  Layers,
   Loader2,
   Maximize2,
   Minimize2,
@@ -48,20 +44,18 @@ import {
   Search,
   Send,
   Shapes,
-  Sliders,
   Smile,
   Snowflake,
   Sparkles,
-  Square,
   Strikethrough,
   Trash2,
   Type,
   Underline,
   Undo2,
-  Video,
   Volume2,
   VolumeX,
   Wand2,
+  X,
 } from 'lucide-react';
 import {
   AspectRatio,
@@ -99,27 +93,27 @@ import {
   DEFAULT_LUMETRI,
   DEFAULT_TRANSFORM,
   LUMETRI_PRESETS,
+  buildGradientFromHex,
   buildLumetriCssFilter,
   computeDualClipTransitionCss,
   exportCompositedMontageVideo,
+  extractVideoSceneGallery,
   getDimensionsForRatio,
 } from '../services/videoCompositorService';
 import {
-  StudioPlacedElement,
   StudioSlidePage,
   StudioTextItem,
   executeAndreaMontageInstruction,
 } from '../services/andreaMontageAgent';
+import { GradientColorGaugePicker } from './GradientColorGaugePicker';
 
-type WriterMenuId =
+type TopWriterPanelId =
+  | null
   | 'fichier'
   | 'edition'
   | 'insertion'
-  | 'format'
-  | 'effets'
-  | 'montage_pro'
-  | 'transitions'
-  | 'audio';
+  | 'fonds_cadres'
+  | 'couleurs';
 
 type InspectorTabId =
   | 'montage_pro'
@@ -127,7 +121,6 @@ type InspectorTabId =
   | 'transitions'
   | 'audio'
   | 'texte'
-  | 'cadres'
   | 'elements'
   | 'gifs';
 
@@ -164,10 +157,10 @@ const FONT_OPTIONS = [
 ];
 
 const TRANSITION_OPTIONS: Array<{ id: ClipTransitionType; label: string; desc: string }> = [
-  { id: 'fade', label: 'Fondu enchaîné', desc: 'Dissolution fluide entre Vidéo 1 et Vidéo 2' },
-  { id: 'white_flash', label: 'Flash blanc', desc: 'Éclat lumineux sur le cut pour rythme fort' },
-  { id: 'slide', label: 'Glisser latéral', desc: 'La vidéo 2 glisse par-dessus la vidéo 1' },
-  { id: 'push', label: 'Pousser (Push)', desc: 'La vidéo 2 pousse la vidéo 1 hors cadre' },
+  { id: 'fade', label: 'Fondu enchaîné', desc: 'Dissolution fluide entre deux scènes ou vidéos' },
+  { id: 'white_flash', label: 'Flash blanc', desc: 'Éclat lumineux sur la coupe pour rythme fort' },
+  { id: 'slide', label: 'Glisser latéral', desc: 'Le clip suivant glisse par-dessus le premier' },
+  { id: 'push', label: 'Pousser (Push)', desc: 'Le nouveau plan pousse le précédent hors cadre' },
   { id: 'zoom_in', label: 'Zoom avant', desc: 'Grossissement dynamique vers le plan suivant' },
   { id: 'zoom_out', label: 'Zoom arrière', desc: 'Recul optique fluide vers la scène suivante' },
   { id: 'masking', label: 'Masquage rideau', desc: 'Ouverture géométrique progressive entre plans' },
@@ -219,16 +212,15 @@ const ESSENTIAL_GRAPHICS = [
 ];
 
 const VIDEO_EFFECT_LIST = [
-  { id: 'none', label: 'Aucun effet', cat: 'Base' },
-  { id: 'glow', label: 'Halo Cinéma', cat: 'Mouvement' },
-  { id: 'blur', label: 'Flou Gaussien', cat: 'Flou' },
-  { id: 'shake', label: 'Secousse Caméra', cat: 'Mouvement' },
-  { id: 'vignette', label: 'Vignette Sombre', cat: 'Distorsion' },
-  { id: 'prism', label: 'Prisme Chromatique', cat: 'Distorsion' },
+  { id: 'none', label: 'Aucun effet' },
+  { id: 'glow', label: 'Halo Cinéma' },
+  { id: 'blur', label: 'Flou Gaussien' },
+  { id: 'shake', label: 'Secousse Caméra' },
+  { id: 'vignette', label: 'Vignette Sombre' },
+  { id: 'prism', label: 'Prisme Chromatique' },
 ];
 
 const BODY_EFFECT_LIST = [
-  { id: 'none', label: 'Aucun effet corporel' },
   { id: 'aura_neon', label: 'Contour Néon Sujet' },
   { id: 'clone_echo', label: 'Écho Mouvement' },
   { id: 'halo_lumiere', label: 'Halo Énergétique' },
@@ -251,6 +243,8 @@ const SPEED_CURVE_PRESETS: Array<{ id: VideoScene['speedCurve']; label: string; 
   { id: 'flash', label: 'Flash 2.0x', speed: 2.0 },
 ];
 
+const WAVEFORM_BARS = [28, 52, 74, 42, 88, 65, 34, 92, 58, 46, 80, 68, 36, 84, 62, 48, 76, 54, 90, 44, 66, 38, 72, 50];
+
 export const MontageStudio: React.FC<MontageStudioProps> = ({
   initialViewMode = 'montage',
   onViewModeChange,
@@ -262,10 +256,9 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     onViewModeChange?.(isExpandedWorkspace ? 'fullscreen_studio' : 'montage');
   }, [isExpandedWorkspace, onViewModeChange]);
 
-  // Menus & Navigation LibreOffice Writer / Draw + Premiere Pro
-  const [activeWriterMenu, setActiveWriterMenu] = useState<WriterMenuId>('format');
-  const [isInsertDropdownOpen, setIsInsertDropdownOpen] = useState(false);
-  const [activeInspectorTab, setActiveInspectorTab] = useState<InspectorTabId>('cadres');
+  // Barre supérieure LibreOffice Writer (menus disjoints du panneau de droite !)
+  const [openTopPanel, setOpenTopPanel] = useState<TopWriterPanelId>(null);
+  const [activeInspectorTab, setActiveInspectorTab] = useState<InspectorTabId>('montage_pro');
   const [activeTool, setActiveTool] = useState<PremiereToolId>('select');
   const [mobilePanel, setMobilePanel] = useState<'canvas' | 'proprietes' | 'andrea'>('canvas');
 
@@ -274,8 +267,12 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
   const [statusMessage, setStatusMessage] = useState<string>('');
   const [isExportingVideo, setIsExportingVideo] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
+  const [customBgHex, setCustomBgHex] = useState('#2563eb');
 
-  // Scènes / Pistes Vidéo (Multi-vidéos réelles : Clip 1, Clip 2...)
+  // Timeline studio de musique masquée par défaut jusqu'à l'insertion d'un fichier multimédia
+  const [hasInsertedMultimedia, setHasInsertedMultimedia] = useState(false);
+
+  // Scènes / Pistes Multimédia
   const [scenes, setScenes] = useState<VideoScene[]>([
     {
       id: 'sc_1',
@@ -285,34 +282,12 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       duration: 4,
       thumbnailUrl: '',
       trackLayer: 1,
-      description: 'Vidéo 1 — Ouverture',
+      description: 'Scène 1',
       cameraMovement: 'Plan fixe',
       colorGrade: 'Neutre Rec.709',
-      subtitleSnippet: 'Bienvenue dans votre montage multi-pistes.',
+      subtitleSnippet: 'Séquence d’ouverture',
       transitionToNext: 'white_flash',
       transitionDuration: 0.8,
-      speed: 1,
-      speedCurve: 'normal',
-      lumetri: { ...DEFAULT_LUMETRI },
-      transform: { ...DEFAULT_TRANSFORM },
-      chromaKey: { ...DEFAULT_CHROMA_KEY },
-      mask: { type: 'none', feather: 10, scale: 100, x: 50, y: 50 },
-      animation: { inAnim: 'Aucun', outAnim: 'Aucun', comboAnim: 'Aucun', duration: 0.6 },
-    },
-    {
-      id: 'sc_2',
-      sceneNumber: 2,
-      startTime: 4,
-      endTime: 8,
-      duration: 4,
-      thumbnailUrl: '',
-      trackLayer: 2,
-      description: 'Vidéo 2 — Enchaînement',
-      cameraMovement: 'Travelling fluide',
-      colorGrade: 'Neutre Rec.709',
-      subtitleSnippet: 'Transition dynamique vers la deuxième séquence.',
-      transitionToNext: 'fade',
-      transitionDuration: 0.7,
       speed: 1,
       speedCurve: 'normal',
       lumetri: { ...DEFAULT_LUMETRI },
@@ -324,7 +299,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
   ]);
   const [selectedSceneId, setSelectedSceneId] = useState<string>('sc_1');
 
-  // Pages / Diaporamas (LibreOffice Draw + Visuels)
+  // Pages / Diapos (LibreOffice Draw)
   const [slides, setSlides] = useState<StudioSlidePage[]>([
     {
       id: 'slide_1',
@@ -383,10 +358,8 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const stageCanvasRef = useRef<HTMLDivElement | null>(null);
 
-  // Inputs cachés d'import (+ Insertion -> Vidéo 1 / Vidéo 2 / Image / Audio)
-  const video1InputRef = useRef<HTMLInputElement | null>(null);
-  const video2InputRef = useRef<HTMLInputElement | null>(null);
-  const imageInputRef = useRef<HTMLInputElement | null>(null);
+  // Inputs cachés d'import (+ Insertion -> Fichier multimédia / Audio local)
+  const multimediaInputRef = useRef<HTMLInputElement | null>(null);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
 
   // Audio & Mixage Premiere Pro
@@ -403,16 +376,12 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     musicVolume: 65,
     sfxVolume: 80,
     voiceVolume: 100,
-    pan: 0,
-    fadeIn: 0.5,
-    fadeOut: 0.8,
     muteV1: false,
-    muteMusic: false,
     vocalEnhance: true,
     beatMatchEnabled: false,
   });
 
-  // GIFs Live Clavier Smartphone (centaines de GIFs existants auto-actualisés)
+  // GIFs Live Clavier (centaines de GIFs existants auto-actualisés)
   const [gifCategory, setGifCategory] = useState<GifKeyboardCategory>('trending');
   const [gifQuery, setGifQuery] = useState('');
   const [liveGifs, setLiveGifs] = useState<LiveGifItem[]>([]);
@@ -422,20 +391,20 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
   const [gifVisibleLimit, setGifVisibleLimit] = useState(120);
   const [gifUpdatedAt, setGifUpdatedAt] = useState<number>(Date.now());
 
-  // Andrea IA — Assistant conversationnel de montage & création visuelle (zéro bouton de skill !)
+  // Andrea IA — Assistant conversationnel (compétences internes invisibles, zéro bouton de skill)
   const [andreaInput, setAndreaInput] = useState('');
   const [isAndreaWorking, setIsAndreaWorking] = useState(false);
   const [andreaMessages, setAndreaMessages] = useState<StudioChatMessage[]>([
     {
       id: 'andrea_welcome_1',
       sender: 'andrea',
-      text: 'Bonjour ! Je suis connectée à votre plan de montage et à vos pages visuelles. Demandez-moi par exemple de créer une transition entre vos deux vidéos, d’illustrer un texte sur plusieurs pages, d’étalonner l’image ou d’ajouter des GIFs et de la musique.',
+      text: 'Bonjour ! Je suis directement reliée à votre montage et à vos pages visuelles. Demandez-moi d’ajouter une transition entre deux vidéos, d’illustrer un texte en plusieurs pages, d’étalonner les couleurs ou d’ajouter des GIFs et de la musique.',
       timestamp: Date.now(),
     },
   ]);
   const andreaScrollRef = useRef<HTMLDivElement | null>(null);
 
-  // Drag sur le canevas LibreOffice Draw
+  // Drag sur la feuille LibreOffice Draw
   const [draggingTarget, setDraggingTarget] = useState<
     | { kind: 'text'; id: string }
     | { kind: 'element'; uid: string }
@@ -460,7 +429,9 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     [scenes]
   );
 
-  // Calcule quel clip A + clip B + progression de transition sont actifs au playhead courant
+  const showTimeline = hasInsertedMultimedia || Boolean(activeMusicTrack);
+
+  // Calcul Clip A + Clip B + progression de transition en temps réel
   const playbackFrameState = useMemo(() => {
     let cursor = 0;
     let activeIdx = 0;
@@ -494,7 +465,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     };
   }, [scenes, playhead]);
 
-  // Boucle de lecture fluide 30fps
+  // Boucle de lecture fluide
   useEffect(() => {
     if (!isPlaying) return;
     let lastTs = performance.now();
@@ -506,9 +477,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       setPlayhead((prev) => {
         const speedMult = playbackFrameState.current?.speed || 1;
         const nextVal = prev + dt * speedMult;
-        if (nextVal >= totalDuration) {
-          return 0;
-        }
+        if (nextVal >= totalDuration) return 0;
         return Number(nextVal.toFixed(2));
       });
       rafId = requestAnimationFrame(step);
@@ -518,7 +487,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [isPlaying, totalDuration, playbackFrameState.current?.speed]);
 
-  // Synchronise les éléments <video> réels avec le playhead
+  // Synchronisation lecture <video>
   useEffect(() => {
     const v1 = primaryVideoRef.current;
     if (v1 && playbackFrameState.current?.mediaType === 'video' && playbackFrameState.current.mediaUrl) {
@@ -548,7 +517,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     }
   }, [isPlaying, playhead, playbackFrameState]);
 
-  // Chargement & actualisation auto du clavier GIFs
+  // Chargement & actualisation auto des GIFs
   const loadGifsForCurrentFilter = async (forceRefresh = false) => {
     setIsLoadingGifs(true);
     try {
@@ -573,7 +542,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gifCategory, gifQuery]);
 
-  // Mise à jour automatique en arrière-plan toutes les 60 secondes quand l'onglet GIFs est actif
   useEffect(() => {
     if (activeInspectorTab !== 'gifs') return;
     const interval = setInterval(() => {
@@ -593,7 +561,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     setStatusMessage(msg);
     setTimeout(() => {
       setStatusMessage((curr) => (curr === msg ? '' : curr));
-    }, 3200);
+    }, 3400);
   };
 
   const handleUndo = () => {
@@ -622,95 +590,94 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     showToast('Action rétablie');
   };
 
-  // Imports via "+ Insertion"
-  const handleImportClipFile = (slotIndex: 0 | 1, file: File | undefined) => {
-    if (!file) return;
+  // Insertion unifiée "+ Fichier multimédia" (vidéos & photos multiples + extraction galerie de scènes)
+  const handleInsertMultimediaFiles = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
     pushSnapshot();
-    const url = URL.createObjectURL(file);
-    const isImage = file.type.startsWith('image/');
+    const files = Array.from(fileList);
+    setOpenTopPanel(null);
+    setHasInsertedMultimedia(true);
 
-    setScenes((prev) => {
-      const copy = [...prev];
-      const existing = copy[slotIndex];
-      const baseStart = slotIndex === 0 ? 0 : copy[0]?.endTime || 4;
-      const defaultDur = isImage ? 3.5 : 5;
-      const updated: VideoScene = {
-        ...(existing || {
-          id: `sc_${slotIndex + 1}_${Date.now()}`,
-          sceneNumber: slotIndex + 1,
-          startTime: baseStart,
-          endTime: baseStart + defaultDur,
-          duration: defaultDur,
-          thumbnailUrl: '',
-          cameraMovement: 'Plan réel importé',
-          colorGrade: 'Neutre Rec.709',
-          transitionToNext: 'white_flash',
-          transitionDuration: 0.8,
-          speed: 1,
-          speedCurve: 'normal',
-          lumetri: { ...DEFAULT_LUMETRI },
-          transform: { ...DEFAULT_TRANSFORM },
-          chromaKey: { ...DEFAULT_CHROMA_KEY },
-        }),
+    const baseScenes = scenes.some((s) => Boolean(s.mediaUrl)) ? [...scenes] : [];
+    const newClipIds: string[] = [];
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const url = URL.createObjectURL(file);
+      const isImage = file.type.startsWith('image/');
+      const clipId = `media_${Date.now()}_${i}`;
+      newClipIds.push(clipId);
+
+      let duration = isImage ? 3.5 : 5.0;
+      let sceneFrames: string[] = isImage ? [url] : [];
+
+      if (!isImage) {
+        const extracted = await extractVideoSceneGallery(url, 5);
+        if (extracted.frames.length > 0) sceneFrames = extracted.frames;
+        if (extracted.duration > 0) duration = Math.min(30, Math.max(1.5, extracted.duration));
+      } else {
+        // Ajoute aussi la photo sur la page visuelle active si souhaité
+        const uid = `img_${Date.now()}_${i}`;
+        setSlides((prev) =>
+          prev.map((sl) =>
+            sl.id === activeSlideId
+              ? {
+                  ...sl,
+                  elements: [
+                    ...sl.elements,
+                    {
+                      uid,
+                      elementId: uid,
+                      name: file.name.replace(/\.[^.]+$/, ''),
+                      kind: 'image',
+                      src: url,
+                      x: 50,
+                      y: 50,
+                      size: 46,
+                      rotation: 0,
+                    },
+                  ],
+                }
+              : sl
+          )
+        );
+      }
+
+      baseScenes.push({
+        id: clipId,
+        sceneNumber: baseScenes.length + 1,
+        startTime: 0,
+        endTime: duration,
+        duration,
+        thumbnailUrl: sceneFrames[0] || (isImage ? url : ''),
         mediaUrl: url,
         mediaType: isImage ? 'image' : 'video',
-        thumbnailUrl: isImage ? url : existing?.thumbnailUrl || '',
-        description: file.name.replace(/\.[^.]+$/, '').slice(0, 32),
-        trackLayer: slotIndex === 0 ? 1 : 2,
-      };
-      if (slotIndex < copy.length) {
-        copy[slotIndex] = updated;
-      } else {
-        copy.push(updated);
-      }
-      // Recalcule les startTime / endTime
-      let acc = 0;
-      return copy.map((s, idx) => {
-        const start = Number(acc.toFixed(1));
-        const end = Number((acc + s.duration).toFixed(1));
-        acc = end;
-        return { ...s, sceneNumber: idx + 1, startTime: start, endTime: end };
+        sceneFrames,
+        trackLayer: baseScenes.length % 2 === 0 ? 1 : 2,
+        description: file.name.replace(/\.[^.]+$/, '').slice(0, 30),
+        cameraMovement: isImage ? 'Image fixe' : 'Piste vidéo',
+        colorGrade: 'Neutre Rec.709',
+        transitionToNext: 'white_flash',
+        transitionDuration: 0.7,
+        speed: 1,
+        speedCurve: 'normal',
+        lumetri: { ...DEFAULT_LUMETRI },
+        transform: { ...DEFAULT_TRANSFORM },
+        chromaKey: { ...DEFAULT_CHROMA_KEY },
       });
+    }
+
+    let acc = 0;
+    const normalized = baseScenes.map((sc, idx) => {
+      const start = Number(acc.toFixed(1));
+      const end = Number((acc + sc.duration).toFixed(1));
+      acc = end;
+      return { ...sc, sceneNumber: idx + 1, startTime: start, endTime: end };
     });
 
-    setSelectedSceneId(scenes[slotIndex]?.id || 'sc_1');
-    setIsInsertDropdownOpen(false);
-    showToast(
-      `${slotIndex === 0 ? 'Vidéo 1' : 'Vidéo 2'} insérée : ${file.name}`
-    );
-  };
-
-  const handleImportImageToCanvas = (file: File | undefined) => {
-    if (!file) return;
-    pushSnapshot();
-    const url = URL.createObjectURL(file);
-    const uid = `img_${Date.now()}`;
-    setSlides((prev) =>
-      prev.map((sl) =>
-        sl.id === activeSlideId
-          ? {
-              ...sl,
-              elements: [
-                ...sl.elements,
-                {
-                  uid,
-                  elementId: uid,
-                  name: file.name.replace(/\.[^.]+$/, ''),
-                  kind: 'image',
-                  src: url,
-                  x: 50,
-                  y: 50,
-                  size: 38,
-                  rotation: 0,
-                },
-              ],
-            }
-          : sl
-      )
-    );
-    setSelectedElementUid(uid);
-    setIsInsertDropdownOpen(false);
-    showToast(`Image insérée sur ${activeSlide?.title}`);
+    setScenes(normalized);
+    if (newClipIds[0]) setSelectedSceneId(newClipIds[0]);
+    showToast(`${files.length} fichier(s) multimédia inséré(s) — galerie des scènes prête`);
   };
 
   const handleImportAudioFile = (file: File | undefined) => {
@@ -719,14 +686,15 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     const customTrack: OnlineMusicTrack = {
       id: `local_aud_${Date.now()}`,
       title: file.name.replace(/\.[^.]+$/, ''),
-      artist: 'Import Audio Local',
+      artist: 'Audio Importé',
       category: 'Musiques',
       duration: 20,
       previewUrl: url,
       freq: 260,
     };
     setActiveMusicTrack(customTrack);
-    setIsInsertDropdownOpen(false);
+    setHasInsertedMultimedia(true);
+    setOpenTopPanel(null);
     showToast(`Audio inséré sur la piste A1 : ${customTrack.title}`);
   };
 
@@ -791,7 +759,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     setSlides((prev) => [...prev, newSlide]);
     setActiveSlideId(newId);
     setSelectedTextId(newSlide.texts[0].id);
-    setIsInsertDropdownOpen(false);
+    setOpenTopPanel(null);
     showToast(`Nouvelle page ajoutée (${newSlide.title})`);
   };
 
@@ -834,16 +802,21 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       return;
     }
     const splitPoint = Math.max(0.6, Math.min(target.duration - 0.6, playbackFrameState.localTime || target.duration / 2));
+    const frames = target.sceneFrames || [];
+    const midFrame = Math.max(1, Math.floor(frames.length / 2));
+
     const partA: VideoScene = {
       ...target,
       duration: Number(splitPoint.toFixed(1)),
       description: `${target.description} (A)`,
+      sceneFrames: frames.length > 1 ? frames.slice(0, midFrame) : frames,
     };
     const partB: VideoScene = {
       ...target,
       id: `sc_split_${Date.now()}`,
       duration: Number((target.duration - splitPoint).toFixed(1)),
       description: `${target.description} (B)`,
+      sceneFrames: frames.length > 1 ? frames.slice(midFrame) : frames,
       transitionToNext: target.transitionToNext || 'fade',
     };
     const rebuilt: VideoScene[] = [];
@@ -860,7 +833,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     });
     setScenes(normalized);
     setSelectedSceneId(partB.id);
-    showToast(`Clip divisé en deux au repère ${playhead.toFixed(1)}s`);
+    showToast(`Clip divisé au repère ${playhead.toFixed(1)}s`);
   };
 
   const handleDuplicateSelectedScene = () => {
@@ -879,12 +852,23 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     });
     setScenes(next);
     setSelectedSceneId(clone.id);
-    showToast('Clip dupliqué sur la timeline');
+    showToast('Clip dupliqué');
   };
 
   const handleDeleteSelectedScene = () => {
     if (scenes.length <= 1) {
-      showToast('Impossible de supprimer le dernier clip');
+      setScenes([
+        {
+          ...scenes[0],
+          mediaUrl: undefined,
+          mediaType: undefined,
+          sceneFrames: [],
+          thumbnailUrl: '',
+          description: 'Scène 1',
+        },
+      ]);
+      setHasInsertedMultimedia(false);
+      showToast('Média retiré');
       return;
     }
     pushSnapshot();
@@ -922,7 +906,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     };
     updateActiveSlide((sl) => ({ ...sl, texts: [...sl.texts, newTxt] }));
     setSelectedTextId(id);
-    setIsInsertDropdownOpen(false);
+    setOpenTopPanel(null);
     setActiveInspectorTab('texte');
   };
 
@@ -955,7 +939,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       ],
     }));
     setSelectedElementUid(uid);
-    setIsInsertDropdownOpen(false);
+    setOpenTopPanel(null);
     showToast(`Ajouté sur la page : ${el.name}`);
   };
 
@@ -974,14 +958,14 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       ...sl,
       eraseBoxes: [...(sl.eraseBoxes || []), box],
     }));
-    showToast('Zone gomme photo ajoutée — ajuste ou pose ton texte dessus');
+    showToast('Zone gomme photo ajoutée');
   };
 
   const handleGenerateAutoSubtitles = async () => {
     const fullScript = scenes.map((s) => s.subtitleSnippet || s.description).join('. ');
     const { cues } = await generateWhisperSubtitles(fullScript, totalDuration);
     setSubtitles(cues);
-    showToast(`${cues.length} sous-titres générés et synchronisés`);
+    showToast(`${cues.length} sous-titres synchronisés`);
   };
 
   const handleSearchAudio = async (e?: React.FormEvent) => {
@@ -1003,11 +987,14 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     const url =
       track.previewUrl || createSynthesizedSfxUrl(track.sfxKind || (isSfx ? 'whoosh' : 'bell'), track.freq, Math.min(2.5, track.duration));
     if (isSfx) setActiveSfxTrack({ ...track, previewUrl: url });
-    else setActiveMusicTrack({ ...track, previewUrl: url });
+    else {
+      setActiveMusicTrack({ ...track, previewUrl: url });
+      setHasInsertedMultimedia(true);
+    }
 
     if (url && audioPlayerRef.current) {
       audioPlayerRef.current.src = url;
-      audioPlayerRef.current.volume = (audioMixer.musicVolume / 100);
+      audioPlayerRef.current.volume = audioMixer.musicVolume / 100;
       audioPlayerRef.current.play().catch(() => {});
     }
     showToast(`Piste ${isSfx ? 'bruitage' : 'musique'} ajoutée : ${track.title}`);
@@ -1041,7 +1028,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     if (!ctx) return;
 
     const grad = ctx.createLinearGradient(0, 0, width, height);
-    grad.addColorStop(0, '#172152');
+    grad.addColorStop(0, customBgHex);
     grad.addColorStop(1, '#0d122c');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
@@ -1070,7 +1057,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     link.download = `andrea_visuel_${aspectRatio.replace(':', 'x')}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
-    showToast('Image PNG exportée avec succès');
+    showToast('Image PNG exportée');
   };
 
   const handleExportVideoWebm = async () => {
@@ -1119,7 +1106,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     }
   };
 
-  // Envoi d'une instruction naturelle à Andrea (sans aucun bouton de compétence !)
   const handleSendAndreaPrompt = async (e?: React.FormEvent) => {
     e?.preventDefault();
     const prompt = andreaInput.trim();
@@ -1143,19 +1129,25 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
         musicTrack: activeMusicTrack,
       });
 
-      if (mutation.nextScenes) setScenes(mutation.nextScenes);
+      if (mutation.nextScenes) {
+        setScenes(mutation.nextScenes);
+        if (mutation.nextScenes.some((s) => Boolean(s.mediaUrl)) || mutation.nextScenes.length > 1) {
+          setHasInsertedMultimedia(true);
+        }
+      }
       if (mutation.nextSelectedSceneId) setSelectedSceneId(mutation.nextSelectedSceneId);
       if (mutation.nextSlides) setSlides(mutation.nextSlides);
       if (mutation.nextActiveSlideId) setActiveSlideId(mutation.nextActiveSlideId);
       if (mutation.nextAspectRatio) setAspectRatio(mutation.nextAspectRatio);
-      if (mutation.nextMusicTrack) setActiveMusicTrack(mutation.nextMusicTrack);
+      if (mutation.nextMusicTrack) {
+        setActiveMusicTrack(mutation.nextMusicTrack);
+        setHasInsertedMultimedia(true);
+      }
       if (mutation.nextSubtitles) setSubtitles(mutation.nextSubtitles);
       if (typeof mutation.previewTransitionAtSec === 'number') {
         setPlayhead(mutation.previewTransitionAtSec);
       }
-      if (mutation.triggerPlay) {
-        setIsPlaying(true);
-      }
+      if (mutation.triggerPlay) setIsPlaying(true);
 
       setAndreaMessages((prev) => [
         ...prev,
@@ -1176,7 +1168,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     }
   };
 
-  // Drag direct sur la feuille LibreOffice Draw
   const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingTarget || !stageCanvasRef.current) return;
     const rect = stageCanvasRef.current.getBoundingClientRect();
@@ -1200,27 +1191,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     }
   };
 
-  const handleStagePointerUp = () => {
-    setDraggingTarget(null);
-  };
-
-  // Synchronisation Clic Menu LibreOffice Writer -> Onglet Propriétés pertinent
-  const handleWriterMenuSelect = (menu: WriterMenuId) => {
-    setActiveWriterMenu(menu);
-    if (menu === 'insertion') {
-      setIsInsertDropdownOpen((o) => !o);
-      return;
-    }
-    setIsInsertDropdownOpen(false);
-    if (menu === 'format') setActiveInspectorTab('cadres');
-    else if (menu === 'effets') setActiveInspectorTab('effets_lumetri');
-    else if (menu === 'montage_pro') setActiveInspectorTab('montage_pro');
-    else if (menu === 'transitions') setActiveInspectorTab('transitions');
-    else if (menu === 'audio') setActiveInspectorTab('audio');
-    else if (menu === 'edition') setActiveInspectorTab('texte');
-  };
-
-  // Calcul des dimensions CSS du cadre central Draw
   const stageAspectStyle = useMemo(() => {
     switch (aspectRatio) {
       case '16:9':
@@ -1235,7 +1205,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     }
   }, [aspectRatio]);
 
-  // Style transition entre Vidéo 1 et Vidéo 2 en temps réel
   const dualTransitionStyles = useMemo(() => {
     if (!playbackFrameState.inTransition) {
       return {
@@ -1252,45 +1221,33 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
 
   const activeClip = playbackFrameState.current;
   const nextClip = playbackFrameState.next;
-
   const activeFrameDef = useMemo(
     () => VISUAL_FRAMES.find((f) => f.id === activeSlide?.frameId) || VISUAL_FRAMES[0],
     [activeSlide?.frameId]
   );
-
   const activeSubtitleCue = useMemo(
     () => subtitles.find((c) => playhead >= c.startTime && playhead <= c.endTime) || null,
     [subtitles, playhead]
   );
-
   const displayedGifs = useMemo(() => {
     const base = gifCategory === 'recent' && !gifQuery.trim() ? recentGifs : liveGifs;
     return base.slice(0, gifVisibleLimit);
   }, [gifCategory, gifQuery, recentGifs, liveGifs, gifVisibleLimit]);
 
+  const toggleTopPanel = (panel: Exclude<TopWriterPanelId, null>) => {
+    setOpenTopPanel((curr) => (curr === panel ? null : panel));
+  };
+
   return (
     <div className="flex-1 min-h-0 flex flex-col rounded-2xl border border-[#1e2754] bg-[#090d1f] overflow-hidden select-none">
-      {/* Inputs cachés d'insertion médias */}
+      {/* Inputs cachés d'import unifié (+ Fichier multimédia & Audio) */}
       <input
-        ref={video1InputRef}
+        ref={multimediaInputRef}
         type="file"
         accept="video/*,image/*"
+        multiple
         className="hidden"
-        onChange={(e) => handleImportClipFile(0, e.target.files?.[0])}
-      />
-      <input
-        ref={video2InputRef}
-        type="file"
-        accept="video/*,image/*"
-        className="hidden"
-        onChange={(e) => handleImportClipFile(1, e.target.files?.[0])}
-      />
-      <input
-        ref={imageInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => handleImportImageToCanvas(e.target.files?.[0])}
+        onChange={(e) => handleInsertMultimediaFiles(e.target.files)}
       />
       <input
         ref={audioInputRef}
@@ -1302,41 +1259,38 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       <audio ref={audioPlayerRef} className="hidden" />
 
       {/* ========================================================================
-          1. BARRE SUPÉRIEURE STYLE LIBREOFFICE WRITER (Menus + Barre de formatage)
+          1. BARRE SUPÉRIEURE LIBREOFFICE WRITER (Menus uniques sans doublons à droite)
          ======================================================================== */}
-      <header className="shrink-0 bg-[#0d122c] border-b border-[#1e2754]">
-        {/* Ligne 1 : Barre de Menus LibreOffice Writer */}
-        <div className="px-3 py-1.5 flex items-center justify-between gap-2 border-b border-[#1a2248] overflow-x-auto bea-scroll relative">
+      <header className="shrink-0 bg-[#0d122c] border-b border-[#1e2754] relative">
+        {/* Ligne 1 : Menus principaux (Fonds & Cadres en haut à la place de Transitions) */}
+        <div className="px-3 py-1.5 flex items-center justify-between gap-2 border-b border-[#1a2248] overflow-x-auto bea-scroll">
           <div className="flex items-center gap-1">
             {(
               [
                 { id: 'fichier', label: 'Fichier' },
                 { id: 'edition', label: 'Édition' },
                 { id: 'insertion', label: 'Insertion', isPlus: true },
-                { id: 'format', label: 'Format' },
-                { id: 'effets', label: 'Effets & Filtres' },
-                { id: 'montage_pro', label: 'Montage Pro' },
-                { id: 'transitions', label: 'Transitions' },
-                { id: 'audio', label: 'Audio' },
-              ] as Array<{ id: WriterMenuId; label: string; isPlus?: boolean }>
+                { id: 'fonds_cadres', label: 'Fonds & Cadres' },
+                { id: 'couleurs', label: 'Styles & Couleur' },
+              ] as Array<{ id: Exclude<TopWriterPanelId, null>; label: string; isPlus?: boolean }>
             ).map((m) => (
               <button
                 key={m.id}
                 type="button"
-                onClick={() => handleWriterMenuSelect(m.id)}
+                onClick={() => toggleTopPanel(m.id)}
                 className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap flex items-center gap-1 transition-colors ${
                   m.isPlus
-                    ? isInsertDropdownOpen || activeWriterMenu === 'insertion'
+                    ? openTopPanel === 'insertion'
                       ? 'bg-[#2563eb] text-white'
                       : 'bg-[#172152] text-sky-300 border border-[#2b3a82] hover:bg-[#1f2e70]'
-                    : activeWriterMenu === m.id
+                    : openTopPanel === m.id
                     ? 'bg-[#1b2766] text-white'
                     : 'text-slate-300 hover:bg-[#141b3d] hover:text-white'
                 }`}
               >
                 {m.isPlus && <Plus className="w-3.5 h-3.5" />}
                 <span>{m.label}</span>
-                {m.isPlus && <ChevronDown className="w-3 h-3 opacity-80" />}
+                <ChevronDown className="w-3 h-3 opacity-75" />
               </button>
             ))}
           </div>
@@ -1350,7 +1304,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
             <button
               type="button"
               onClick={() => setIsExpandedWorkspace((v) => !v)}
-              title={isExpandedWorkspace ? 'Afficher la barre latérale complète' : 'Agrandir la feuille de travail'}
+              title={isExpandedWorkspace ? 'Afficher la barre latérale' : 'Agrandir la feuille de travail'}
               className="px-2 py-1 rounded-md text-[11px] font-medium bg-[#141b3d] border border-[#273473] text-slate-200 hover:text-white flex items-center gap-1"
             >
               {isExpandedWorkspace ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
@@ -1359,32 +1313,79 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
           </div>
         </div>
 
-        {/* Menu déroulant "+ Insertion" (remplace complètement la vieille case glisser un fichier) */}
-        {isInsertDropdownOpen && (
-          <div className="px-3 py-2 bg-[#11173b] border-b border-[#28346e] flex flex-wrap items-center gap-1.5 z-30">
+        {/* Panneaux contextuels des menus du haut */}
+        {openTopPanel === 'fichier' && (
+          <div className="px-3 py-2 bg-[#11173b] border-b border-[#28346e] flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                handleAddSlide();
+                setOpenTopPanel(null);
+              }}
+              className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-xs text-slate-100 flex items-center gap-1.5"
+            >
+              <CopyPlus className="w-3.5 h-3.5 text-sky-300" /> Nouvelle page
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                handleExportPng();
+                setOpenTopPanel(null);
+              }}
+              className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-xs text-slate-100 flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5 text-sky-300" /> Exporter PNG
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                handleExportVideoWebm();
+                setOpenTopPanel(null);
+              }}
+              className="px-2.5 py-1 rounded-md bg-[#2563eb] text-xs font-semibold text-white flex items-center gap-1.5"
+            >
+              <Film className="w-3.5 h-3.5" /> Exporter Vidéo (.webm)
+            </button>
+          </div>
+        )}
+
+        {openTopPanel === 'edition' && (
+          <div className="px-3 py-2 bg-[#11173b] border-b border-[#28346e] flex flex-wrap items-center gap-1.5">
+            <button type="button" onClick={handleUndo} className="px-2.5 py-1 rounded bg-[#141b3d] border border-[#273473] text-xs text-slate-100">
+              Annuler
+            </button>
+            <button type="button" onClick={handleRedo} className="px-2.5 py-1 rounded bg-[#141b3d] border border-[#273473] text-xs text-slate-100">
+              Rétablir
+            </button>
+            <button type="button" onClick={handleSplitSceneAtPlayhead} className="px-2.5 py-1 rounded bg-[#141b3d] border border-[#273473] text-xs text-slate-100">
+              Diviser la scène
+            </button>
+            <button type="button" onClick={handleDuplicateSelectedScene} className="px-2.5 py-1 rounded bg-[#141b3d] border border-[#273473] text-xs text-slate-100">
+              Dupliquer
+            </button>
+            <button type="button" onClick={() => updateSelectedScene({ isReversed: !selectedScene.isReversed })} className="px-2.5 py-1 rounded bg-[#141b3d] border border-[#273473] text-xs text-slate-100">
+              Inverser
+            </button>
+            <button type="button" onClick={() => updateSelectedScene({ isFrozen: !selectedScene.isFrozen })} className="px-2.5 py-1 rounded bg-[#141b3d] border border-[#273473] text-xs text-slate-100">
+              Figer l’image
+            </button>
+            <button type="button" onClick={handleDeleteSelectedScene} className="px-2.5 py-1 rounded bg-rose-950/70 border border-rose-700/60 text-xs text-rose-200">
+              Supprimer
+            </button>
+          </div>
+        )}
+
+        {openTopPanel === 'insertion' && (
+          <div className="px-3 py-2 bg-[#11173b] border-b border-[#28346e] flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-semibold text-sky-300 mr-1 flex items-center gap-1">
-              <Plus className="w-3.5 h-3.5" /> Insérer sur la scène :
+              <Plus className="w-3.5 h-3.5" /> Insérer :
             </span>
             <button
               type="button"
-              onClick={() => video1InputRef.current?.click()}
-              className="px-2.5 py-1 rounded-md bg-[#172152] hover:bg-[#203075] border border-[#2b3c8a] text-xs text-white flex items-center gap-1.5"
+              onClick={() => multimediaInputRef.current?.click()}
+              className="px-3 py-1 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-xs font-semibold text-white flex items-center gap-1.5"
             >
-              <Video className="w-3.5 h-3.5 text-sky-300" /> + Vidéo 1
-            </button>
-            <button
-              type="button"
-              onClick={() => video2InputRef.current?.click()}
-              className="px-2.5 py-1 rounded-md bg-[#172152] hover:bg-[#203075] border border-[#2b3c8a] text-xs text-white flex items-center gap-1.5"
-            >
-              <Film className="w-3.5 h-3.5 text-indigo-300" /> + Vidéo 2 (Transition)
-            </button>
-            <button
-              type="button"
-              onClick={() => imageInputRef.current?.click()}
-              className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-xs text-slate-100 flex items-center gap-1.5"
-            >
-              <ImageIcon className="w-3.5 h-3.5 text-emerald-300" /> + Photo / Image
+              <Film className="w-3.5 h-3.5" /> + Fichier multimédia
             </button>
             <button
               type="button"
@@ -1398,7 +1399,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
               onClick={() => {
                 setActiveInspectorTab('audio');
                 setAudioSubTab('musique');
-                setIsInsertDropdownOpen(false);
+                setOpenTopPanel(null);
               }}
               className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-xs text-slate-100 flex items-center gap-1.5"
             >
@@ -1415,7 +1416,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
               type="button"
               onClick={() => {
                 setActiveInspectorTab('gifs');
-                setIsInsertDropdownOpen(false);
+                setOpenTopPanel(null);
               }}
               className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-xs text-slate-100 flex items-center gap-1.5"
             >
@@ -1425,7 +1426,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
               type="button"
               onClick={() => {
                 setActiveInspectorTab('elements');
-                setIsInsertDropdownOpen(false);
+                setOpenTopPanel(null);
               }}
               className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-xs text-slate-100 flex items-center gap-1.5"
             >
@@ -1441,10 +1442,132 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
           </div>
         )}
 
-        {/* Ligne 2 : Barre d'outils de formatage LibreOffice Writer */}
+        {/* MENU DU HAUT : FONDS & CADRES (remplace Transitions en haut, absent de la barre de droite) */}
+        {openTopPanel === 'fonds_cadres' && (
+          <div className="p-3 bg-[#11173b] border-b border-[#28346e] grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+            <div className="md:col-span-4 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-white">Couleur de fond</span>
+                <button type="button" onClick={() => setOpenTopPanel(null)} className="text-slate-400 hover:text-white">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <GradientColorGaugePicker
+                label="Fond de page (carré + jauge)"
+                value={customBgHex}
+                compact
+                onChange={(hex) => {
+                  setCustomBgHex(hex);
+                  updateActiveSlide((sl) => ({ ...sl, bgCss: buildGradientFromHex(hex) }));
+                }}
+              />
+              <div className="grid grid-cols-4 gap-1.5 pt-1">
+                {SLIDE_BACKGROUNDS.map((bg) => (
+                  <button
+                    key={bg.id}
+                    type="button"
+                    onClick={() => updateActiveSlide((sl) => ({ ...sl, bgCss: bg.css }))}
+                    className={`h-7 rounded-md border ${
+                      activeSlide?.bgCss === bg.css ? 'border-sky-400 ring-1 ring-sky-400' : 'border-[#273473]'
+                    }`}
+                    style={{ background: bg.css }}
+                    title={bg.label}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="md:col-span-8 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-white">Cadres, Collages & Ratios ({VISUAL_FRAMES.length})</span>
+                <div className="flex items-center gap-1">
+                  {(['9:16', '16:9', '1:1', '4:5'] as AspectRatio[]).map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => {
+                        setAspectRatio(r);
+                        updateActiveSlide((sl) => ({ ...sl, frameId: r }));
+                      }}
+                      className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+                        aspectRatio === r ? 'bg-[#2563eb] text-white' : 'bg-[#0b1024] text-slate-300'
+                      }`}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-1.5 max-h-40 overflow-y-auto bea-scroll pr-1">
+                {VISUAL_FRAMES.map((fr) => (
+                  <button
+                    key={fr.id}
+                    type="button"
+                    onClick={() => {
+                      updateActiveSlide((sl) => ({ ...sl, frameId: fr.id }));
+                      if (fr.ratio === '16/9') setAspectRatio('16:9');
+                      else if (fr.ratio === '1/1') setAspectRatio('1:1');
+                      else if (fr.ratio === '4/5') setAspectRatio('4:5');
+                      else if (fr.ratio === '9/16') setAspectRatio('9:16');
+                    }}
+                    className={`p-1.5 rounded-lg border text-left transition-colors ${
+                      activeSlide?.frameId === fr.id
+                        ? 'bg-[#172152] border-[#2563eb] text-white'
+                        : 'bg-[#0b1024] border-[#202959] text-slate-300 hover:border-[#3b4fa8]'
+                    }`}
+                  >
+                    <div className="text-[11px] font-semibold truncate">{fr.title}</div>
+                    <div className="text-[10px] text-slate-400 truncate">{fr.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MENU DU HAUT : STYLES & COULEUR (Carré + barre de jauge claire/foncée) */}
+        {openTopPanel === 'couleurs' && (
+          <div className="p-3 bg-[#11173b] border-b border-[#28346e] grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+            <GradientColorGaugePicker
+              label="Couleur de police du texte"
+              value={selectedText?.color || '#ffffff'}
+              compact
+              onChange={(hex) => updateSelectedText({ color: hex })}
+            />
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-white">Couleur de surlignage</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => updateSelectedText({ highlightColor: 'transparent' })}
+                    className="text-[10px] text-slate-300 hover:text-white underline"
+                  >
+                    Transparent
+                  </button>
+                  <button type="button" onClick={() => setOpenTopPanel(null)} className="text-slate-400 hover:text-white">
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+              <GradientColorGaugePicker
+                label="Surlignage texte (carré + jauge)"
+                value={
+                  selectedText?.highlightColor && selectedText.highlightColor.startsWith('#')
+                    ? selectedText.highlightColor
+                    : '#2563eb'
+                }
+                compact
+                onChange={(hex) => updateSelectedText({ highlightColor: hex })}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Ligne 2 : Barre d'outils LibreOffice Writer */}
         <div className="px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 bg-[#0b1024]">
           <div className="flex flex-wrap items-center gap-1">
-            {/* Annuler / Rétablir */}
             <button
               type="button"
               onClick={handleUndo}
@@ -1466,7 +1589,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
 
             <span className="h-4 w-px bg-[#232f6b] mx-1" />
 
-            {/* Police & Taille (Style LibreOffice Writer) */}
             <select
               value={selectedText?.fontFamily || FONT_OPTIONS[0].value}
               onChange={(e) => updateSelectedText({ fontFamily: e.target.value })}
@@ -1495,7 +1617,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
 
             <span className="h-4 w-px bg-[#232f6b] mx-0.5 hidden sm:inline" />
 
-            {/* G / I / S / Barré */}
             <button
               type="button"
               onClick={() => updateSelectedText({ isBold: !selectedText?.isBold })}
@@ -1537,7 +1658,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
               <Strikethrough className="w-3.5 h-3.5" />
             </button>
 
-            {/* Alignements */}
             <div className="hidden md:flex items-center gap-0.5 ml-1">
               {(
                 [
@@ -1560,57 +1680,23 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
               ))}
             </div>
 
-            {/* Couleur texte & Surlignage */}
-            <label title="Couleur du texte" className="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[#172152] cursor-pointer">
-              <span className="text-[11px] font-bold text-slate-200 underline decoration-2" style={{ textDecorationColor: selectedText?.color || '#ffffff' }}>
+            {/* Boutons déclencheurs vers le sélecteur carré + barre de jauge */}
+            <button
+              type="button"
+              onClick={() => toggleTopPanel('couleurs')}
+              title="Couleur de police & surlignage (carré + jauge)"
+              className="px-2 py-1 rounded hover:bg-[#172152] border border-[#273473] flex items-center gap-1.5 text-[11px] text-slate-200"
+            >
+              <span
+                className="font-bold underline decoration-2"
+                style={{ textDecorationColor: selectedText?.color || '#ffffff' }}
+              >
                 A
               </span>
-              <input
-                type="color"
-                value={selectedText?.color || '#ffffff'}
-                onChange={(e) => updateSelectedText({ color: e.target.value })}
-                className="w-4 h-4 bg-transparent border-0 p-0 cursor-pointer"
-              />
-            </label>
-            <label title="Couleur de surlignage" className="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[#172152] cursor-pointer">
-              <Highlighter className="w-3.5 h-3.5 text-amber-300" />
-              <input
-                type="color"
-                value={
-                  selectedText?.highlightColor && selectedText.highlightColor.startsWith('#')
-                    ? selectedText.highlightColor
-                    : '#2563eb'
-                }
-                onChange={(e) => updateSelectedText({ highlightColor: e.target.value })}
-                className="w-4 h-4 bg-transparent border-0 p-0 cursor-pointer"
-              />
-            </label>
-
-            <span className="h-4 w-px bg-[#232f6b] mx-1 hidden lg:inline" />
-
-            {/* Ratio rapide */}
-            <div className="hidden lg:flex items-center gap-1">
-              {(['9:16', '16:9', '1:1', '4:5'] as AspectRatio[]).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => {
-                    setAspectRatio(r);
-                    updateActiveSlide((sl) => ({ ...sl, frameId: r }));
-                  }}
-                  className={`px-2 py-0.5 rounded text-[11px] font-medium ${
-                    aspectRatio === r
-                      ? 'bg-[#2563eb] text-white'
-                      : 'bg-[#141b3d] text-slate-300 hover:text-white'
-                  }`}
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
+              <Highlighter className="w-3 h-3 text-amber-300" />
+            </button>
           </div>
 
-          {/* Actions Export à droite */}
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
@@ -1642,12 +1728,12 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
         </div>
       </header>
 
-      {/* Sélecteur mobile pour éviter toute superposition sur téléphone */}
+      {/* Sélecteur mobile */}
       <div className="flex lg:hidden border-b border-[#1e2754] bg-[#0c1024] shrink-0">
         {(
           [
-            { id: 'canvas', label: 'Feuille & Timeline' },
-            { id: 'proprietes', label: 'Propriétés Pro' },
+            { id: 'canvas', label: 'Feuille & Scènes' },
+            { id: 'proprietes', label: 'Outils Pro' },
             { id: 'andrea', label: 'Andrea IA' },
           ] as const
         ).map((m) => (
@@ -1667,22 +1753,21 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       </div>
 
       {/* ========================================================================
-          2. CORPS PRINCIPAL LIBREOFFICE DRAW + PREMIERE PRO (Aéré, 3 Zones)
+          2. CORPS LIBREOFFICE DRAW + PREMIERE PRO
          ======================================================================== */}
       <div className="flex-1 min-h-0 flex overflow-hidden">
-        {/* GAUCHE : Boîte à outils Premiere/Draw + Volet Pages/Diapos */}
+        {/* GAUCHE : Barre outils Premiere/Draw + Pages LibreOffice Draw */}
         <aside className="hidden md:flex shrink-0 border-r border-[#1e2754] bg-[#0b1024] min-h-0">
-          {/* Barre d'outils verticale (Premiere + Draw) */}
           <div className="w-10 border-r border-[#182047] py-2 flex flex-col items-center gap-1.5 bg-[#090d1f]">
             {(
               [
                 { id: 'select', label: 'Sélection (V)', icon: MousePointer },
                 { id: 'razor', label: 'Lame / Diviser (C)', icon: Scissors, action: handleSplitSceneAtPlayhead },
-                { id: 'ripple', label: 'Raccord propagé (B)', icon: ArrowLeftRight },
+                { id: 'ripple', label: 'Raccord propagé (B)', icon: ArrowLeftRight, tab: 'transitions' as InspectorTabId },
                 { id: 'slip', label: 'Déplacement dessous (Y)', icon: Move },
                 { id: 'pen_mask', label: 'Plume / Masque (P)', icon: PenTool, tab: 'montage_pro' as InspectorTabId },
                 { id: 'text', label: 'Texte (T)', icon: Type, action: () => handleInsertText() },
-                { id: 'shapes', label: 'Formes & Éléments', icon: Shapes, tab: 'elements' as InspectorTabId },
+                { id: 'shapes', label: 'Éléments & Formes', icon: Shapes, tab: 'elements' as InspectorTabId },
                 { id: 'eraser', label: 'Gomme Photo', icon: Eraser, action: handleAddEraseBox },
                 { id: 'eyedropper', label: 'Pipette Chroma Key', icon: Pipette, tab: 'montage_pro' as InspectorTabId },
               ] as const
@@ -1710,7 +1795,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
             })}
           </div>
 
-          {/* Volet Pages / Diapos (façon LibreOffice Draw) */}
           <div className="w-36 lg:w-44 flex flex-col min-h-0 p-2.5 gap-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-300">
@@ -1782,7 +1866,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
           </div>
         </aside>
 
-        {/* CENTRE : Feuille LibreOffice Draw Aérée + Moniteur Vidéo Dual-Piste + Timeline */}
+        {/* CENTRE : Feuille LibreOffice Draw Aérée + Timeline Studio de Musique conditionnelle */}
         <section
           className={`flex-1 min-w-0 min-h-0 flex-col bg-[#080c1c] ${
             mobilePanel === 'canvas' ? 'flex' : 'hidden lg:flex'
@@ -1798,11 +1882,11 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
               <span className="text-[11px] font-mono text-sky-300 tabular-nums">
                 {aspectRatio}
               </span>
-              {activeClip?.mediaUrl && (
+              {hasInsertedMultimedia && (
                 <>
                   <span className="text-slate-500">·</span>
                   <span className="text-[11px] text-emerald-300 truncate">
-                    {scenes.filter((s) => Boolean(s.mediaUrl)).length} vidéo(s) active(s)
+                    {scenes.filter((s) => Boolean(s.mediaUrl)).length} média(s) actif(s)
                   </span>
                 </>
               )}
@@ -1811,43 +1895,44 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setIsInsertDropdownOpen((v) => !v)}
+                onClick={() => multimediaInputRef.current?.click()}
                 className="px-2.5 py-1 rounded-md bg-[#172152] hover:bg-[#203075] border border-[#2b3c8a] text-[11px] font-semibold text-white flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5 text-sky-300" />
-                <span>Insertion</span>
+                <span>Fichier multimédia</span>
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const clip1End = scenes[0]?.endTime || 4;
-                  const startPreview = Math.max(0, clip1End - (scenes[0]?.transitionDuration || 0.7) - 0.5);
-                  setPlayhead(Number(startPreview.toFixed(2)));
-                  setIsPlaying(true);
-                }}
-                title="Lire la transition entre Vidéo 1 et Vidéo 2"
-                className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] font-medium text-sky-300 flex items-center gap-1"
-              >
-                <ArrowLeftRight className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Tester transition 1→2</span>
-              </button>
+              {scenes.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const clip1End = scenes[0]?.endTime || 4;
+                    const startPreview = Math.max(0, clip1End - (scenes[0]?.transitionDuration || 0.7) - 0.5);
+                    setPlayhead(Number(startPreview.toFixed(2)));
+                    setIsPlaying(true);
+                  }}
+                  className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] font-medium text-sky-300 flex items-center gap-1"
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Lire transition</span>
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Tapis aéré LibreOffice Draw entourant la Feuille / Scène active */}
+          {/* Tapis aéré LibreOffice Draw */}
           <div className="flex-1 min-h-0 p-4 sm:p-6 flex items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_center,_#111838_0%,_#070a17_100%)]">
             <div
               ref={stageCanvasRef}
               onPointerMove={handleStagePointerMove}
-              onPointerUp={handleStagePointerUp}
-              onPointerLeave={handleStagePointerUp}
+              onPointerUp={() => setDraggingTarget(null)}
+              onPointerLeave={() => setDraggingTarget(null)}
               style={{
                 ...stageAspectStyle,
                 background: activeSlide?.bgCss,
               }}
               className="relative rounded-xl border border-white/15 shadow-[0_24px_64px_rgba(0,0,0,0.65)] overflow-hidden studio-artwork-canvas flex items-center justify-center"
             >
-              {/* Couche 1 : Clip Sortant (Vidéo 1 ou Diapo active) */}
+              {/* Couche 1 : Média Sortant */}
               {activeClip?.mediaUrl && (
                 <div
                   className="absolute inset-0 overflow-hidden"
@@ -1872,11 +1957,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                   }}
                 >
                   {activeClip.mediaType === 'image' ? (
-                    <img
-                      src={activeClip.mediaUrl}
-                      alt={activeClip.description}
-                      className="w-full h-full object-cover"
-                    />
+                    <img src={activeClip.mediaUrl} alt={activeClip.description} className="w-full h-full object-cover" />
                   ) : (
                     <video
                       ref={primaryVideoRef}
@@ -1890,7 +1971,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                 </div>
               )}
 
-              {/* Couche 2 : Clip Entrant (Vidéo 2 pendant la transition réelle) */}
+              {/* Couche 2 : Média Entrant pendant la transition */}
               {nextClip?.mediaUrl && (
                 <div
                   className="absolute inset-0 overflow-hidden"
@@ -1900,11 +1981,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                   }}
                 >
                   {nextClip.mediaType === 'image' ? (
-                    <img
-                      src={nextClip.mediaUrl}
-                      alt={nextClip.description}
-                      className="w-full h-full object-cover"
-                    />
+                    <img src={nextClip.mediaUrl} alt={nextClip.description} className="w-full h-full object-cover" />
                   ) : (
                     <video
                       ref={secondaryVideoRef}
@@ -1918,7 +1995,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                 </div>
               )}
 
-              {/* Flash blanc réel lors des transitions white_flash */}
               {dualTransitionStyles.flashOpacity > 0.01 && (
                 <div
                   className="absolute inset-0 bg-white pointer-events-none z-20"
@@ -1926,7 +2002,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                 />
               )}
 
-              {/* Vignette Lumetri */}
               {(activeClip?.lumetri?.vignette || 0) > 0 && (
                 <div
                   className="absolute inset-0 pointer-events-none"
@@ -1939,7 +2014,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                 />
               )}
 
-              {/* Structure de collage Visuel (Duo / Grille / Polaroïd / Cercle / Arche / PiP) */}
+              {/* Guides de collage actifs */}
               {activeFrameDef.previewLayout !== 'single' && (
                 <div className="absolute inset-3 pointer-events-none grid gap-1.5 opacity-45">
                   {activeFrameDef.previewLayout === 'duo_h' && (
@@ -1977,21 +2052,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                 </div>
               )}
 
-              {/* Bouton discret d'insertion rapide uniquement s'il n'y a aucune vidéo importée (zéro grosse case glisser-déposer !) */}
-              {!activeClip?.mediaUrl && (
-                <div className="absolute top-3 left-3 right-3 flex justify-center z-10 pointer-events-auto">
-                  <button
-                    type="button"
-                    onClick={() => setIsInsertDropdownOpen(true)}
-                    className="px-3 py-1.5 rounded-full bg-black/45 hover:bg-black/65 backdrop-blur-sm border border-white/20 text-[11px] font-medium text-white flex items-center gap-1.5 transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5 text-sky-300" />
-                    <span>Insérer Vidéo 1, Vidéo 2 ou Photo</span>
-                  </button>
-                </div>
-              )}
-
-              {/* Zones gommées (retouche texte arrière-plan) */}
+              {/* Zones gommées */}
               {(activeSlide?.eraseBoxes || []).map((box) => (
                 <div
                   key={box.id}
@@ -2007,7 +2068,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                 />
               ))}
 
-              {/* Éléments visuels & GIFs réels posés sur la feuille */}
+              {/* Éléments & GIFs */}
               {activeSlide?.elements.map((el) => (
                 <div
                   key={el.uid}
@@ -2026,16 +2087,11 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                     selectedElementUid === el.uid ? 'ring-2 ring-sky-400 rounded-lg' : ''
                   }`}
                 >
-                  <img
-                    src={el.src}
-                    alt={el.name}
-                    draggable={false}
-                    className="w-full h-auto object-contain rounded-md pointer-events-none"
-                  />
+                  <img src={el.src} alt={el.name} draggable={false} className="w-full h-auto object-contain rounded-md pointer-events-none" />
                 </div>
               ))}
 
-              {/* Textes déplaçables LibreOffice Draw */}
+              {/* Textes déplaçables */}
               {activeSlide?.texts.map((txt) => (
                 <div
                   key={txt.id}
@@ -2074,7 +2130,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                 </div>
               ))}
 
-              {/* Sous-titres synchronisés */}
+              {/* Sous-titres */}
               {activeSubtitleCue && (
                 <div className="absolute bottom-5 inset-x-4 flex justify-center pointer-events-none z-30">
                   <span className="px-3 py-1 rounded-md bg-black/75 text-white text-xs font-bold text-center shadow">
@@ -2086,151 +2142,192 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
           </div>
 
           {/* ========================================================================
-              TIMELINE MULTI-PISTES PREMIERE PRO (V1, V2, Transition 1⇄2, Audio, Texte)
+              TIMELINE STUDIO DE MUSIQUE (APPARAÎT DÈS QU'UN FICHIER MULTIMÉDIA EST INSÉRÉ)
+              Avec Galerie horizontale des scènes pour chaque vidéo importée !
              ======================================================================== */}
-          <div className="shrink-0 border-t border-[#1e2754] bg-[#0b1024] px-3 py-2 space-y-2">
-            {/* Transport & Scrubbing */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPlayhead(0);
-                    setIsPlaying(false);
-                  }}
-                  title="Revenir au début"
-                  className="p-1.5 rounded bg-[#141b3d] hover:bg-[#1c2654] text-slate-300"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsPlaying((p) => !p)}
-                  className="px-3 py-1 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold flex items-center gap-1.5"
-                >
-                  {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                  <span>{isPlaying ? 'Pause' : 'Lecture'}</span>
-                </button>
-                <span className="text-[11px] font-mono text-sky-300 tabular-nums ml-1">
-                  {playhead.toFixed(1)}s / {totalDuration.toFixed(1)}s
-                </span>
-              </div>
-
-              <div className="flex-1 min-w-[140px] max-w-md flex items-center gap-2">
-                <input
-                  type="range"
-                  min={0}
-                  max={totalDuration}
-                  step={0.05}
-                  value={playhead}
-                  onChange={(e) => {
-                    setIsPlaying(false);
-                    setPlayhead(Number(e.target.value));
-                  }}
-                  className="w-full accent-[#2563eb] cursor-pointer"
-                />
-              </div>
-
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={handleSplitSceneAtPlayhead}
-                  title="Diviser le clip au repère"
-                  className="px-2 py-1 rounded bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] text-slate-200 flex items-center gap-1"
-                >
-                  <Scissors className="w-3 h-3 text-sky-300" />
-                  <span className="hidden sm:inline">Diviser</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDuplicateSelectedScene}
-                  title="Dupliquer le clip"
-                  className="p-1.5 rounded bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-slate-200"
-                >
-                  <Copy className="w-3 h-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDeleteSelectedScene}
-                  title="Supprimer le clip"
-                  className="p-1.5 rounded bg-[#141b3d] hover:bg-rose-950 border border-[#273473] text-slate-300 hover:text-rose-300"
-                >
-                  <Trash2 className="w-3 h-3" />
-                </button>
-              </div>
-            </div>
-
-            {/* Pistes clips V1 / V2 + Transitions + Audio A1 */}
-            <div className="flex items-center gap-1.5 overflow-x-auto bea-scroll pb-0.5">
-              <span className="text-[10px] font-mono text-slate-400 shrink-0 w-7">V1/V2</span>
-              {scenes.map((sc, idx) => (
-                <React.Fragment key={sc.id}>
+          {showTimeline && (
+            <div className="shrink-0 border-t border-[#1e2754] bg-[#0b1024] px-3 py-2 space-y-2">
+              {/* Contrôles Transport */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => {
-                      setSelectedSceneId(sc.id);
-                      setPlayhead(sc.startTime);
+                      setPlayhead(0);
+                      setIsPlaying(false);
                     }}
-                    className={`shrink-0 px-2.5 py-1.5 rounded-lg border text-left transition-colors min-w-[120px] ${
-                      sc.id === selectedScene.id
-                        ? 'bg-[#172152] border-[#2563eb] text-white'
-                        : 'bg-[#11173b] border-[#232f6b] text-slate-300 hover:border-[#3b4fa8]'
-                    }`}
+                    title="Revenir au début"
+                    className="p-1.5 rounded bg-[#141b3d] hover:bg-[#1c2654] text-slate-300"
                   >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="text-[11px] font-semibold truncate">
-                        {sc.sceneNumber}. {sc.description}
-                      </span>
-                      <span className="text-[10px] font-mono text-sky-300 tabular-nums">
-                        {sc.duration}s
-                      </span>
-                    </div>
-                    <div className="text-[9px] text-slate-400 truncate">
-                      {sc.mediaUrl ? 'Média chargé ✓' : 'Emplacement prêt (+ Insertion)'} · {sc.speed || 1}x
-                    </div>
+                    <RotateCcw className="w-3.5 h-3.5" />
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsPlaying((p) => !p)}
+                    className="px-3 py-1 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold flex items-center gap-1.5"
+                  >
+                    {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                    <span>{isPlaying ? 'Pause' : 'Lecture'}</span>
+                  </button>
+                  <span className="text-[11px] font-mono text-sky-300 tabular-nums ml-1">
+                    {playhead.toFixed(1)}s / {totalDuration.toFixed(1)}s
+                  </span>
+                </div>
 
-                  {idx < scenes.length - 1 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedSceneId(sc.id);
-                        setActiveInspectorTab('transitions');
-                        setActiveWriterMenu('transitions');
-                      }}
-                      title={`Transition entre Clip ${idx + 1} et Clip ${idx + 2}`}
-                      className="shrink-0 px-2 py-1 rounded-md bg-[#1e1b4b] hover:bg-[#2d2775] border border-[#4c3fc4] text-[10px] font-semibold text-purple-200 flex items-center gap-1"
-                    >
-                      <ArrowLeftRight className="w-3 h-3 text-purple-300" />
-                      <span>
-                        {TRANSITION_OPTIONS.find((t) => t.id === (sc.transitionToNext || 'fade'))?.label.split(' ')[0]}
+                <div className="flex-1 min-w-[140px] max-w-md flex items-center gap-2">
+                  <input
+                    type="range"
+                    min={0}
+                    max={totalDuration}
+                    step={0.05}
+                    value={playhead}
+                    onChange={(e) => {
+                      setIsPlaying(false);
+                      setPlayhead(Number(e.target.value));
+                    }}
+                    className="w-full accent-[#2563eb] cursor-pointer"
+                  />
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={handleSplitSceneAtPlayhead}
+                    className="px-2 py-1 rounded bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] text-slate-200 flex items-center gap-1"
+                  >
+                    <Scissors className="w-3 h-3 text-sky-300" />
+                    <span className="hidden sm:inline">Diviser</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDuplicateSelectedScene}
+                    className="p-1.5 rounded bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-slate-200"
+                    title="Dupliquer"
+                  >
+                    <Copy className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDeleteSelectedScene}
+                    className="p-1.5 rounded bg-[#141b3d] hover:bg-rose-950 border border-[#273473] text-slate-300 hover:text-rose-300"
+                    title="Supprimer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Piste V1/V2 façon DAW + Galerie de scènes extraites par vidéo */}
+              <div className="space-y-1.5">
+                <div className="flex items-stretch gap-1.5 overflow-x-auto bea-scroll pb-0.5">
+                  <span className="text-[10px] font-mono text-slate-400 shrink-0 w-9 flex items-center">
+                    Scènes
+                  </span>
+                  {scenes.map((sc, idx) => (
+                    <React.Fragment key={sc.id}>
+                      <div
+                        onClick={() => {
+                          setSelectedSceneId(sc.id);
+                          setPlayhead(sc.startTime);
+                        }}
+                        className={`shrink-0 rounded-lg border p-1.5 cursor-pointer transition-colors ${
+                          sc.id === selectedScene.id
+                            ? 'bg-[#172152] border-[#2563eb]'
+                            : 'bg-[#11173b] border-[#232f6b] hover:border-[#3b4fa8]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="text-[10px] font-semibold text-white truncate max-w-[140px]">
+                            {sc.sceneNumber}. {sc.description}
+                          </span>
+                          <span className="text-[10px] font-mono text-sky-300 tabular-nums">
+                            {sc.duration}s
+                          </span>
+                        </div>
+
+                        {/* Galerie des scènes extraites pour chaque vidéo */}
+                        {sc.sceneFrames && sc.sceneFrames.length > 0 ? (
+                          <div className="flex items-center gap-1">
+                            {sc.sceneFrames.map((frameSrc, fIdx) => (
+                              <button
+                                key={fIdx}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedSceneId(sc.id);
+                                  const ratio = fIdx / Math.max(1, sc.sceneFrames!.length);
+                                  setPlayhead(Number((sc.startTime + ratio * sc.duration).toFixed(2)));
+                                }}
+                                title={`Scène ${fIdx + 1}`}
+                                className="w-14 h-9 rounded overflow-hidden border border-white/15 hover:border-sky-400 shrink-0"
+                              >
+                                <img src={frameSrc} alt={`Scène ${fIdx + 1}`} className="w-full h-full object-cover" />
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="h-9 min-w-[120px] rounded bg-[#0b1024] border border-white/10 flex items-center justify-center text-[10px] text-slate-400 px-2">
+                            Clip prêt · {sc.speed || 1}x
+                          </div>
+                        )}
+                      </div>
+
+                      {idx < scenes.length - 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedSceneId(sc.id);
+                            setActiveInspectorTab('transitions');
+                          }}
+                          title="Régler la transition"
+                          className="shrink-0 self-center px-2 py-1.5 rounded-md bg-[#1e1b4b] hover:bg-[#2d2775] border border-[#4c3fc4] text-[10px] font-semibold text-purple-200 flex items-center gap-1"
+                        >
+                          <ArrowLeftRight className="w-3 h-3 text-purple-300" />
+                          <span>
+                            {TRANSITION_OPTIONS.find((t) => t.id === (sc.transitionToNext || 'fade'))?.label.split(' ')[0]}
+                          </span>
+                        </button>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </div>
+
+                {/* Piste Audio Studio (forme d'onde musicale DAW) */}
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono text-slate-400 shrink-0 w-9">Audio</span>
+                  <div
+                    onClick={() => setActiveInspectorTab('audio')}
+                    className="flex-1 h-7 rounded-md bg-[#0e1533] border border-[#232f6b] px-2.5 flex items-center justify-between gap-3 cursor-pointer hover:border-sky-500/60"
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Music className="w-3 h-3 text-emerald-400 shrink-0" />
+                      <span className="text-[10px] font-medium text-slate-200 truncate">
+                        {activeMusicTrack ? activeMusicTrack.title : 'Piste son & audio vidéo actif'}
                       </span>
-                    </button>
-                  )}
-                </React.Fragment>
-              ))}
-
-              {activeMusicTrack && (
-                <button
-                  type="button"
-                  onClick={() => setActiveInspectorTab('audio')}
-                  className="shrink-0 ml-2 px-2.5 py-1.5 rounded-lg bg-emerald-950/50 border border-emerald-700/60 text-[10px] text-emerald-200 flex items-center gap-1.5"
-                >
-                  <Music className="w-3 h-3 text-emerald-400" />
-                  <span className="max-w-[120px] truncate">{activeMusicTrack.title}</span>
-                </button>
-              )}
+                    </div>
+                    <div className="flex items-center gap-0.5 h-4 shrink-0">
+                      {WAVEFORM_BARS.map((h, i) => (
+                        <span
+                          key={i}
+                          className="w-1 rounded-full bg-sky-400/70"
+                          style={{ height: `${Math.max(20, h)}%` }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
+          )}
         </section>
 
-        {/* DROITE : Panneau Propriétés Pro + Case Andrea IA toujours disponible */}
+        {/* DROITE : Panneau d'outils (sans doublons avec les menus du haut) + Case Andrea IA */}
         <aside
           className={`w-full lg:w-[350px] xl:w-[380px] shrink-0 border-l border-[#1e2754] bg-[#0d122c] flex-col min-h-0 ${
             mobilePanel === 'proprietes' || mobilePanel === 'andrea' ? 'flex' : 'hidden lg:flex'
           }`}
         >
-          {/* Onglets compacts de Propriétés */}
+          {/* Onglets de droite strictement distincts de la barre supérieure */}
           <div
             className={`px-2 py-1.5 border-b border-[#1e2754] bg-[#0b1024] flex flex-wrap gap-1 ${
               mobilePanel === 'andrea' ? 'hidden lg:flex' : 'flex'
@@ -2238,14 +2335,13 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
           >
             {(
               [
-                { id: 'cadres', label: 'Cadres' },
-                { id: 'texte', label: 'Texte' },
-                { id: 'elements', label: 'Éléments' },
-                { id: 'gifs', label: 'GIFs' },
                 { id: 'montage_pro', label: 'Montage Pro' },
                 { id: 'effets_lumetri', label: 'Lumetri' },
                 { id: 'transitions', label: 'Transitions' },
                 { id: 'audio', label: 'Audio' },
+                { id: 'texte', label: 'Texte' },
+                { id: 'elements', label: 'Éléments' },
+                { id: 'gifs', label: 'GIFs' },
               ] as Array<{ id: InspectorTabId; label: string }>
             ).map((t) => (
               <button
@@ -2269,321 +2365,9 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
               mobilePanel === 'andrea' ? 'hidden lg:block' : 'block'
             }`}
           >
-            {/* 1. CADRES & FONDS DE PAGE */}
-            {activeInspectorTab === 'cadres' && (
-              <div className="space-y-3">
-                <div>
-                  <h3 className="text-xs font-bold text-white mb-2">Fonds de diapo & Page</h3>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {SLIDE_BACKGROUNDS.map((bg) => (
-                      <button
-                        key={bg.id}
-                        type="button"
-                        onClick={() => updateActiveSlide((sl) => ({ ...sl, bgCss: bg.css }))}
-                        className={`h-9 rounded-lg border text-[10px] font-medium overflow-hidden relative ${
-                          activeSlide?.bgCss === bg.css ? 'border-sky-400 ring-1 ring-sky-400' : 'border-[#273473]'
-                        }`}
-                        style={{ background: bg.css }}
-                        title={bg.label}
-                      >
-                        <span className="sr-only">{bg.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="text-xs font-bold text-white mb-2">Cadres & Collages ({VISUAL_FRAMES.length})</h3>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {VISUAL_FRAMES.map((fr) => (
-                      <button
-                        key={fr.id}
-                        type="button"
-                        onClick={() => {
-                          updateActiveSlide((sl) => ({ ...sl, frameId: fr.id }));
-                          if (fr.ratio === '16/9') setAspectRatio('16:9');
-                          else if (fr.ratio === '1/1') setAspectRatio('1:1');
-                          else if (fr.ratio === '4/5') setAspectRatio('4:5');
-                          else if (fr.ratio === '9/16') setAspectRatio('9:16');
-                        }}
-                        className={`p-2 rounded-lg border text-left transition-colors ${
-                          activeSlide?.frameId === fr.id
-                            ? 'bg-[#172152] border-[#2563eb] text-white'
-                            : 'bg-[#11173b] border-[#202959] text-slate-300 hover:border-[#3b4fa8]'
-                        }`}
-                      >
-                        <div className="text-[11px] font-semibold truncate">{fr.title}</div>
-                        <div className="text-[10px] text-slate-400 truncate">{fr.desc}</div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* 2. TEXTE & GRAPHIQUES ESSENTIELS PREMIERE + GOMME PHOTO */}
-            {activeInspectorTab === 'texte' && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleInsertText()}
-                    className="flex-1 py-1.5 px-2.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
-                  >
-                    <Plus className="w-3.5 h-3.5" /> Ajouter un texte
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleGenerateAutoSubtitles}
-                    className="py-1.5 px-2.5 rounded-lg bg-[#172152] border border-[#2b3c8a] text-sky-300 text-xs font-semibold"
-                  >
-                    Sous-titres auto
-                  </button>
-                </div>
-
-                {selectedText && (
-                  <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-sky-300">Texte sélectionné</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateActiveSlide((sl) => ({
-                            ...sl,
-                            texts: sl.texts.filter((t) => t.id !== selectedText.id),
-                          }))
-                        }
-                        className="text-[11px] text-rose-400 hover:text-rose-300"
-                      >
-                        Supprimer
-                      </button>
-                    </div>
-                    <textarea
-                      rows={2}
-                      value={selectedText.text}
-                      onChange={(e) => updateSelectedText({ text: e.target.value })}
-                      className="w-full rounded-lg bg-[#0b1024] border border-[#273473] px-2.5 py-1.5 text-xs text-white"
-                    />
-                    <div className="grid grid-cols-2 gap-2 text-[11px]">
-                      <label className="text-slate-300">
-                        Rotation ({selectedText.rotateZ || 0}°)
-                        <input
-                          type="range"
-                          min={-45}
-                          max={45}
-                          value={selectedText.rotateZ || 0}
-                          onChange={(e) => updateSelectedText({ rotateZ: Number(e.target.value) })}
-                          className="w-full accent-[#2563eb]"
-                        />
-                      </label>
-                      <label className="text-slate-300">
-                        Animation Entrée
-                        <select
-                          value={selectedText.inAnimation || 'Fondu doux'}
-                          onChange={(e) => updateSelectedText({ inAnimation: e.target.value })}
-                          className="w-full mt-0.5 rounded bg-[#0b1024] border border-[#273473] px-1.5 py-1 text-[11px]"
-                        >
-                          <option>Fondu doux</option>
-                          <option>Glissement haut</option>
-                          <option>Rebond Pop</option>
-                          <option>Machine à écrire</option>
-                        </select>
-                      </label>
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <h4 className="text-[11px] font-bold text-slate-200 mb-1.5">
-                    Graphiques essentiels (Premiere)
-                  </h4>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {ESSENTIAL_GRAPHICS.map((g) => (
-                      <button
-                        key={g.id}
-                        type="button"
-                        onClick={() =>
-                          handleInsertText({
-                            text: g.text,
-                            x: g.x,
-                            y: g.y,
-                            fontSize: g.fontSize,
-                            color: g.color,
-                            highlightColor: g.highlightColor,
-                            style: g.id,
-                          })
-                        }
-                        className="p-2 rounded-lg bg-[#11173b] hover:bg-[#172152] border border-[#232f6b] text-left"
-                      >
-                        <div className="text-[11px] font-semibold text-white">{g.name}</div>
-                        <div className="text-[10px] text-slate-400 truncate">{g.text}</div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-[11px] font-semibold text-white">Gomme texte d’image</div>
-                    <div className="text-[10px] text-slate-400">Masque l’ancien texte du fond pour le remplacer</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleAddEraseBox}
-                    className="px-2.5 py-1 rounded-md bg-[#172152] border border-[#2b3c8a] text-[11px] font-semibold text-sky-300 shrink-0"
-                  >
-                    + Gomme
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* 3. ÉLÉMENTS VISUELS */}
-            {activeInspectorTab === 'elements' && (
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white">Éléments graphiques</span>
-                  {selectedElementUid && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        updateActiveSlide((sl) => ({
-                          ...sl,
-                          elements: sl.elements.filter((el) => el.uid !== selectedElementUid),
-                        }));
-                        setSelectedElementUid(null);
-                      }}
-                      className="text-[11px] text-rose-400"
-                    >
-                      Retirer l’élément sélectionné
-                    </button>
-                  )}
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {VISUAL_ELEMENTS.map((el) => (
-                    <button
-                      key={el.id}
-                      type="button"
-                      onClick={() => handleInsertVisualElement(el)}
-                      className="p-2 rounded-lg bg-[#11173b] hover:bg-[#172152] border border-[#232f6b] flex flex-col items-center gap-1"
-                    >
-                      <img src={el.src} alt={el.name} className="w-10 h-10 object-contain" />
-                      <span className="text-[10px] text-slate-200 truncate w-full text-center">{el.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 4. CLAVIER GIFS LIVE AUTO-ACTUALISÉ (CENTAINES DE GIFS RÉELS) */}
-            {activeInspectorTab === 'gifs' && (
-              <div className="space-y-2.5">
-                <div className="flex items-center gap-1.5">
-                  <div className="relative flex-1">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
-                    <input
-                      type="text"
-                      value={gifQuery}
-                      onChange={(e) => setGifQuery(e.target.value)}
-                      placeholder="Rechercher un GIF (bravo, mdr, feu, chat...)"
-                      className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-[#11173b] border border-[#273473] text-xs text-white"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => loadGifsForCurrentFilter(true)}
-                    title="Actualiser le flux de GIFs en direct"
-                    className="p-1.5 rounded-lg bg-[#172152] border border-[#2b3c8a] text-sky-300"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isLoadingGifs ? 'animate-spin' : ''}`} />
-                  </button>
-                </div>
-
-                {/* Catégories type clavier mobile */}
-                <div className="flex flex-wrap gap-1">
-                  {(
-                    [
-                      { id: 'trending', label: 'Tendances', icon: Flame },
-                      { id: 'reactions', label: 'Réactions', icon: Smile },
-                      { id: 'love_party', label: 'Amour & Fête', icon: Heart },
-                      { id: 'stickers', label: 'Stickers', icon: Sparkles },
-                      { id: 'packs', label: 'Packs', icon: Package },
-                      { id: 'recent', label: 'Récents', icon: Clock },
-                    ] as const
-                  ).map(({ id, label, icon: Icon }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setGifCategory(id)}
-                      className={`px-2 py-1 rounded-md text-[10px] font-semibold flex items-center gap-1 ${
-                        gifCategory === id
-                          ? 'bg-[#2563eb] text-white'
-                          : 'bg-[#11173b] text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      <Icon className="w-3 h-3" />
-                      <span>{label}</span>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between text-[10px] text-slate-400">
-                  <span>
-                    {displayedGifs.length} affichés sur {gifCategory === 'recent' ? recentGifs.length : liveGifs.length} GIFs en direct
-                  </span>
-                  <span className="font-mono tabular-nums">
-                    MAJ {new Date(gifUpdatedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                </div>
-
-                {isLoadingGifs && displayedGifs.length === 0 ? (
-                  <div className="py-10 flex flex-col items-center gap-2 text-xs text-slate-300">
-                    <Loader2 className="w-5 h-5 animate-spin text-sky-400" />
-                    <span>Chargement des GIFs en direct...</span>
-                  </div>
-                ) : (
-                  <>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {displayedGifs.map((gif) => (
-                        <button
-                          key={gif.id}
-                          type="button"
-                          onClick={() => handleInsertVisualElement(gif)}
-                          title={`${gif.name} · ${gif.source}`}
-                          className="aspect-square rounded-lg bg-[#11173b] hover:bg-[#1b2766] border border-[#232f6b] hover:border-sky-400 overflow-hidden p-1 flex items-center justify-center transition-colors"
-                        >
-                          <img
-                            src={gif.url}
-                            alt={gif.name}
-                            loading="lazy"
-                            className="w-full h-full object-contain rounded"
-                          />
-                        </button>
-                      ))}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleLoadMoreGifs}
-                      disabled={isLoadingMoreGifs}
-                      className="w-full py-1.5 rounded-lg bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] font-semibold text-sky-300 flex items-center justify-center gap-1.5"
-                    >
-                      {isLoadingMoreGifs ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Plus className="w-3.5 h-3.5" />
-                      )}
-                      <span>Charger + de GIFs en direct</span>
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* 5. MONTAGE PRO (PREMIERE PRO : Options d'effet, Vitesse/Courbe, Masque, Chroma Key, Stabilisation) */}
+            {/* 1. MONTAGE PRO (PREMIERE PRO) */}
             {activeInspectorTab === 'montage_pro' && (
               <div className="space-y-3">
-                {/* Options d'effet / Transformation */}
                 <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-white flex items-center gap-1.5">
@@ -2677,7 +2461,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                   </div>
                 </div>
 
-                {/* Vitesse & Courbes + Figer / Inverser */}
                 <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
                   <div className="text-xs font-bold text-white flex items-center gap-1.5">
                     <Activity className="w-3.5 h-3.5 text-amber-300" /> Vitesse, Courbe & Temps
@@ -2746,7 +2529,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                   </div>
                 </div>
 
-                {/* Masque & Incrustation Chroma Key */}
                 <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
                   <div className="text-xs font-bold text-white flex items-center gap-1.5">
                     <Crop className="w-3.5 h-3.5 text-purple-300" /> Masque & Incrustation Chroma Key
@@ -2778,7 +2560,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                     ))}
                   </div>
 
-                  <div className="pt-1 border-t border-[#1e2754] space-y-1.5">
+                  <div className="pt-1 border-t border-[#1e2754] space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-semibold text-emerald-300">
                         Chroma Key (Fond vert / bleu)
@@ -2804,18 +2586,18 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                       </button>
                     </div>
                     {selectedScene.chromaKey?.enabled && (
-                      <div className="flex items-center gap-2 text-[11px]">
-                        <input
-                          type="color"
+                      <div className="space-y-2 text-[11px]">
+                        <GradientColorGaugePicker
+                          label="Couleur Chroma Key"
                           value={selectedScene.chromaKey.keyColor}
-                          onChange={(e) =>
+                          compact
+                          onChange={(hex) =>
                             updateSelectedScene({
-                              chromaKey: { ...selectedScene.chromaKey!, keyColor: e.target.value },
+                              chromaKey: { ...selectedScene.chromaKey!, keyColor: hex },
                             })
                           }
-                          className="w-7 h-6 bg-transparent border-0 cursor-pointer"
                         />
-                        <label className="flex-1 text-slate-300">
+                        <label className="block text-slate-300">
                           Tolérance ({selectedScene.chromaKey.tolerance})
                           <input
                             type="range"
@@ -2837,7 +2619,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                     )}
                   </div>
 
-                  {/* Stabilisation & Fluidité optique */}
                   <div className="flex items-center gap-2 pt-1 border-t border-[#1e2754]">
                     <button
                       type="button"
@@ -2866,12 +2647,12 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
               </div>
             )}
 
-            {/* 6. COULEUR LUMETRI & EFFETS / FILTRES */}
+            {/* 2. LUMETRI & EFFETS */}
             {activeInspectorTab === 'effets_lumetri' && (
               <div className="space-y-3">
                 <div>
                   <div className="text-xs font-bold text-white mb-1.5 flex items-center gap-1.5">
-                    <Contrast className="w-3.5 h-3.5 text-sky-400" /> Couleur Lumetri (Premiere Pro)
+                    <Contrast className="w-3.5 h-3.5 text-sky-400" /> Couleur Lumetri
                   </div>
                   <div className="grid grid-cols-2 gap-1.5 mb-2.5">
                     {LUMETRI_PRESETS.map((pr) => (
@@ -2923,7 +2704,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                 </div>
 
                 <div>
-                  <div className="text-[11px] font-bold text-white mb-1">Filtres MMV & Cinéma</div>
+                  <div className="text-[11px] font-bold text-white mb-1">Filtres Cinéma, Rétro & N&B</div>
                   <div className="flex flex-wrap gap-1.5">
                     {FILTER_LIST.map((f) => (
                       <button
@@ -2959,7 +2740,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                         {ef.label}
                       </button>
                     ))}
-                    {BODY_EFFECT_LIST.slice(1).map((bf) => (
+                    {BODY_EFFECT_LIST.map((bf) => (
                       <button
                         key={bf.id}
                         type="button"
@@ -2978,7 +2759,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
               </div>
             )}
 
-            {/* 7. TRANSITIONS ENTRE VIDÉO 1 & VIDÉO 2 */}
+            {/* 3. TRANSITIONS (Uniquement à droite — retiré de la barre supérieure) */}
             {activeInspectorTab === 'transitions' && (
               <div className="space-y-3">
                 <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
@@ -3034,7 +2815,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
               </div>
             )}
 
-            {/* 8. AUDIO & MIXAGE PISTES PREMIERE PRO */}
+            {/* 4. AUDIO & MIXAGE */}
             {activeInspectorTab === 'audio' && (
               <div className="space-y-3">
                 <div className="flex gap-1">
@@ -3069,7 +2850,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                         className="px-2 py-0.5 rounded bg-[#0b1024] border border-[#273473] text-slate-200 flex items-center gap-1"
                       >
                         {audioMixer.muteV1 ? <VolumeX className="w-3 h-3 text-rose-400" /> : <Volume2 className="w-3 h-3 text-sky-300" />}
-                        <span>{audioMixer.muteV1 ? 'V1 Muet' : 'V1 Actif'}</span>
+                        <span>{audioMixer.muteV1 ? 'Vidéo Muet' : 'Vidéo Actif'}</span>
                       </button>
                     </div>
                     {(
@@ -3108,7 +2889,8 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                             duration: selectedScene.duration,
                             freq: 220,
                           });
-                          showToast('Audio extrait sur une piste A1 dédiée');
+                          setHasInsertedMultimedia(true);
+                          showToast('Audio extrait sur une piste dédiée');
                         }}
                         className="px-2.5 py-1 rounded bg-[#172152] border border-[#2b3c8a] text-sky-300 font-semibold"
                       >
@@ -3138,8 +2920,8 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                         onChange={(e) => setMusicQuery(e.target.value)}
                         placeholder={
                           audioSubTab === 'musique'
-                            ? 'Chercher une musique (artiste, titre, ambiance)...'
-                            : 'Chercher un bruitage (whoosh, impact, pluie...)'
+                            ? 'Chercher une musique...'
+                            : 'Chercher un bruitage...'
                         }
                         className="flex-1 rounded-lg bg-[#11173b] border border-[#273473] px-2.5 py-1.5 text-xs text-white"
                       />
@@ -3183,7 +2965,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                       <Disc className="w-3.5 h-3.5 text-purple-300" /> Correspondance automatique des battements
                     </div>
                     <p className="text-[11px] text-slate-300 leading-relaxed">
-                      Aligne automatiquement les coupes et transitions entre vos vidéos sur les temps forts de la bande-son.
+                      Aligne automatiquement les coupes et transitions entre vos vidéos sur les temps forts musicaux.
                     </p>
                     <button
                       type="button"
@@ -3199,7 +2981,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                             return { ...s, sceneNumber: i + 1, startTime: st, endTime: en, duration: bpmDur };
                           })
                         );
-                        showToast('Cuts calés automatiquement sur le tempo');
+                        showToast('Cuts calés sur le tempo');
                       }}
                       className="w-full py-1.5 rounded-lg bg-[#2563eb] text-white text-xs font-semibold"
                     >
@@ -3209,14 +2991,286 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                 )}
               </div>
             )}
+
+            {/* 5. TEXTE & COULEUR POLICE (AVEC CARRÉ + JAUGE) */}
+            {activeInspectorTab === 'texte' && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleInsertText()}
+                    className="flex-1 py-1.5 px-2.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Ajouter un texte
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleGenerateAutoSubtitles}
+                    className="py-1.5 px-2.5 rounded-lg bg-[#172152] border border-[#2b3c8a] text-sky-300 text-xs font-semibold"
+                  >
+                    Sous-titres auto
+                  </button>
+                </div>
+
+                {selectedText && (
+                  <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-sky-300">Texte sélectionné</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateActiveSlide((sl) => ({
+                            ...sl,
+                            texts: sl.texts.filter((t) => t.id !== selectedText.id),
+                          }))
+                        }
+                        className="text-[11px] text-rose-400 hover:text-rose-300"
+                      >
+                        Supprimer
+                      </button>
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={selectedText.text}
+                      onChange={(e) => updateSelectedText({ text: e.target.value })}
+                      className="w-full rounded-lg bg-[#0b1024] border border-[#273473] px-2.5 py-1.5 text-xs text-white"
+                    />
+
+                    <GradientColorGaugePicker
+                      label="Couleur de police"
+                      value={selectedText.color || '#ffffff'}
+                      compact
+                      onChange={(hex) => updateSelectedText({ color: hex })}
+                    />
+
+                    <GradientColorGaugePicker
+                      label="Couleur de fond du texte"
+                      value={
+                        selectedText.highlightColor && selectedText.highlightColor.startsWith('#')
+                          ? selectedText.highlightColor
+                          : '#2563eb'
+                      }
+                      compact
+                      onChange={(hex) => updateSelectedText({ highlightColor: hex })}
+                    />
+
+                    <div className="grid grid-cols-2 gap-2 text-[11px]">
+                      <label className="text-slate-300">
+                        Rotation ({selectedText.rotateZ || 0}°)
+                        <input
+                          type="range"
+                          min={-45}
+                          max={45}
+                          value={selectedText.rotateZ || 0}
+                          onChange={(e) => updateSelectedText({ rotateZ: Number(e.target.value) })}
+                          className="w-full accent-[#2563eb]"
+                        />
+                      </label>
+                      <label className="text-slate-300">
+                        Animation Entrée
+                        <select
+                          value={selectedText.inAnimation || 'Fondu doux'}
+                          onChange={(e) => updateSelectedText({ inAnimation: e.target.value })}
+                          className="w-full mt-0.5 rounded bg-[#0b1024] border border-[#273473] px-1.5 py-1 text-[11px]"
+                        >
+                          <option>Fondu doux</option>
+                          <option>Glissement haut</option>
+                          <option>Rebond Pop</option>
+                          <option>Machine à écrire</option>
+                        </select>
+                      </label>
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <h4 className="text-[11px] font-bold text-slate-200 mb-1.5">
+                    Graphiques essentiels
+                  </h4>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {ESSENTIAL_GRAPHICS.map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() =>
+                          handleInsertText({
+                            text: g.text,
+                            x: g.x,
+                            y: g.y,
+                            fontSize: g.fontSize,
+                            color: g.color,
+                            highlightColor: g.highlightColor,
+                            style: g.id,
+                          })
+                        }
+                        className="p-2 rounded-lg bg-[#11173b] hover:bg-[#172152] border border-[#232f6b] text-left"
+                      >
+                        <div className="text-[11px] font-semibold text-white">{g.name}</div>
+                        <div className="text-[10px] text-slate-400 truncate">{g.text}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-semibold text-white">Gomme texte d’image</div>
+                    <div className="text-[10px] text-slate-400">Masque l’ancien texte du fond pour le remplacer</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddEraseBox}
+                    className="px-2.5 py-1 rounded-md bg-[#172152] border border-[#2b3c8a] text-[11px] font-semibold text-sky-300 shrink-0"
+                  >
+                    + Gomme
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 6. ÉLÉMENTS VISUELS */}
+            {activeInspectorTab === 'elements' && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-white">Éléments graphiques</span>
+                  {selectedElementUid && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateActiveSlide((sl) => ({
+                          ...sl,
+                          elements: sl.elements.filter((el) => el.uid !== selectedElementUid),
+                        }));
+                        setSelectedElementUid(null);
+                      }}
+                      className="text-[11px] text-rose-400"
+                    >
+                      Retirer l’élément sélectionné
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {VISUAL_ELEMENTS.map((el) => (
+                    <button
+                      key={el.id}
+                      type="button"
+                      onClick={() => handleInsertVisualElement(el)}
+                      className="p-2 rounded-lg bg-[#11173b] hover:bg-[#172152] border border-[#232f6b] flex flex-col items-center gap-1"
+                    >
+                      <img src={el.src} alt={el.name} className="w-10 h-10 object-contain" />
+                      <span className="text-[10px] text-slate-200 truncate w-full text-center">{el.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 7. GIFS LIVE AUTO-ACTUALISÉS (CENTAINES DE GIFS RÉELS) */}
+            {activeInspectorTab === 'gifs' && (
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-1.5">
+                  <div className="relative flex-1">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+                    <input
+                      type="text"
+                      value={gifQuery}
+                      onChange={(e) => setGifQuery(e.target.value)}
+                      placeholder="Rechercher un GIF (bravo, mdr, feu, chat...)"
+                      className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-[#11173b] border border-[#273473] text-xs text-white"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => loadGifsForCurrentFilter(true)}
+                    title="Actualiser les GIFs en direct"
+                    className="p-1.5 rounded-lg bg-[#172152] border border-[#2b3c8a] text-sky-300"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isLoadingGifs ? 'animate-spin' : ''}`} />
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-1">
+                  {(
+                    [
+                      { id: 'trending', label: 'Tendances', icon: Flame },
+                      { id: 'reactions', label: 'Réactions', icon: Smile },
+                      { id: 'love_party', label: 'Amour & Fête', icon: Heart },
+                      { id: 'stickers', label: 'Stickers', icon: Sparkles },
+                      { id: 'packs', label: 'Packs', icon: Package },
+                      { id: 'recent', label: 'Récents', icon: Clock },
+                    ] as const
+                  ).map(({ id, label, icon: Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setGifCategory(id)}
+                      className={`px-2 py-1 rounded-md text-[10px] font-semibold flex items-center gap-1 ${
+                        gifCategory === id
+                          ? 'bg-[#2563eb] text-white'
+                          : 'bg-[#11173b] text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      <Icon className="w-3 h-3" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between text-[10px] text-slate-400">
+                  <span>
+                    {displayedGifs.length} affichés sur {gifCategory === 'recent' ? recentGifs.length : liveGifs.length} GIFs
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    MAJ {new Date(gifUpdatedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                </div>
+
+                {isLoadingGifs && displayedGifs.length === 0 ? (
+                  <div className="py-10 flex flex-col items-center gap-2 text-xs text-slate-300">
+                    <Loader2 className="w-5 h-5 animate-spin text-sky-400" />
+                    <span>Chargement des GIFs en direct...</span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {displayedGifs.map((gif) => (
+                        <button
+                          key={gif.id}
+                          type="button"
+                          onClick={() => handleInsertVisualElement(gif)}
+                          title={`${gif.name} · ${gif.source}`}
+                          className="aspect-square rounded-lg bg-[#11173b] hover:bg-[#1b2766] border border-[#232f6b] hover:border-sky-400 overflow-hidden p-1 flex items-center justify-center transition-colors"
+                        >
+                          <img src={gif.url} alt={gif.name} loading="lazy" className="w-full h-full object-contain rounded" />
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleLoadMoreGifs}
+                      disabled={isLoadingMoreGifs}
+                      className="w-full py-1.5 rounded-lg bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] font-semibold text-sky-300 flex items-center justify-center gap-1.5"
+                    >
+                      {isLoadingMoreGifs ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Plus className="w-3.5 h-3.5" />
+                      )}
+                      <span>Charger + de GIFs en direct</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
           {/* ========================================================================
-              CASE CONVERSATIONNELLE ANDREA IA (Compétences internes invisibles en UI)
+              CASE CONVERSATIONNELLE ANDREA IA (Compétences internes, aucun bouton de skill)
              ======================================================================== */}
           <div
             className={`border-t border-[#1e2754] bg-[#0a0f24] flex flex-col ${
-              mobilePanel === 'andrea' ? 'flex-1 min-h-0' : 'h-[245px] shrink-0'
+              mobilePanel === 'andrea' ? 'flex-1 min-h-0' : 'h-[240px] shrink-0'
             }`}
           >
             <div className="px-3 py-1.5 border-b border-[#182047] flex items-center justify-between">
@@ -3243,7 +3297,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
               {isAndreaWorking && (
                 <div className="rounded-xl px-2.5 py-2 text-[11px] bg-[#131838] text-sky-300 border border-[#232f6b] flex items-center gap-2">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Andrea applique les réglages sur votre projet...</span>
+                  <span>Andrea applique les réglages...</span>
                 </div>
               )}
             </div>

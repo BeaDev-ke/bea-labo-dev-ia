@@ -15,16 +15,19 @@ export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('andrea_logged_in');
-      if (stored === 'false') return false;
-      return true;
+      return stored === 'true';
     }
-    return true;
+    return false;
   });
 
-  // Vitrine par défaut sur "/", Portail Dev sur "/portail-dev"
+  // Vitrine uniquement à la 1ère connexion (ou après déconnexion) ; les retours ouvrent directement la page suivante (/portail-dev)
   const [currentPath, setCurrentPath] = useState<string>(() => {
     if (typeof window !== 'undefined') {
-      return window.location.pathname.startsWith('/portail-dev') ? '/portail-dev' : '/';
+      const hasVisited = localStorage.getItem('andrea_has_visited') === 'true';
+      const loggedOut = localStorage.getItem('andrea_logged_in') === 'false';
+      if (window.location.pathname.startsWith('/portail-dev') || (hasVisited && !loggedOut)) {
+        return '/portail-dev';
+      }
     }
     return '/';
   });
@@ -103,13 +106,16 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && currentPath === '/portail-dev' && !window.location.pathname.startsWith('/portail-dev')) {
+      window.history.replaceState({}, '', '/portail-dev');
+    }
     const handlePopState = () => {
       const path = window.location.pathname.startsWith('/portail-dev') ? '/portail-dev' : '/';
       setCurrentPath(path);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [currentPath]);
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
@@ -137,6 +143,7 @@ export default function App() {
       localStorage.setItem('andrea_preferences', JSON.stringify(newPrefs));
       localStorage.setItem('andrea_plan', newPlan);
       localStorage.setItem('andrea_logged_in', 'true');
+      localStorage.setItem('andrea_has_visited', 'true');
     }
   };
 
@@ -172,7 +179,7 @@ export default function App() {
   const activeLanguage: AppLanguage = aiParams.language || preferences.language || 'fr';
   const sidebarCollapsed = activeTab === 'montage' && isVisualStudioOpen;
 
-  // PAGE 1: Vitrine par défaut sur "/"
+  // PAGE 1: Vitrine uniquement pour la première visite / connexion
   if (currentPath === '/') {
     return (
       <div className="min-h-screen lg:h-screen overflow-y-auto lg:overflow-hidden overflow-x-hidden bg-[#0d091e] text-slate-100 font-sans antialiased selection:bg-[#5A33FF] selection:text-white">
@@ -205,7 +212,6 @@ export default function App() {
         onLogout={handleLogout}
         isLoggedIn={isLoggedIn}
         userEmail={userEmail}
-        onNavigateHome={() => navigateTo('/')}
         theme={theme}
         onToggleTheme={toggleTheme}
       />

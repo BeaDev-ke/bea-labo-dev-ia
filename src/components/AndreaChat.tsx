@@ -23,7 +23,7 @@ import {
 import { ChatMessage, CameraMovementId, VideoGenerationResult, OpuscarStyleId, AppLanguage } from '../types';
 import { generateVideo, generateImageFlux, generateTalkingAvatar } from '../services/videoService';
 import { generateVoice, generateWhisperSubtitles } from '../services/voiceService';
-import { runOpuscarSkill, generateAppCodeFromPrompt } from '../services/andreaSkillsService';
+import { runOpuscarSkill, runReplicaSkill, generateAppCodeFromPrompt } from '../services/andreaSkillsService';
 import {
   AndreaConversationStyle,
   buildProfessorResponse,
@@ -237,16 +237,26 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
 
     try {
       if (isSiteOrAppRequest) {
-        setLiveQueueStatus("Andrea conçoit l'architecture et le code interactif...");
+        const isCloneIntent =
+          lower.includes('cloner') ||
+          lower.includes('reproduire') ||
+          lower.includes('rebrand') ||
+          lower.includes('replica');
+        setLiveQueueStatus(
+          isCloneIntent
+            ? "Andrea analyse et reconstruit l'architecture complète du projet..."
+            : "Andrea conçoit l'architecture et le code interactif..."
+        );
         await new Promise((r) => setTimeout(r, 350));
+        const replicaPlan = isCloneIntent ? await runReplicaSkill(textToSend) : undefined;
         const { title, html, files, summary, audit } = generateAppCodeFromPrompt(textToSend);
         setLiveQueueStatus(null);
 
         const project: ActiveCodeProject = {
           id: `proj_${Date.now()}`,
-          title,
+          title: replicaPlan?.brandName || title,
           prompt: textToSend,
-          html,
+          html: replicaPlan?.generatedHtml || html,
           files,
           audit,
           history: [
@@ -259,7 +269,8 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           {
             id: `andrea_code_${Date.now()}`,
             sender: 'andrea',
-            text: `${displayName}, j'ai généré votre projet **${title}** et ouvert l'espace Code & Aperçu en direct.`,
+            text: `${displayName}, j'ai généré votre projet **${project.title}** et ouvert l'espace Code & Aperçu en direct.`,
+            replica: replicaPlan,
             attachmentName: 'code_project_opened',
             timestamp: Date.now(),
           },

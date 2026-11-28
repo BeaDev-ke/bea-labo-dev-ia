@@ -569,3 +569,83 @@ export async function exportCompositedMontageVideo(options: {
     tick();
   });
 }
+
+export function buildGradientFromHex(hex: string): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return 'linear-gradient(155deg, #2563eb 0%, #0f172a 100%)';
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const dr = Math.max(4, Math.round(r * 0.42));
+  const dg = Math.max(4, Math.round(g * 0.42));
+  const db = Math.max(8, Math.round(b * 0.46));
+  return `linear-gradient(155deg, rgb(${r}, ${g}, ${b}) 0%, rgb(${dr}, ${dg}, ${db}) 100%)`;
+}
+
+/**
+ * Extrait de véritables miniatures de scènes depuis une vidéo importée pour affichage en galerie dans la timeline
+ */
+export async function extractVideoSceneGallery(
+  videoUrl: string,
+  frameCount = 5
+): Promise<{ frames: string[]; duration: number }> {
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    video.crossOrigin = 'anonymous';
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+
+    const fallback = () => resolve({ frames: [], duration: 5 });
+    const safetyTimer = setTimeout(fallback, 5500);
+
+    video.onerror = () => {
+      clearTimeout(safetyTimer);
+      fallback();
+    };
+
+    video.onloadeddata = async () => {
+      try {
+        const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 5;
+        const canvas = document.createElement('canvas');
+        canvas.width = 160;
+        canvas.height = 96;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          clearTimeout(safetyTimer);
+          resolve({ frames: [], duration: dur });
+          return;
+        }
+
+        const frames: string[] = [];
+        for (let i = 0; i < frameCount; i++) {
+          const target = Math.min(dur - 0.08, Math.max(0.05, ((i + 0.5) / frameCount) * dur));
+          await new Promise<void>((resSeek) => {
+            const onSeeked = () => {
+              video.removeEventListener('seeked', onSeeked);
+              resSeek();
+            };
+            video.addEventListener('seeked', onSeeked);
+            try {
+              video.currentTime = target;
+            } catch {
+              resSeek();
+            }
+            setTimeout(resSeek, 550);
+          });
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          frames.push(canvas.toDataURL('image/jpeg', 0.72));
+        }
+
+        clearTimeout(safetyTimer);
+        resolve({ frames, duration: Number(dur.toFixed(1)) });
+      } catch {
+        clearTimeout(safetyTimer);
+        fallback();
+      }
+    };
+
+    video.src = videoUrl;
+  });
+}
+

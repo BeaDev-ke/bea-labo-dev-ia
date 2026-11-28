@@ -314,7 +314,7 @@ export async function executeAndreaMontageInstruction(
       );
     } else {
       actionsDone.push(
-        `Transition « ${label} » (${transDur}s) configurée entre Clip 1 et Clip 2 — cliquez sur « + Insertion → Vidéo 2 » pour charger votre 2e clip si ce n'est pas déjà fait`
+        `Transition « ${label} » (${transDur}s) configurée entre Clip 1 et Clip 2 — cliquez sur « + Insertion → Fichier multimédia » pour ajouter un deuxième média si besoin`
       );
     }
   }
@@ -395,8 +395,19 @@ export async function executeAndreaMontageInstruction(
     actionsDone.push(`Étalonnage Lumetri « ${chosenPreset.label} » appliqué aux plans actifs`);
   }
 
-  // 5. RYTHME & MONTAGE DYNAMIQUE (compétence interne de montage rythmique)
-  if (p.includes('dynamique') || p.includes('rapide') || p.includes('speed') || p.includes('rythme') || p.includes('ralenti')) {
+  // 5. RYTHME & ADAPTATION DE STYLE / STRUCTURE (compétence interne Replica & rythme)
+  if (
+    p.includes('dynamique') ||
+    p.includes('rapide') ||
+    p.includes('speed') ||
+    p.includes('rythme') ||
+    p.includes('ralenti') ||
+    p.includes('reprodui') ||
+    p.includes('clone') ||
+    p.includes('adapte le style') ||
+    p.includes('duo') ||
+    p.includes('grille')
+  ) {
     const isSlow = p.includes('ralenti') || p.includes('slow');
     const speedVal = isSlow ? 0.65 : 1.25;
     nextScenes = nextScenes.map((sc, idx) => ({
@@ -411,11 +422,19 @@ export async function executeAndreaMontageInstruction(
         duration: 0.6,
       },
     }));
-    actionsDone.push(
-      isSlow
-        ? 'Ralenti cinématique 0.65x avec courbe Héroïsme activé'
-        : 'Rythme dynamique 1.25x avec zooms enchaînés et courbe Montage activé'
-    );
+    if (p.includes('duo')) {
+      nextSlides = nextSlides.map((sl) => (sl.id === nextActiveSlideId ? { ...sl, frameId: 'duo_h' } : sl));
+      actionsDone.push('Mise en page adaptée en cadre Duo Côte à Côte');
+    } else if (p.includes('grille')) {
+      nextSlides = nextSlides.map((sl) => (sl.id === nextActiveSlideId ? { ...sl, frameId: 'grid_4' } : sl));
+      actionsDone.push('Mise en page adaptée en Grille 2×2');
+    } else {
+      actionsDone.push(
+        isSlow
+          ? 'Ralenti cinématique 0.65x avec courbe Héroïsme activé'
+          : 'Rythme dynamique 1.25x avec zooms enchaînés et courbe Montage activé'
+      );
+    }
   }
 
   // 6. RETOUCHE TEXTE PHOTO & TYPOGRAPHIE / GRAPHISMES ESSENTIELS

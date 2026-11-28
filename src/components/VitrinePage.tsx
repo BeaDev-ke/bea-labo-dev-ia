@@ -27,7 +27,6 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
   onLogin,
   savedPreferences,
   savedEmail = '',
-  isLoggedIn = false,
 }) => {
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState(savedEmail || '');
@@ -121,23 +120,6 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <span>Connexion Sécurisée</span>
           </div>
-
-          {isLoggedIn && (
-            <button
-              type="button"
-              onClick={() =>
-                onLogin(
-                  email.trim() || savedEmail || 'utilisateur@andrea.app',
-                  savedPreferences,
-                  'free'
-                )
-              }
-              className="px-3 sm:px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#1E1B8C] to-[#5A33FF] hover:from-[#2a24bf] hover:to-[#7048ff] text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              <span>Accéder à mon espace</span>
-            </button>
-          )}
         </div>
       </header>
 
@@ -311,7 +293,7 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                     className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#1E1B8C] to-[#5A33FF] hover:from-[#2a24bf] hover:to-[#7048ff] text-white font-bold text-xs transition shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Lock className="w-4 h-4" />
-                    <span>Accéder à mon espace Andrea</span>
+                    <span>Se connecter et démarrer</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </form>

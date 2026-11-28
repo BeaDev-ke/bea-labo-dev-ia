@@ -148,6 +148,7 @@ export interface VideoScene {
   thumbnailUrl: string;
   mediaUrl?: string;
   mediaType?: 'video' | 'image';
+  sceneFrames?: string[];
   trackLayer?: 1 | 2;
   description: string;
   cameraMovement: string;
