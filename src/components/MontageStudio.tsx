@@ -47,6 +47,11 @@ import {
   Shapes,
   CopyPlus,
   Trash,
+  Clock,
+  Flame,
+  Heart,
+  Package,
+  Loader2,
 } from 'lucide-react';
 import {
   AspectRatio,
@@ -72,6 +77,12 @@ import {
   SLIDE_BACKGROUNDS,
   VisualLibraryElement,
 } from '../services/visualElementsLibrary';
+import {
+  fetchLiveGifKeyboard,
+  saveRecentGif,
+  GifKeyboardCategory,
+  LiveGifItem,
+} from '../services/gifSearchService';
 
 interface TextOverlay {
   id: string;
@@ -94,13 +105,7 @@ interface TextOverlay {
   outAnimation?: string;
 }
 
-interface StickerItem {
-  id: string;
-  emoji: string;
-  name: string;
-  category: 'Viral' | 'Pointeurs' | 'CTA' | 'Badges';
-  duration: number;
-}
+type StickerItem = LiveGifItem;
 
 type DockMenuId =
   | 'modifier'
@@ -226,13 +231,20 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Text Overlays & Stickers (zero prefilled example text)
+  // Text Overlays & Live GIFs / Stickers (zero prefilled example text)
   const [textOverlays, setTextOverlays] = useState<TextOverlay[]>([]);
   const [editingTextOverlayId, setEditingTextOverlayId] = useState<string | null>(null);
   const [editingOverlayDraft, setEditingOverlayDraft] = useState('');
   const [addedStickers, setAddedStickers] = useState<
-    Array<{ id: string; emoji: string; name: string; startTime: number; duration: number }>
+    Array<{ id: string; url: string; name: string; kind: 'gif' | 'sticker'; startTime: number; duration: number }>
   >([]);
+  const [gifCategory, setGifCategory] = useState<GifKeyboardCategory>('trending');
+  const [gifQuery, setGifQuery] = useState('');
+  const [gifResults, setGifResults] = useState<LiveGifItem[]>([]);
+  const [isLoadingGifs, setIsLoadingGifs] = useState(false);
+  const [gifPage, setGifPage] = useState(0);
+  const [gifModalLimit, setGifModalLimit] = useState(80);
+  const [gifLastUpdated, setGifLastUpdated] = useState<number | null>(null);
   const [textInAnim, setTextInAnim] = useState('Pop Rebond');
   const [textOutAnim, setTextOutAnim] = useState('Fondu');
 
@@ -563,6 +575,49 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       setDuration(Math.max(1, Number(total.toFixed(1))));
     }
   }, [scenes]);
+
+  const loadLiveGifs = async (cat: GifKeyboardCategory, queryStr: string, forceRefresh = false) => {
+    setIsLoadingGifs(true);
+    try {
+      const { items, updatedAt } = await fetchLiveGifKeyboard({
+        category: cat,
+        query: queryStr,
+        forceRefresh,
+      });
+      setGifResults(items);
+      setGifLastUpdated(updatedAt);
+    } finally {
+      setIsLoadingGifs(false);
+    }
+  };
+
+  useEffect(() => {
+    const isGifUiActive =
+      activeMenu === 'autocollants' ||
+      (isAddModalOpen && activeAddTab === 'stickers') ||
+      (viewMode === 'fullscreen_studio' && activeStudioTab === 'elements' && elementFilter === 'gif');
+
+    if (!isGifUiActive) return;
+
+    const effectiveQuery =
+      viewMode === 'fullscreen_studio' && activeStudioTab === 'elements' && elementFilter === 'gif'
+        ? elementQuery
+        : gifQuery;
+
+    const debounce = setTimeout(() => {
+      loadLiveGifs(gifCategory, effectiveQuery, false);
+    }, effectiveQuery ? 260 : 20);
+
+    // Auto-update live GIF feed every 90 seconds like a smartphone keyboard
+    const autoTimer = setInterval(() => {
+      loadLiveGifs(gifCategory, effectiveQuery, true);
+    }, 90000);
+
+    return () => {
+      clearTimeout(debounce);
+      clearInterval(autoTimer);
+    };
+  }, [activeMenu, isAddModalOpen, activeAddTab, gifCategory, gifQuery, viewMode, activeStudioTab, elementFilter, elementQuery]);
 
   const stopPreviewAudio = () => {
     if (previewAudioRef.current) {
@@ -1052,18 +1107,21 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     setIsAddModalOpen(false);
   };
 
-  const handleAddStickerToTrack = (stk: StickerItem) => {
+  const handleAddStickerToTrack = (item: StickerItem) => {
+    saveRecentGif(item);
     setAddedStickers((prev) => [
       ...prev,
       {
-        id: `stk_${Date.now()}`,
-        emoji: stk.emoji,
-        name: stk.name,
+        id: `gif_${Date.now()}`,
+        url: item.url,
+        name: item.name,
+        kind: item.kind,
         startTime: currentTime,
-        duration: stk.duration,
+        duration: item.duration,
       },
     ]);
     setIsAddModalOpen(false);
+    showToast(`${item.kind === 'gif' ? 'GIF' : 'Sticker'} ajouté : ${item.name}`);
   };
 
   const filteredMusic = musicResults.filter((s) => {
@@ -1092,19 +1150,21 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     safeSfxPage * MUSIC_PER_PAGE + MUSIC_PER_PAGE
   );
 
-  const STICKER_LIST: StickerItem[] = [
-    { id: 'stk_1', emoji: '🔥', name: 'Feu', category: 'Viral', duration: 3 },
-    { id: 'stk_2', emoji: '🚀', name: 'Fusée', category: 'Viral', duration: 3 },
-    { id: 'stk_3', emoji: '💡', name: 'Idée', category: 'Viral', duration: 4 },
-    { id: 'stk_4', emoji: '💯', name: '100%', category: 'Viral', duration: 2.5 },
-    { id: 'stk_5', emoji: '⚡', name: 'Éclair', category: 'Viral', duration: 2 },
-    { id: 'stk_6', emoji: '🎯', name: 'Cible', category: 'Viral', duration: 3.5 },
-    { id: 'stk_7', emoji: '👉', name: 'Pointeur', category: 'Pointeurs', duration: 3 },
-    { id: 'stk_8', emoji: '⬇️', name: 'Flèche Bas', category: 'Pointeurs', duration: 3 },
-    { id: 'stk_9', emoji: '🔔', name: 'Cloche', category: 'CTA', duration: 4 },
-    { id: 'stk_10', emoji: '👍', name: 'Pouce', category: 'CTA', duration: 3 },
-    { id: 'stk_11', emoji: '⭐', name: 'Étoile', category: 'Badges', duration: 3 },
-    { id: 'stk_12', emoji: '✨', name: 'Éclat', category: 'Badges', duration: 3 },
+  const GIFS_PER_DOCK_PAGE = 12;
+  const totalGifPages = Math.max(1, Math.ceil(gifResults.length / GIFS_PER_DOCK_PAGE));
+  const safeGifPage = Math.min(gifPage, totalGifPages - 1);
+  const visibleDockGifs = gifResults.slice(
+    safeGifPage * GIFS_PER_DOCK_PAGE,
+    safeGifPage * GIFS_PER_DOCK_PAGE + GIFS_PER_DOCK_PAGE
+  );
+
+  const GIF_CATEGORIES: Array<{ id: GifKeyboardCategory; label: string }> = [
+    { id: 'recent', label: 'Récents' },
+    { id: 'trending', label: 'Tendances' },
+    { id: 'reactions', label: 'Réactions' },
+    { id: 'love_party', label: 'Amour & Fête' },
+    { id: 'stickers', label: 'Stickers' },
+    { id: 'packs', label: 'Packs' },
   ];
 
   const VIDEO_EFFECTS = [
@@ -1197,9 +1257,25 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       frameCategoryFilter === 'all' ? true : frm.category === frameCategoryFilter
     );
 
-    const filteredElements = VISUAL_ELEMENTS.filter((el) => {
+    const liveStudioGifs: VisualLibraryElement[] = gifResults
+      .filter((g) => g.kind === 'gif')
+      .slice(0, 60)
+      .map((g) => ({
+        id: g.id,
+        name: g.name,
+        kind: 'gif' as const,
+        category: g.source,
+        src: g.url,
+      }));
+
+    const elementSourcePool: VisualLibraryElement[] =
+      elementFilter === 'gif'
+        ? (liveStudioGifs.length > 0 ? liveStudioGifs : VISUAL_ELEMENTS.filter((el) => el.kind === 'gif'))
+        : VISUAL_ELEMENTS;
+
+    const filteredElements = elementSourcePool.filter((el) => {
       if (elementFilter !== 'all' && el.kind !== elementFilter) return false;
-      if (elementQuery.trim()) {
+      if (elementQuery.trim() && elementFilter !== 'gif') {
         const q = elementQuery.toLowerCase();
         return el.name.toLowerCase().includes(q) || el.category.toLowerCase().includes(q);
       }
@@ -1254,7 +1330,20 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     const handleStudioCanvasDrop = (e: React.DragEvent<HTMLDivElement>) => {
       e.preventDefault();
       const elementId = e.dataTransfer.getData('application/x-andrea-element') || e.dataTransfer.getData('text/plain');
-      const item = VISUAL_ELEMENTS.find((x) => x.id === elementId);
+      const item =
+        VISUAL_ELEMENTS.find((x) => x.id === elementId) ||
+        (() => {
+          const foundLive = gifResults.find((g) => g.id === elementId);
+          return foundLive
+            ? {
+                id: foundLive.id,
+                name: foundLive.name,
+                kind: 'gif' as const,
+                category: foundLive.source,
+                src: foundLive.url,
+              }
+            : undefined;
+        })();
       if (!item || !studioCanvasRef.current) return;
       const rect = studioCanvasRef.current.getBoundingClientRect();
       const xPct = ((e.clientX - rect.left) / rect.width) * 100;
@@ -2609,8 +2698,12 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                     ))}
                   </div>
                   {addedStickers.length > 0 && (
-                    <div className="absolute top-2 left-2 text-base pointer-events-none">
-                      {addedStickers[addedStickers.length - 1].emoji}
+                    <div className="absolute top-2 left-2 pointer-events-none">
+                      <img
+                        src={addedStickers[addedStickers.length - 1].url}
+                        alt={addedStickers[addedStickers.length - 1].name}
+                        className="w-12 h-12 object-contain rounded-lg drop-shadow-lg"
+                      />
                     </div>
                   )}
                 </div>
@@ -2893,6 +2986,24 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                 </div>
               ))
             )}
+            {addedStickers.slice(-1).map((gif) => (
+              <div
+                key={gif.id}
+                className="px-1.5 py-0.5 rounded bg-pink-950/80 border border-pink-500/40 text-pink-200 font-bold truncate flex items-center gap-1 max-w-[125px]"
+              >
+                <img src={gif.url} alt={gif.name} className="w-4 h-4 object-contain rounded shrink-0" />
+                <span className="truncate">{gif.name}</span>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setAddedStickers(addedStickers.filter((s) => s.id !== gif.id));
+                  }}
+                  className="hover:text-rose-400 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -2904,7 +3015,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
             { id: 'modifier' as DockMenuId, label: 'Modifier', icon: Scissors },
             { id: 'audio' as DockMenuId, label: 'Audio', icon: Music },
             { id: 'texte' as DockMenuId, label: 'Texte', icon: Type },
-            { id: 'autocollants' as DockMenuId, label: 'Stickers', icon: Smile },
+            { id: 'autocollants' as DockMenuId, label: 'GIFs', icon: Smile },
             { id: 'effets' as DockMenuId, label: 'Effets', icon: Sparkles },
             { id: 'filtres' as DockMenuId, label: 'Filtres', icon: Contrast },
             { id: 'ajuster' as DockMenuId, label: 'Ajuster', icon: Sliders },
@@ -3303,17 +3414,113 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
           )}
 
           {activeMenu === 'autocollants' && (
-            <div className="grid grid-cols-6 sm:grid-cols-12 gap-1.5">
-              {STICKER_LIST.map((stk) => (
-                <button
-                  key={stk.id}
-                  onClick={() => handleAddStickerToTrack(stk)}
-                  className="p-1.5 bg-[#090d1f] hover:bg-[#172152] border border-[#1d2757] rounded-xl flex flex-col items-center cursor-pointer"
-                >
-                  <span className="text-lg">{stk.emoji}</span>
-                  <span className="text-[9px] text-slate-300 truncate w-full text-center">{stk.name}</span>
-                </button>
-              ))}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1 flex-wrap">
+                  {GIF_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => {
+                        setGifCategory(cat.id);
+                        setGifPage(0);
+                      }}
+                      className={`px-2 py-1 rounded-lg font-bold text-[10px] cursor-pointer flex items-center gap-1 ${
+                        gifCategory === cat.id
+                          ? 'bg-[#2563eb] text-white'
+                          : 'bg-[#090d1f] text-slate-300 hover:bg-[#172152]'
+                      }`}
+                    >
+                      {cat.id === 'recent' && <Clock className="w-3 h-3" />}
+                      {cat.id === 'trending' && <Flame className="w-3 h-3 text-amber-400" />}
+                      {cat.id === 'love_party' && <Heart className="w-3 h-3 text-pink-400" />}
+                      {cat.id === 'packs' && <Package className="w-3 h-3 text-sky-400" />}
+                      <span>{cat.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <div className="relative">
+                    <Search className="w-3 h-3 text-slate-400 absolute left-2 top-2" />
+                    <input
+                      type="text"
+                      value={gifQuery}
+                      onChange={(e) => {
+                        setGifQuery(e.target.value);
+                        setGifPage(0);
+                      }}
+                      placeholder="Rechercher GIF..."
+                      className="w-32 sm:w-44 pl-6 pr-2 py-1 bg-[#141c45] border border-[#2b3c8a] rounded-lg text-white text-[11px]"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => loadLiveGifs(gifCategory, gifQuery, true)}
+                    disabled={isLoadingGifs}
+                    title="Actualiser le flux GIF"
+                    className="p-1.5 rounded-lg bg-[#141c45] hover:bg-[#1f2d70] border border-[#2b3c8a] text-sky-300 cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isLoadingGifs ? 'animate-spin' : ''}`} />
+                  </button>
+                  {totalGifPages > 1 && (
+                    <div className="flex items-center gap-1 tabular-nums text-[10px] text-slate-300">
+                      <button
+                        type="button"
+                        onClick={() => setGifPage((p) => Math.max(0, p - 1))}
+                        disabled={safeGifPage === 0}
+                        className="p-1 rounded bg-[#141c45] text-white disabled:opacity-30 cursor-pointer"
+                      >
+                        <ChevronLeft className="w-3 h-3" />
+                      </button>
+                      <span>{safeGifPage + 1}/{totalGifPages}</span>
+                      <button
+                        type="button"
+                        onClick={() => setGifPage((p) => Math.min(totalGifPages - 1, p + 1))}
+                        disabled={safeGifPage >= totalGifPages - 1}
+                        className="p-1 rounded bg-[#141c45] text-white disabled:opacity-30 cursor-pointer"
+                      >
+                        <ChevronRight className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {isLoadingGifs && visibleDockGifs.length === 0 ? (
+                <div className="py-4 flex items-center justify-center gap-2 text-slate-300 text-[11px]">
+                  <Loader2 className="w-4 h-4 animate-spin text-sky-400" />
+                  <span>Chargement des GIFs en direct...</span>
+                </div>
+              ) : visibleDockGifs.length === 0 ? (
+                <div className="py-4 text-center text-slate-400 text-[11px]">
+                  {gifCategory === 'recent'
+                    ? 'Aucun GIF récent pour le moment — choisissez-en un dans Tendances.'
+                    : 'Aucun résultat — essayez un autre mot-clé ou cliquez sur Actualiser.'}
+                </div>
+              ) : (
+                <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1.5">
+                  {visibleDockGifs.map((gif) => (
+                    <button
+                      key={gif.id}
+                      type="button"
+                      onClick={() => handleAddStickerToTrack(gif)}
+                      title={gif.name}
+                      className="p-1 bg-[#090d1f] hover:bg-[#172152] border border-[#1d2757] hover:border-sky-400 rounded-xl flex flex-col items-center gap-0.5 cursor-pointer relative overflow-hidden"
+                    >
+                      <img
+                        src={gif.url}
+                        alt={gif.name}
+                        loading="lazy"
+                        className="w-10 h-10 object-cover rounded-lg"
+                      />
+                      <span className="text-[9px] text-slate-300 truncate w-full text-center">
+                        {gif.name}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -3485,7 +3692,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                 { id: 'musiques', label: 'Musiques' },
                 { id: 'bruitages', label: 'Sons & Bruitages' },
                 { id: 'texte', label: 'Texte' },
-                { id: 'stickers', label: 'Autocollants' },
+                { id: 'stickers', label: 'GIFs & Stickers' },
                 { id: 'medias', label: 'Médias' },
               ].map((t) => (
                 <button
@@ -3752,17 +3959,105 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
             )}
 
             {activeAddTab === 'stickers' && (
-              <div className="p-4 grid grid-cols-4 gap-2 text-xs">
-                {STICKER_LIST.map((stk) => (
+              <div className="p-4 space-y-3 text-xs">
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                    <input
+                      type="text"
+                      value={gifQuery}
+                      onChange={(e) => {
+                        setGifQuery(e.target.value);
+                        setGifPage(0);
+                      }}
+                      placeholder="Rechercher n'importe quel GIF ou sticker (mdr, bravo, amour, danse, ok...)"
+                      className="w-full pl-9 pr-4 py-2 bg-[#141b3d] border border-[#2b356d] rounded-xl text-white"
+                    />
+                  </div>
                   <button
-                    key={stk.id}
-                    onClick={() => handleAddStickerToTrack(stk)}
-                    className="p-2.5 bg-[#131a3d] border border-[#232f6b] hover:border-[#3b82f6] rounded-xl flex flex-col items-center gap-1 cursor-pointer"
+                    type="button"
+                    onClick={() => loadLiveGifs(gifCategory, gifQuery, true)}
+                    disabled={isLoadingGifs}
+                    className="px-3.5 py-2 bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold rounded-xl flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
                   >
-                    <span className="text-xl">{stk.emoji}</span>
-                    <span className="font-bold text-white text-[11px] truncate">{stk.name}</span>
+                    <RefreshCw className={`w-3.5 h-3.5 ${isLoadingGifs ? 'animate-spin' : ''}`} />
+                    <span>Actualiser</span>
                   </button>
-                ))}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {GIF_CATEGORIES.map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => {
+                          setGifCategory(cat.id);
+                          setGifPage(0);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer flex items-center gap-1 ${
+                          gifCategory === cat.id ? 'bg-[#3b82f6] text-white' : 'bg-[#141b3d] text-slate-300'
+                        }`}
+                      >
+                        {cat.id === 'recent' && <Clock className="w-3 h-3" />}
+                        {cat.id === 'trending' && <Flame className="w-3 h-3" />}
+                        {cat.id === 'love_party' && <Heart className="w-3 h-3" />}
+                        {cat.id === 'packs' && <Package className="w-3 h-3" />}
+                        <span>{cat.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <span className="text-[10px] text-sky-300 font-semibold tabular-nums">
+                    {gifResults.length} disponibles · MÀJ auto{gifLastUpdated ? ' active' : ''}
+                  </span>
+                </div>
+
+                {isLoadingGifs && gifResults.length === 0 ? (
+                  <div className="py-10 flex items-center justify-center gap-2 text-slate-300">
+                    <Loader2 className="w-5 h-5 animate-spin text-sky-400" />
+                    <span>Synchronisation du clavier GIF en direct...</span>
+                  </div>
+                ) : gifResults.length === 0 ? (
+                  <div className="py-10 text-center text-slate-400">
+                    {gifCategory === 'recent'
+                      ? 'Aucun GIF récent enregistré. Ouvrez Tendances ou Réactions pour choisir un GIF.'
+                      : 'Aucun GIF trouvé pour cette recherche.'}
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-[280px] overflow-y-auto pr-1 bea-scroll">
+                      {gifResults.slice(0, gifModalLimit).map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => handleAddStickerToTrack(item)}
+                          className="p-2 bg-[#131a3d] border border-[#232f6b] hover:border-[#3b82f6] rounded-xl flex flex-col items-center gap-1 cursor-pointer group"
+                        >
+                          <div className="w-full h-16 bg-[#090d1f] rounded-lg overflow-hidden flex items-center justify-center">
+                            <img
+                              src={item.url}
+                              alt={item.name}
+                              loading="lazy"
+                              className="w-full h-full object-contain group-hover:scale-105 transition-transform"
+                            />
+                          </div>
+                          <span className="font-bold text-white text-[10px] truncate max-w-full">
+                            {item.name}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    {gifResults.length > gifModalLimit && (
+                      <button
+                        type="button"
+                        onClick={() => setGifModalLimit((n) => n + 80)}
+                        className="w-full py-1.5 bg-[#141c45] hover:bg-[#1e2a66] border border-[#2b3c8a] rounded-xl text-sky-300 font-bold text-[11px] cursor-pointer"
+                      >
+                        Charger plus ({gifResults.length - gifModalLimit} restants)
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
