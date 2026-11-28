@@ -34,7 +34,7 @@ interface EmojiGgPackItem {
 }
 
 const RECENT_GIFS_KEY = 'andrea_recent_gifs_v1';
-const CATALOG_CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutes auto-refresh TTL
+const CATALOG_CACHE_TTL_MS = 3 * 60 * 1000;
 
 let cachedEmojiCatalog: LiveGifItem[] = [];
 let cachedStickerCatalog: LiveGifItem[] = [];
@@ -58,6 +58,8 @@ const NSFW_BLOCKLIST = [
   'bdsm',
   'ass_',
   '_ass',
+  'ecchi',
+  'ahegao',
 ];
 
 const isSafeTitle = (title: string): boolean => {
@@ -66,40 +68,67 @@ const isSafeTitle = (title: string): boolean => {
 };
 
 const cleanDisplayName = (raw: string): string => {
-  return raw
-    .replace(/^\d+[-_]?/, '')
-    .replace(/[_-]+/g, ' ')
-    .replace(/\.(gif|png|webp)$/i, '')
-    .trim() || 'GIF';
+  return (
+    raw
+      .replace(/^File:/i, '')
+      .replace(/^\d+[-_]?/, '')
+      .replace(/[_-]+/g, ' ')
+      .replace(/\.(gif|png|webp)$/i, '')
+      .trim() || 'GIF'
+  );
 };
 
+const ALL_SAFE_REACTIONS = [
+  'celebrate', 'cheers', 'clap', 'slowclap', 'cool', 'dance', 'happy', 'laugh',
+  'evillaugh', 'love', 'hug', 'kiss', 'cuddle', 'smile', 'blush', 'wink',
+  'thumbsup', 'yes', 'ok', 'yay', 'wave', 'woah', 'surprised', 'confused',
+  'shrug', 'facepalm', 'cry', 'sad', 'sigh', 'mad', 'angrystare', 'nervous',
+  'no', 'stop', 'run', 'roll', 'sleep', 'yawn', 'sip', 'nom', 'peek', 'pat',
+  'brofist', 'handhold', 'shy', 'smug', 'tired',
+];
+
 const REACTION_KEYWORD_MAP: Array<{ keys: string[]; reactions: string[] }> = [
-  { keys: ['mdr', 'lol', 'rire', 'laugh', 'haha', 'drole', 'drôle', 'funny'], reactions: ['laugh', 'yay', 'happy'] },
-  { keys: ['bravo', 'clap', 'applaud', 'felicit', 'félicit'], reactions: ['clap', 'celebrate', 'cheers'] },
-  { keys: ['amour', 'love', 'coeur', 'cœur', 'heart', 'bisou', 'kiss', 'hug', 'calin'], reactions: ['love', 'kiss', 'hug', 'blush'] },
-  { keys: ['danse', 'dance', 'fete', 'fête', 'party', 'soiree'], reactions: ['dance', 'celebrate', 'cheers', 'yay'] },
-  { keys: ['cool', 'top', 'ok', 'oui', 'yes', 'valide', 'pouce', 'super', 'genial'], reactions: ['cool', 'thumbsup', 'yes', 'ok', 'wink'] },
-  { keys: ['choc', 'omg', 'quoi', 'what', 'surpris', 'wow'], reactions: ['shocked', 'confused', 'facepalm'] },
-  { keys: ['triste', 'pleur', 'cry', 'sad', 'snif'], reactions: ['cry', 'sigh'] },
-  { keys: ['colere', 'colère', 'angry', 'mad', 'enerve'], reactions: ['mad', 'angrystare'] },
-  { keys: ['salut', 'bonjour', 'coucou', 'hello', 'hi', 'bye', 'ciao'], reactions: ['wave', 'smile', 'wink'] },
-  { keys: ['non', 'no', 'nope', 'jamais'], reactions: ['no', 'facepalm', 'shrug'] },
+  { keys: ['mdr', 'lol', 'rire', 'laugh', 'haha', 'drole', 'drôle', 'funny', 'humour'], reactions: ['laugh', 'evillaugh', 'yay', 'happy', 'roll'] },
+  { keys: ['bravo', 'clap', 'applaud', 'felicit', 'félicit', 'merci'], reactions: ['clap', 'slowclap', 'celebrate', 'cheers'] },
+  { keys: ['amour', 'love', 'coeur', 'cœur', 'heart', 'bisou', 'kiss', 'hug', 'calin', 'câlin'], reactions: ['love', 'kiss', 'hug', 'cuddle', 'blush', 'handhold'] },
+  { keys: ['danse', 'dance', 'fete', 'fête', 'party', 'soiree', 'musique', 'music'], reactions: ['dance', 'celebrate', 'cheers', 'yay', 'happy'] },
+  { keys: ['cool', 'top', 'ok', 'oui', 'yes', 'valide', 'pouce', 'super', 'genial', 'génial', 'parfait'], reactions: ['cool', 'thumbsup', 'yes', 'ok', 'wink', 'brofist', 'smug'] },
+  { keys: ['choc', 'omg', 'quoi', 'what', 'surpris', 'wow', 'incroyable'], reactions: ['surprised', 'woah', 'confused', 'facepalm', 'peek'] },
+  { keys: ['triste', 'pleur', 'cry', 'sad', 'snif', 'fatigue'], reactions: ['cry', 'sad', 'sigh', 'tired', 'sleep'] },
+  { keys: ['colere', 'colère', 'angry', 'mad', 'enerve', 'énervé'], reactions: ['mad', 'angrystare', 'stop'] },
+  { keys: ['salut', 'bonjour', 'coucou', 'hello', 'hi', 'bye', 'ciao'], reactions: ['wave', 'smile', 'wink', 'peek'] },
+  { keys: ['non', 'no', 'nope', 'jamais', 'bof'], reactions: ['no', 'stop', 'facepalm', 'shrug'] },
+  { keys: ['manger', 'cafe', 'café', 'food', 'miam', 'boire'], reactions: ['nom', 'sip'] },
 ];
 
 const CATEGORY_REACTIONS: Record<'trending' | 'reactions' | 'love_party', string[]> = {
-  trending: ['celebrate', 'laugh', 'clap', 'love', 'cool', 'dance', 'shocked', 'thumbsup', 'yay', 'wink', 'happy', 'yes'],
-  reactions: ['laugh', 'clap', 'cool', 'shocked', 'shrug', 'thumbsup', 'yes', 'no', 'ok', 'facepalm', 'confused', 'wink'],
-  love_party: ['love', 'kiss', 'hug', 'celebrate', 'cheers', 'dance', 'happy', 'yay', 'smile', 'blush', 'wave', 'cuddle'],
+  trending: [
+    'celebrate', 'laugh', 'clap', 'love', 'cool', 'dance', 'surprised', 'thumbsup',
+    'yay', 'wink', 'happy', 'yes', 'woah', 'cheers', 'smile', 'wave', 'brofist',
+    'slowclap', 'smug', 'roll', 'run', 'sip', 'peek', 'ok',
+  ],
+  reactions: [
+    'laugh', 'clap', 'slowclap', 'cool', 'surprised', 'woah', 'shrug', 'thumbsup',
+    'yes', 'no', 'ok', 'facepalm', 'confused', 'wink', 'smug', 'nervous', 'mad',
+    'angrystare', 'cry', 'sad', 'sigh', 'roll', 'stop', 'sip',
+  ],
+  love_party: [
+    'love', 'kiss', 'hug', 'cuddle', 'handhold', 'celebrate', 'cheers', 'dance',
+    'happy', 'yay', 'smile', 'blush', 'wave', 'pat', 'shy', 'wink',
+  ],
 };
 
 const REACTION_FR_LABELS: Record<string, string> = {
   celebrate: 'Fête',
   laugh: 'MDR',
+  evillaugh: 'Rire malicieux',
   clap: 'Bravo',
+  slowclap: 'Bravo lent',
   love: 'Amour',
   cool: 'Cool',
   dance: 'Danse',
-  shocked: 'OMG',
+  surprised: 'OMG',
+  woah: 'Waouh',
   thumbsup: 'Top',
   yay: 'Youpi',
   wink: 'Clin d’œil',
@@ -117,10 +146,26 @@ const REACTION_FR_LABELS: Record<string, string> = {
   blush: 'Timide',
   wave: 'Coucou',
   cuddle: 'Tendresse',
+  handhold: 'Main dans la main',
   cry: 'Triste',
+  sad: 'Mélancolie',
   sigh: 'Soupir',
   mad: 'Colère',
   angrystare: 'Énervé',
+  nervous: 'Stress',
+  stop: 'Stop',
+  run: 'Course',
+  roll: 'Roule',
+  sleep: 'Dodo',
+  yawn: 'Bâillement',
+  sip: 'Pause café',
+  nom: 'Miam',
+  peek: 'Coucou caché',
+  pat: 'Réconfort',
+  brofist: 'Check',
+  shy: 'Timide',
+  smug: 'Malin',
+  tired: 'Fatigué',
 };
 
 export function getRecentGifs(): LiveGifItem[] {
@@ -136,7 +181,7 @@ export function getRecentGifs(): LiveGifItem[] {
 
 export function saveRecentGif(item: LiveGifItem): LiveGifItem[] {
   const existing = getRecentGifs().filter((x) => x.url !== item.url);
-  const next = [{ ...item, category: 'recent' as const }, ...existing].slice(0, 36);
+  const next = [{ ...item, category: 'recent' as const }, ...existing].slice(0, 60);
   if (typeof window !== 'undefined') {
     try {
       localStorage.setItem(RECENT_GIFS_KEY, JSON.stringify(next));
@@ -147,27 +192,41 @@ export function saveRecentGif(item: LiveGifItem): LiveGifItem[] {
   return next;
 }
 
-async function fetchLiveReactionBatch(reactions: string[], category: GifKeyboardCategory): Promise<LiveGifItem[]> {
+/**
+ * Interroge plusieurs réactions en parallèle (multi-passes possibles car chaque requête retourne un GIF aléatoire)
+ */
+async function fetchLiveReactionBatch(
+  reactions: string[],
+  category: GifKeyboardCategory,
+  rounds = 2
+): Promise<LiveGifItem[]> {
+  const jobs: Array<{ reaction: string; round: number }> = [];
+  for (let r = 0; r < rounds; r++) {
+    for (const reaction of reactions) {
+      jobs.push({ reaction, round: r });
+    }
+  }
+
   const results = await Promise.allSettled(
-    reactions.map(async (reaction, idx) => {
+    jobs.map(async ({ reaction, round }, idx) => {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4500);
+      const timer = setTimeout(() => controller.abort(), 5000);
       try {
-        const res = await fetch(`https://api.otakugifs.xyz/gif?reaction=${encodeURIComponent(reaction)}`, {
-          signal: controller.signal,
-          cache: 'no-store',
-        });
+        const res = await fetch(
+          `https://api.otakugifs.xyz/gif?reaction=${encodeURIComponent(reaction)}&_r=${round}_${idx}_${Date.now()}`,
+          { signal: controller.signal, cache: 'no-store' }
+        );
         if (!res.ok) return null;
         const data = (await res.json()) as { url?: string };
         if (!data?.url) return null;
         const label = REACTION_FR_LABELS[reaction] || reaction;
         return {
-          id: `react_${reaction}_${idx}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          id: `react_${reaction}_${round}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
           name: label,
           url: data.url,
           kind: 'gif' as const,
           category,
-          source: 'Live Réactions',
+          source: 'Réactions Live',
           duration: 3,
           tags: `${reaction} ${label}`.toLowerCase(),
         };
@@ -188,7 +247,69 @@ async function fetchLiveReactionBatch(reactions: string[], category: GifKeyboard
   return items;
 }
 
-async function fetchOptionalGiphyFeed(query: string, kind: 'gifs' | 'stickers'): Promise<LiveGifItem[]> {
+/**
+ * Recherche universelle de vrais GIFs animés libres via Wikimedia Commons (CORS natif, sans clé)
+ */
+async function fetchWikimediaGifSearch(query: string, limit = 36): Promise<LiveGifItem[]> {
+  const cleanQ = query.trim();
+  if (!cleanQ) return [];
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5500);
+    const params = new URLSearchParams({
+      action: 'query',
+      format: 'json',
+      origin: '*',
+      generator: 'search',
+      gsrnamespace: '6',
+      gsrsearch: `filemime:image/gif ${cleanQ}`,
+      gsrlimit: String(limit),
+      prop: 'imageinfo',
+      iiprop: 'url|mime|size',
+    });
+    const res = await fetch(`https://commons.wikimedia.org/w/api.php?${params.toString()}`, {
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      query?: {
+        pages?: Record<
+          string,
+          {
+            pageid: number;
+            title: string;
+            imageinfo?: Array<{ url?: string; mime?: string; size?: number }>;
+          }
+        >;
+      };
+    };
+    const pages = data.query?.pages ? Object.values(data.query.pages) : [];
+    const items: LiveGifItem[] = [];
+    for (const page of pages) {
+      const info = page.imageinfo?.[0];
+      if (!info?.url || info.mime !== 'image/gif') continue;
+      if (info.size && info.size > 6_500_000) continue; // éviter les GIFs > 6.5 Mo trop lents
+      if (!isSafeTitle(page.title)) continue;
+      const name = cleanDisplayName(page.title).slice(0, 32);
+      items.push({
+        id: `wm_gif_${page.pageid}`,
+        name,
+        url: info.url,
+        kind: 'gif',
+        category: 'trending',
+        source: 'Médiathèque GIF',
+        duration: 3,
+        tags: `${cleanQ} ${name}`.toLowerCase(),
+      });
+    }
+    return items;
+  } catch {
+    return [];
+  }
+}
+
+async function fetchOptionalGiphyFeed(query: string, kind: 'gifs' | 'stickers', offset = 0): Promise<LiveGifItem[]> {
   const apiKey = import.meta.env?.VITE_GIPHY_API_KEY;
   if (!apiKey) return [];
   try {
@@ -197,7 +318,8 @@ async function fetchOptionalGiphyFeed(query: string, kind: 'gifs' | 'stickers'):
     const base = `https://api.giphy.com/v1/${kind}/${query ? 'search' : 'trending'}`;
     const qs = new URLSearchParams({
       api_key: apiKey,
-      limit: '24',
+      limit: '50',
+      offset: String(offset),
       rating: 'g',
       ...(query ? { q: query, lang: 'fr' } : {}),
     });
@@ -252,7 +374,7 @@ async function ensureLiveEmojiCatalog(forceRefresh = false): Promise<{
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7000);
+    const timer = setTimeout(() => controller.abort(), 8500);
     const [emojiRes, packsRes] = await Promise.allSettled([
       fetch('https://emoji.gg/api/', { signal: controller.signal }),
       fetch('https://emoji.gg/api/packs', { signal: controller.signal }),
@@ -263,6 +385,7 @@ async function ensureLiveEmojiCatalog(forceRefresh = false): Promise<{
     const nextStickers: LiveGifItem[] = [];
     const nextPacks: LiveGifItem[] = [];
     const seenGifUrls = new Set<string>();
+    const seenPackUrls = new Set<string>();
 
     if (emojiRes.status === 'fulfilled' && emojiRes.value.ok) {
       const list = (await emojiRes.value.json()) as EmojiGgRawItem[];
@@ -286,7 +409,7 @@ async function ensureLiveEmojiCatalog(forceRefresh = false): Promise<{
               tags: `${item.title} ${item.slug}`.toLowerCase(),
             });
           }
-        } else if (nextStickers.length < 400) {
+        } else if (nextStickers.length < 1500) {
           nextStickers.push({
             id: `egg_stk_${item.id}`,
             name,
@@ -323,7 +446,8 @@ async function ensureLiveEmojiCatalog(forceRefresh = false): Promise<{
               tags: `${pack.name} ${pack.category || ''} ${file}`.toLowerCase(),
             });
           }
-          if (nextPacks.length < 360) {
+          if (!seenPackUrls.has(url) && nextPacks.length < 1500) {
+            seenPackUrls.add(url);
             nextPacks.push({
               id: `pack_${pack.id}_${file}`,
               name: cleanDisplayName(file),
@@ -344,7 +468,7 @@ async function ensureLiveEmojiCatalog(forceRefresh = false): Promise<{
     if (nextPacks.length > 0) cachedPackCatalog = nextPacks;
     lastCatalogFetchAt = now;
   } catch {
-    // Keep existing cached catalogs on transient network errors
+    // Keep existing cached catalogs on transient errors
   }
 
   return {
@@ -354,21 +478,34 @@ async function ensureLiveEmojiCatalog(forceRefresh = false): Promise<{
   };
 }
 
+function dedupeItems(items: LiveGifItem[]): LiveGifItem[] {
+  const seen = new Set<string>();
+  const out: LiveGifItem[] = [];
+  for (const it of items) {
+    if (!it.url || seen.has(it.url)) continue;
+    seen.add(it.url);
+    out.push(it);
+  }
+  return out;
+}
+
 /**
- * Charge et met à jour automatiquement les GIFs et stickers existants (façon clavier de smartphone)
+ * Charge des centaines de vrais GIFs et stickers existants avec mise à jour automatique façon clavier smartphone
  */
 export async function fetchLiveGifKeyboard(options: {
   category: GifKeyboardCategory;
   query?: string;
   forceRefresh?: boolean;
-}): Promise<{ items: LiveGifItem[]; updatedAt: number }> {
+}): Promise<{ items: LiveGifItem[]; updatedAt: number; totalCatalogCount: number }> {
   const { category, query = '', forceRefresh = false } = options;
   const q = query.trim().toLowerCase();
 
   if (category === 'recent' && !q) {
+    const recents = getRecentGifs();
     return {
-      items: getRecentGifs(),
+      items: recents,
       updatedAt: Date.now(),
+      totalCatalogCount: recents.length,
     };
   }
 
@@ -386,16 +523,20 @@ export async function fetchLiveGifKeyboard(options: {
     }
     const reactionList =
       matchedReactions.size > 0
-        ? Array.from(matchedReactions).slice(0, 8)
-        : ['celebrate', 'laugh', 'cool', 'shocked'];
+        ? Array.from(matchedReactions).slice(0, 10)
+        : ['celebrate', 'laugh', 'cool', 'surprised', 'love', 'dance'];
 
-    const liveReactGifs = await fetchLiveReactionBatch(reactionList, 'reactions');
+    const [liveReactGifs, wikimediaGifs] = await Promise.all([
+      fetchLiveReactionBatch(reactionList, 'reactions', 2),
+      fetchWikimediaGifSearch(q, 32),
+    ]);
+
     const pool =
       category === 'stickers'
         ? catalog.stickers
         : category === 'packs'
         ? catalog.packs
-        : [...catalog.gifs, ...catalog.stickers];
+        : [...catalog.gifs, ...catalog.packs, ...catalog.stickers];
 
     const catalogMatches = pool.filter(
       (item) =>
@@ -404,54 +545,64 @@ export async function fetchLiveGifKeyboard(options: {
         item.source.toLowerCase().includes(q)
     );
 
-    const merged = [...giphyItems, ...liveReactGifs, ...catalogMatches];
-    const deduped: LiveGifItem[] = [];
-    const seen = new Set<string>();
-    for (const it of merged) {
-      if (!seen.has(it.url)) {
-        seen.add(it.url);
-        deduped.push(it);
-      }
-    }
-    return { items: deduped.slice(0, 180), updatedAt: Date.now() };
+    const deduped = dedupeItems([...giphyItems, ...liveReactGifs, ...wikimediaGifs, ...catalogMatches]);
+    return { items: deduped.slice(0, 600), updatedAt: Date.now(), totalCatalogCount: deduped.length };
   }
 
   if (category === 'stickers') {
-    const items = [...giphyItems, ...catalog.stickers];
-    return { items: items.slice(0, 240), updatedAt: Date.now() };
+    const deduped = dedupeItems([...giphyItems, ...catalog.stickers]);
+    return { items: deduped.slice(0, 800), updatedAt: Date.now(), totalCatalogCount: deduped.length };
   }
 
   if (category === 'packs') {
-    return { items: catalog.packs.slice(0, 240), updatedAt: Date.now() };
+    const packGifsFirst = [
+      ...catalog.packs.filter((p) => p.kind === 'gif'),
+      ...catalog.packs.filter((p) => p.kind === 'sticker'),
+    ];
+    const deduped = dedupeItems(packGifsFirst);
+    return { items: deduped.slice(0, 800), updatedAt: Date.now(), totalCatalogCount: deduped.length };
   }
 
   if (category === 'reactions' || category === 'love_party') {
-    const liveReact = await fetchLiveReactionBatch(CATEGORY_REACTIONS[category], category);
+    const liveReact = await fetchLiveReactionBatch(CATEGORY_REACTIONS[category], category, 2);
     const matchingCatalog = catalog.gifs.filter((g) => {
       const t = g.tags || g.name.toLowerCase();
       if (category === 'love_party') {
-        return /(love|heart|kiss|hug|party|dance|happy|yay|cat|cute|blob)/.test(t);
+        return /(love|heart|kiss|hug|party|dance|happy|yay|cat|cute|blob|sparkle)/.test(t);
       }
-      return /(laugh|lol|clown|bonk|thonk|pog|kek|pepe|dance|shock|clap|yes|no|cool|hype)/.test(t);
+      return /(laugh|lol|clown|bonk|thonk|pog|kek|pepe|dance|shock|clap|yes|no|cool|hype|sus)/.test(t);
     });
-    const combined = [...liveReact, ...matchingCatalog, ...catalog.gifs];
-    const seen = new Set<string>();
-    const deduped = combined.filter((it) => {
-      if (seen.has(it.url)) return false;
-      seen.add(it.url);
-      return true;
-    });
-    return { items: deduped.slice(0, 200), updatedAt: Date.now() };
+    const deduped = dedupeItems([...liveReact, ...matchingCatalog, ...catalog.gifs]);
+    return { items: deduped.slice(0, 800), updatedAt: Date.now(), totalCatalogCount: deduped.length };
   }
 
-  // Default: 'trending' -> live reaction batch + rotating popular existing animated GIFs
-  const liveTrending = await fetchLiveReactionBatch(CATEGORY_REACTIONS.trending, 'trending');
-  const combined = [...giphyItems, ...liveTrending, ...catalog.gifs];
-  const seen = new Set<string>();
-  const deduped = combined.filter((it) => {
-    if (seen.has(it.url)) return false;
-    seen.add(it.url);
-    return true;
-  });
-  return { items: deduped.slice(0, 240), updatedAt: Date.now() };
+  // Default: 'trending' -> 24+ reactions x 2 rounds + all 700+ live catalog animated GIFs
+  const liveTrending = await fetchLiveReactionBatch(CATEGORY_REACTIONS.trending, 'trending', 2);
+  const deduped = dedupeItems([...giphyItems, ...liveTrending, ...catalog.gifs]);
+  return { items: deduped.slice(0, 900), updatedAt: Date.now(), totalCatalogCount: deduped.length };
+}
+
+/**
+ * Charge une vague supplémentaire de nouveaux GIFs en direct (pour alimenter le clavier à l'infini)
+ */
+export async function loadMoreLiveGifs(
+  category: GifKeyboardCategory,
+  existingUrls: Set<string>,
+  query = ''
+): Promise<LiveGifItem[]> {
+  const samplePool =
+    category === 'love_party'
+      ? CATEGORY_REACTIONS.love_party
+      : category === 'reactions'
+      ? CATEGORY_REACTIONS.reactions
+      : ALL_SAFE_REACTIONS;
+
+  const shuffled = [...samplePool].sort(() => Math.random() - 0.5).slice(0, 18);
+  const [reactWave, giphyExtra, wikiExtra] = await Promise.all([
+    fetchLiveReactionBatch(shuffled, category, 2),
+    fetchOptionalGiphyFeed(query.trim(), category === 'stickers' ? 'stickers' : 'gifs', existingUrls.size),
+    query.trim() ? fetchWikimediaGifSearch(`${query.trim()} animated`, 24) : Promise.resolve([]),
+  ]);
+
+  return dedupeItems([...reactWave, ...giphyExtra, ...wikiExtra]).filter((it) => !existingUrls.has(it.url));
 }

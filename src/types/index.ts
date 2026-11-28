@@ -108,6 +108,37 @@ export interface SceneAnimationConfig {
   duration: number;
 }
 
+export interface LumetriConfig {
+  exposure: number; // -100 to 100
+  contrast: number; // -100 to 100
+  highlights: number; // -100 to 100
+  shadows: number; // -100 to 100
+  whites: number; // -100 to 100
+  blacks: number; // -100 to 100
+  temperature: number; // -100 to 100
+  tint: number; // -100 to 100
+  vibrance: number; // -100 to 100
+  saturation: number; // 0 to 200
+  vignette: number; // 0 to 100
+}
+
+export interface ChromaKeyConfig {
+  enabled: boolean;
+  keyColor: string;
+  tolerance: number; // 5 to 80
+  edgeFeather: number; // 0 to 20
+}
+
+export interface ClipTransformConfig {
+  x: number; // -100 to 100 (%)
+  y: number; // -100 to 100 (%)
+  scale: number; // 20 to 300 (%)
+  rotation: number; // -180 to 180 (deg)
+  opacity: number; // 0 to 100 (%)
+  anchorX: number; // 0 to 100 (%)
+  anchorY: number; // 0 to 100 (%)
+}
+
 export interface VideoScene {
   id: string;
   sceneNumber: number;
@@ -115,6 +146,9 @@ export interface VideoScene {
   endTime: number;
   duration: number;
   thumbnailUrl: string;
+  mediaUrl?: string;
+  mediaType?: 'video' | 'image';
+  trackLayer?: 1 | 2;
   description: string;
   cameraMovement: string;
   colorGrade: string;
@@ -132,6 +166,11 @@ export interface VideoScene {
   motionBlur?: number;
   pipOverlayUrl?: string;
   pipOpacity?: number;
+  lumetri?: LumetriConfig;
+  chromaKey?: ChromaKeyConfig;
+  transform?: ClipTransformConfig;
+  stabilize?: boolean;
+  opticalFlow?: boolean;
 }
 
 export interface ReplicaBlueprint {
