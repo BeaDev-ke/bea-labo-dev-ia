@@ -91,6 +91,36 @@ export default function App() {
     };
   });
 
+  const [openRouterKey, setOpenRouterKey] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('andrea_openrouter_key') || (import.meta.env?.VITE_OPENROUTER_KEY as string) || '';
+    }
+    return '';
+  });
+
+  const [hfToken, setHfToken] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('andrea_hf_token') || (import.meta.env?.VITE_HF_TOKEN as string) || '';
+    }
+    return '';
+  });
+
+  const handleChangeOpenRouterKey = (val: string) => {
+    setOpenRouterKey(val);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('andrea_openrouter_key', val);
+    }
+    setAiParams((prev) => ({ ...prev, openRouterKey: val }));
+  };
+
+  const handleChangeHfToken = (val: string) => {
+    setHfToken(val);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('andrea_hf_token', val);
+    }
+    setAiParams((prev) => ({ ...prev, hfToken: val }));
+  };
+
   const [activeTab, setActiveTab] = useState<MainNavTab>('discussion');
   const [isVisualStudioOpen, setIsVisualStudioOpen] = useState(false);
   const [activeCodeProject, setActiveCodeProject] = useState<ActiveCodeProject | null>(null);
@@ -214,6 +244,10 @@ export default function App() {
         userEmail={userEmail}
         theme={theme}
         onToggleTheme={toggleTheme}
+        openRouterKey={openRouterKey}
+        onChangeOpenRouterKey={handleChangeOpenRouterKey}
+        hfToken={hfToken}
+        onChangeHfToken={handleChangeHfToken}
       />
 
       <div className="flex-1 min-h-0 flex overflow-hidden">
@@ -248,6 +282,8 @@ export default function App() {
                   userProfile={preferences.profile}
                   displayName={preferences.displayName}
                   language={activeLanguage}
+                  openRouterKey={openRouterKey}
+                  hfToken={hfToken}
                   onOpenCodeBuilder={(project) => {
                     setActiveCodeProject(project);
                   }}

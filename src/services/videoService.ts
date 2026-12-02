@@ -410,7 +410,7 @@ export async function generateVideo(
 
   const camera = CAMERA_MOVEMENTS.find(m => m.id === options.cameraMovement) || CAMERA_MOVEMENTS[3];
   const enhancedPrompt = translateCameraMovementToPrompt(options.prompt, options.cameraMovement);
-  const hfToken = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_HF_TOKEN) || '';
+  const hfToken = getStoredHfToken();
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -545,30 +545,121 @@ export async function generateVideo(
   }
 }
 
+export const HF_IMAGE_MODEL = 'Tongyi-MAI/Z-Image-Turbo';
+
+export function getStoredHfToken(override?: string): string {
+  if (override && override.trim()) return override.trim();
+  if (typeof window !== 'undefined') {
+    const saved = localStorage.getItem('andrea_hf_token');
+    if (saved && saved.trim()) return saved.trim();
+  }
+  const envToken = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_HF_TOKEN : '';
+  return typeof envToken === 'string' ? envToken.trim() : '';
+}
+
+export interface ZImageResult {
+  imageUrl: string | null;
+  missingKey?: boolean;
+  modelUsed?: string;
+  error?: string;
+}
+
 /**
- * Générateur d'images Flux.1 Schnell gratuit via Hugging Face
+ * Génération d'images haute vitesse via Hugging Face : Tongyi-MAI/Z-Image-Turbo
  */
-export async function generateImageFlux(prompt: string): Promise<string> {
-  const hfToken = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_HF_TOKEN) || '';
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (hfToken) headers['Authorization'] = `Bearer ${hfToken}`;
-
-  try {
-    const res = await fetch('https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ inputs: prompt }),
-    });
-
-    if (res.ok) {
-      const blob = await res.blob();
-      return URL.createObjectURL(blob);
-    }
-  } catch {
-    // fallback
+export async function generateImageZImageTurbo(
+  prompt: string,
+  hfTokenOverride?: string
+): Promise<ZImageResult> {
+  const hfToken = getStoredHfToken(hfTokenOverride);
+  if (!hfToken) {
+    return {
+      imageUrl: null,
+      missingKey: true,
+      error: 'Ajoute ta clé',
+    };
   }
 
-  // Procedural SVG fallback
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${hfToken}`,
+    'Content-Type': 'application/json',
+    Accept: 'image/png',
+  };
+
+  const endpoints = [
+    `https://router.huggingface.co/hf-inference/models/${HF_IMAGE_MODEL}`,
+    `https://api-inference.huggingface.co/models/${HF_IMAGE_MODEL}`,
+  ];
+
+  let lastError = 'Service Hugging Face indisponible pour le moment.';
+
+  for (const endpoint of endpoints) {
+    try {
+      let res = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          inputs: prompt,
+          parameters: {
+            num_inference_steps: 9,
+            guidance_scale: 0.0,
+          },
+        }),
+      });
+
+      if (res.status === 400 || res.status === 422) {
+        res = await fetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ inputs: prompt }),
+        });
+      }
+
+      if (res.ok) {
+        const blob = await res.blob();
+        if (blob.type.startsWith('image/') || blob.size > 1000) {
+          return {
+            imageUrl: URL.createObjectURL(blob),
+            modelUsed: HF_IMAGE_MODEL,
+          };
+        }
+      }
+
+      const errData = await res.json().catch(() => null);
+      if (res.status === 401 || res.status === 403) {
+        return {
+          imageUrl: null,
+          error: 'HF_TOKEN invalide ou expiré. Vérifie ta clé en haut.',
+        };
+      }
+      if (errData?.error) {
+        lastError = String(errData.error);
+      } else {
+        lastError = `Erreur Hugging Face (${res.status})`;
+      }
+    } catch (err: unknown) {
+      lastError = err instanceof Error ? err.message : 'Erreur réseau Hugging Face';
+    }
+  }
+
+  return {
+    imageUrl: null,
+    error: `Impossible de générer l'image avec ${HF_IMAGE_MODEL} : ${lastError}`,
+  };
+}
+
+/**
+ * Wrapper historique compatible avec les composants existants (délègue vers Z-Image-Turbo)
+ */
+export async function generateImageFlux(prompt: string, hfTokenOverride?: string): Promise<string> {
+  const res = await generateImageZImageTurbo(prompt, hfTokenOverride);
+  if (res.imageUrl) return res.imageUrl;
+
+  if (res.missingKey) {
+    throw new Error('Ajoute ta clé');
+  }
+
+  // Fallback canvas si l'API HF est saturée
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = 1920;
@@ -582,7 +673,7 @@ export async function generateImageFlux(prompt: string): Promise<string> {
 
     ctx.fillStyle = '#38bdf8';
     ctx.font = 'bold 36px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('ANDREA STUDIO · VISUEL 9:16', 80, 140);
+    ctx.fillText('ANDREA STUDIO · Z-IMAGE-TURBO', 80, 140);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = '28px "Plus Jakarta Sans", sans-serif';
@@ -600,7 +691,7 @@ export async function generateTalkingAvatar(
   text: string,
   imageInput?: string
 ): Promise<{ videoUrl: string; provider: string }> {
-  const hfToken = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_HF_TOKEN) || '';
+  const hfToken = getStoredHfToken();
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (hfToken) headers['Authorization'] = `Bearer ${hfToken}`;
 

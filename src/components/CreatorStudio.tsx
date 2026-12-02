@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { StudioSectionId, VideoScene, PlanType } from '../types';
 import { MontageStudio } from './MontageStudio';
-import { generateImageFlux } from '../services/videoService';
+import { generateImageZImageTurbo, getStoredHfToken } from '../services/videoService';
 import { generateWhisperSubtitles } from '../services/voiceService';
 
 interface CreatorStudioProps {
@@ -68,14 +68,27 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
   const [compAccent, setCompAccent] = useState('#5A33FF');
   const [compBg, setCompBg] = useState('#0F0E1E');
 
+  const [visualError, setVisualError] = useState<string | null>(null);
+
   const handleGenerateVisual = async () => {
+    setVisualError(null);
+    if (!getStoredHfToken()) {
+      setVisualError('Ajoute ta clé (HF_TOKEN en haut)');
+      return;
+    }
     setIsGeneratingVisual(true);
     try {
-      const url = await generateImageFlux(visualPrompt);
-      setGeneratedVisualUrl(url);
-      setVisualHistory((prev) => [{ url, prompt: visualPrompt, format: visualRatio }, ...prev]);
+      const res = await generateImageZImageTurbo(visualPrompt);
+      if (res.missingKey) {
+        setVisualError('Ajoute ta clé (HF_TOKEN en haut)');
+      } else if (res.imageUrl) {
+        setGeneratedVisualUrl(res.imageUrl);
+        setVisualHistory((prev) => [{ url: res.imageUrl!, prompt: visualPrompt, format: visualRatio }, ...prev]);
+      } else if (res.error) {
+        setVisualError(res.error);
+      }
     } catch {
-      // fallback
+      setVisualError('Erreur lors de la génération Z-Image-Turbo.');
     } finally {
       setIsGeneratingVisual(false);
     }
@@ -164,11 +177,11 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
             <div className="flex items-center gap-2 mb-1">
               <Sparkles className="w-5 h-5 text-[#8B70FF]" />
               <h2 className="text-xl font-bold text-white">
-                🎨 Bea Studio Visuel — Moteur Graphique IA (Flux.1 Schnell)
+                🎨 Bea Studio Visuel — Moteur Graphique IA (Z-Image-Turbo)
               </h2>
             </div>
             <p className="text-xs text-[#c4b5fd]">
-              Générez des miniatures percutantes, des visuels de haute qualité 8K et des illustrations optimisées avec la signature BehaviorLab AI sans clé payante.
+              Générez des miniatures percutantes, des visuels haute qualité et des illustrations avec Tongyi-MAI/Z-Image-Turbo via Hugging Face.
             </p>
           </div>
 
@@ -249,6 +262,12 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                 </label>
               </div>
 
+              {visualError && (
+                <div className="p-2.5 rounded-xl bg-amber-950/60 border border-amber-500/40 text-amber-300 text-xs font-semibold">
+                  {visualError}
+                </div>
+              )}
+
               <button
                 onClick={handleGenerateVisual}
                 disabled={isGeneratingVisual || !visualPrompt.trim()}
@@ -257,12 +276,12 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                 {isGeneratingVisual ? (
                   <>
                     <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Génération Flux 1 Schnell...</span>
+                    <span>Génération Z-Image-Turbo...</span>
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4" />
-                    <span>🚀 Générer le visuel</span>
+                    <span>🚀 Générer le visuel (Z-Image-Turbo)</span>
                   </>
                 )}
               </button>

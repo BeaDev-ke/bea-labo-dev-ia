@@ -11,12 +11,21 @@ import { SubtitleCue, VoiceGenerationOptions, VoiceGenerationResult } from '../t
 /**
  * Génération de la voix off humaine
  */
+function getVoiceHfToken(): string {
+  if (typeof window !== 'undefined') {
+    const saved = localStorage.getItem('andrea_hf_token');
+    if (saved && saved.trim()) return saved.trim();
+  }
+  const envToken = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_HF_TOKEN : '';
+  return typeof envToken === 'string' ? envToken.trim() : '';
+}
+
 export async function generateVoice(
   options: VoiceGenerationOptions,
   onStatusUpdate?: (status: string) => void
 ): Promise<VoiceGenerationResult> {
   const text = options.text.trim();
-  const hfToken = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_HF_TOKEN) || '';
+  const hfToken = getVoiceHfToken();
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -218,7 +227,7 @@ export async function generateWhisperSubtitles(
   text: string,
   totalDurationSeconds: number = 4
 ): Promise<{ cues: SubtitleCue[]; srtContent: string }> {
-  const hfToken = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_HF_TOKEN) || '';
+  const hfToken = getVoiceHfToken();
   const words = text.replace(/[«»"']/g, '').split(/\s+/).filter(Boolean);
 
   // Group words in short energetic bunches of 2-3 words (ideal for 9:16 mobile viewers)

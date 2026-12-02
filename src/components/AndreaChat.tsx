@@ -17,16 +17,26 @@ import {
   Edit2,
   Code2,
   Film,
+  Image as ImageIcon,
   X,
   Zap,
 } from 'lucide-react';
 import { ChatMessage, CameraMovementId, VideoGenerationResult, OpuscarStyleId, AppLanguage } from '../types';
-import { generateVideo, generateImageFlux, generateTalkingAvatar } from '../services/videoService';
+import {
+  generateVideo,
+  generateImageZImageTurbo,
+  generateTalkingAvatar,
+  getStoredHfToken,
+} from '../services/videoService';
 import { generateVoice, generateWhisperSubtitles } from '../services/voiceService';
 import { runOpuscarSkill, runReplicaSkill, generateAppCodeFromPrompt } from '../services/andreaSkillsService';
 import {
+  sendOpenRouterChat,
+  generateHookWithOpenRouter,
+  getStoredOpenRouterKey,
+} from '../services/openRouterService';
+import {
   AndreaConversationStyle,
-  buildProfessorResponse,
   executeInternalPhotoTextSkill,
 } from '../services/andreaProfessorEngine';
 import { VideoPlayer916 } from './VideoPlayer916';
@@ -36,6 +46,8 @@ interface AndreaChatProps {
   userProfile?: string;
   displayName?: string;
   language?: AppLanguage;
+  openRouterKey?: string;
+  hfToken?: string;
   onOpenCodeBuilder?: (project: ActiveCodeProject) => void;
 }
 
@@ -91,13 +103,15 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
   userProfile = 'createur',
   displayName = 'Utilisateur',
   language = 'fr',
+  openRouterKey,
+  hfToken,
   onOpenCodeBuilder,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputPrompt, setInputPrompt] = useState('');
   const [modelChoice, setModelChoice] = useState<'rapide' | 'puissant'>('puissant');
   const [selectedMovement] = useState<CameraMovementId>('orbit');
-  const [conversationStyle, setConversationStyle] = useState<AndreaConversationStyle>('professeur');
+  const [conversationStyle] = useState<AndreaConversationStyle>('professeur');
   const [isGenerating, setIsGenerating] = useState(false);
   const [liveQueueStatus, setLiveQueueStatus] = useState<string | null>(null);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
@@ -220,12 +234,16 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
     const isImageRequest =
       !isPhotoTextSkillRequest &&
       !isSiteOrAppRequest &&
-      (lower.includes('génère une image') ||
+      !isIllustrateRequest &&
+      (asksToMake('image|images|photo|photos|visuel|visuels|dessin|affiche|logo|miniature') ||
+        lower.includes('génère une image') ||
         lower.includes('genere une image') ||
         lower.includes('créer une image') ||
         lower.includes('crée une image') ||
+        lower.includes('générer une image') ||
         lower.includes('générer un visuel') ||
-        lower.includes('créer un visuel'));
+        lower.includes('créer un visuel') ||
+        lower.includes('z-image'));
 
     const isVideoRequest =
       !isSiteOrAppRequest &&
@@ -321,18 +339,51 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           },
         ]);
       } else if (isImageRequest) {
-        setLiveQueueStatus('Andrea génère votre visuel haute définition...');
-        const imgUrl = await generateImageFlux(textToSend);
-        setLiveQueueStatus(null);
-        appendMessagesAndFocusLast([
-          {
-            id: `andrea_img_${Date.now()}`,
-            sender: 'andrea',
-            text: `Voici votre visuel 9:16 généré pour « ${textToSend.slice(0, 60)} ».`,
-            imageUrl: imgUrl,
-            timestamp: Date.now(),
-          },
-        ]);
+        const activeHfToken = getStoredHfToken(hfToken);
+        if (!activeHfToken) {
+          setLiveQueueStatus(null);
+          appendMessagesAndFocusLast([
+            {
+              id: `andrea_img_key_${Date.now()}`,
+              sender: 'andrea',
+              text: 'Ajoute ta clé (HF_TOKEN en haut) pour générer une image avec Z-Image-Turbo.',
+              timestamp: Date.now(),
+            },
+          ]);
+        } else {
+          setLiveQueueStatus('Génération de l’image avec Hugging Face (Z-Image-Turbo)...');
+          const imgRes = await generateImageZImageTurbo(textToSend, activeHfToken);
+          setLiveQueueStatus(null);
+          if (imgRes.missingKey) {
+            appendMessagesAndFocusLast([
+              {
+                id: `andrea_img_missing_${Date.now()}`,
+                sender: 'andrea',
+                text: 'Ajoute ta clé (HF_TOKEN en haut) pour générer une image avec Z-Image-Turbo.',
+                timestamp: Date.now(),
+              },
+            ]);
+          } else if (imgRes.imageUrl) {
+            appendMessagesAndFocusLast([
+              {
+                id: `andrea_img_${Date.now()}`,
+                sender: 'andrea',
+                text: `Voici votre image générée via **Z-Image-Turbo** pour « ${textToSend.slice(0, 60)} ».`,
+                imageUrl: imgRes.imageUrl,
+                timestamp: Date.now(),
+              },
+            ]);
+          } else {
+            appendMessagesAndFocusLast([
+              {
+                id: `andrea_img_err_${Date.now()}`,
+                sender: 'andrea',
+                text: imgRes.error || "Impossible de générer l'image avec Z-Image-Turbo pour le moment.",
+                timestamp: Date.now(),
+              },
+            ]);
+          }
+        }
       } else if (isIllustrateRequest) {
         let styleId: OpuscarStyleId = 'edit_documentary';
         if (lower.includes('croquis') || lower.includes('tableau')) styleId = 'sketch_board';
@@ -367,8 +418,9 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
         ]);
       } else if (isVideoRequest) {
         setLiveQueueStatus("Andrea rédige l'accroche de la séquence...");
-        const hookText = generateHookWithLLM(textToSend);
-        await new Promise((r) => setTimeout(r, 400));
+        const hookText =
+          (await generateHookWithOpenRouter(textToSend, openRouterKey)) ||
+          generateHookWithLLM(textToSend);
 
         const videoResult: VideoGenerationResult = await generateVideo(
           {
@@ -406,27 +458,40 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           },
         ]);
       } else {
-        setLiveQueueStatus('Andrea prépare une explication détaillée...');
-        await new Promise((r) => setTimeout(r, modelChoice === 'rapide' ? 250 : 450));
-
-        const reply = buildProfessorResponse(textToSend, {
-          displayName,
-          userProfile,
-          language,
-          history: historySnapshot,
-          activeStyle: conversationStyle,
-        });
-        setConversationStyle(reply.nextStyle);
-
-        setLiveQueueStatus(null);
-        appendMessagesAndFocusLast([
-          {
-            id: `andrea_${Date.now()}`,
-            sender: 'andrea',
-            text: reply.text,
-            timestamp: Date.now(),
-          },
-        ]);
+        const activeOrKey = getStoredOpenRouterKey(openRouterKey);
+        if (!activeOrKey) {
+          setLiveQueueStatus(null);
+          appendMessagesAndFocusLast([
+            {
+              id: `andrea_or_key_${Date.now()}`,
+              sender: 'andrea',
+              text: 'Ajoute ta clé (OPENROUTER_KEY en haut) pour discuter avec OpenRouter (qwen/qwen3.8-27b:free).',
+              timestamp: Date.now(),
+            },
+          ]);
+        } else {
+          setLiveQueueStatus('OpenRouter (qwen/qwen3.8-27b:free) rédige la réponse...');
+          const orReply = await sendOpenRouterChat({
+            prompt: textToSend,
+            apiKey: activeOrKey,
+            displayName,
+            userProfile,
+            language,
+            history: historySnapshot,
+            modelChoice,
+          });
+          setLiveQueueStatus(null);
+          appendMessagesAndFocusLast([
+            {
+              id: `andrea_${Date.now()}`,
+              sender: 'andrea',
+              text: orReply.missingKey
+                ? 'Ajoute ta clé (OPENROUTER_KEY en haut) pour discuter avec OpenRouter.'
+                : orReply.text,
+              timestamp: Date.now(),
+            },
+          ]);
+        }
       }
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : 'Saturation réseau';
@@ -919,6 +984,21 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                       >
                         <Code2 className="w-3.5 h-3.5 text-sky-400" />
                         <span>Créer un site ou une app</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowPlusPopover(false);
+                          const base = inputPrompt.trim();
+                          if (base) {
+                            handleSendMessage(`Génère une image : ${base}`);
+                          } else {
+                            setInputPrompt('Génère une image : ');
+                          }
+                        }}
+                        className="w-full py-1.5 px-2.5 bg-[#201844] hover:bg-[#2a2057] text-left text-slate-200 rounded-lg font-medium flex items-center gap-2 cursor-pointer"
+                      >
+                        <ImageIcon className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Générer une image (Z-Image-Turbo)</span>
                       </button>
                       <button
                         onClick={() => {

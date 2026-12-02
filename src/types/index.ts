@@ -330,6 +330,7 @@ export interface AIParameters {
   creativity?: number;
   useMemory?: boolean;
   hfToken?: string;
+  openRouterKey?: string;
   language?: AppLanguage;
   posture?: string;
   theme?: AppTheme;
