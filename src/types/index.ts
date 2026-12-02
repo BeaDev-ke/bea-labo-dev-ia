@@ -300,7 +300,7 @@ export interface MemoryItem {
   date?: string;
 }
 
-export type AppLanguage = 'fr' | 'en' | 'es' | 'de' | 'pt' | 'ar';
+export type AppLanguage = 'fr' | 'en' | 'es' | 'de' | 'pt' | 'it';
 export type AppTheme = 'dark' | 'light';
 
 export interface UserPreferences {
@@ -330,7 +330,6 @@ export interface AIParameters {
   creativity?: number;
   useMemory?: boolean;
   hfToken?: string;
-  openRouterKey?: string;
   language?: AppLanguage;
   posture?: string;
   theme?: AppTheme;

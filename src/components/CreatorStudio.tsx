@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { StudioSectionId, VideoScene, PlanType } from '../types';
 import { MontageStudio } from './MontageStudio';
-import { generateImageZImageTurbo, getStoredHfToken } from '../services/videoService';
+import { generateImageZImageTurbo } from '../services/videoService';
 import { generateWhisperSubtitles } from '../services/voiceService';
 
 interface CreatorStudioProps {
@@ -55,7 +55,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
 
   // Montage plan state
   const [planSubject, setPlanSubject] = useState("3 astuces pour doubler sa concentration quotidienne");
-  const [planPlatform, setPlanPlatform] = useState("TikTok 9:16");
+  const [planPlatform, setPlanPlatform] = useState("Format Vertical 9:16");
   const [planDuration, setPlanDuration] = useState("60 s");
   const [planResult, setPlanResult] = useState<string | null>(null);
   const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
@@ -72,16 +72,10 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
 
   const handleGenerateVisual = async () => {
     setVisualError(null);
-    if (!getStoredHfToken()) {
-      setVisualError('Ajoute ta clé (HF_TOKEN en haut)');
-      return;
-    }
     setIsGeneratingVisual(true);
     try {
       const res = await generateImageZImageTurbo(visualPrompt);
-      if (res.missingKey) {
-        setVisualError('Ajoute ta clé (HF_TOKEN en haut)');
-      } else if (res.imageUrl) {
+      if (res.imageUrl) {
         setGeneratedVisualUrl(res.imageUrl);
         setVisualHistory((prev) => [{ url: res.imageUrl!, prompt: visualPrompt, format: visualRatio }, ...prev]);
       } else if (res.error) {
@@ -210,7 +204,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                     <option value="general">✨ Général & Réaliste (8K)</option>
                     <option value="beaute">💄 Beauté & Cosmétiques</option>
                     <option value="produit">📦 Produit Commercial Studio</option>
-                    <option value="mode">👗 Mode & Éditorial Vogue</option>
+                    <option value="mode">👗 Mode & Éditorial Studio</option>
                     <option value="cinema">🎬 Cinématique 35mm</option>
                     <option value="illustration">🎨 Illustration Digitale</option>
                   </select>
@@ -223,9 +217,9 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                     onChange={(e) => setVisualRatio(e.target.value as any)}
                     className="w-full p-2.5 bg-[#201844] border border-[#5A33FF44] rounded-xl text-white outline-none"
                   >
-                    <option value="9:16">9:16 (TikTok / Reels / Shorts)</option>
-                    <option value="1:1">1:1 (Carré Instagram)</option>
-                    <option value="16:9">16:9 (YouTube / Miniature)</option>
+                    <option value="9:16">9:16 (Format Vertical)</option>
+                    <option value="1:1">1:1 (Format Carré)</option>
+                    <option value="16:9">16:9 (Format Paysage / Miniature)</option>
                     <option value="4:5">4:5 (Portrait Feed)</option>
                   </select>
                 </div>
@@ -330,7 +324,7 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
               🎨 Composer — Studio de Design Visuel
             </h2>
             <p className="text-xs text-[#c4b5fd]">
-              Canvas central, modèles, photos et formats de publication sociale (Instagram, TikTok, YouTube).
+              Canvas central, modèles, photos et formats de publication (Vertical 9:16, Carré 1:1, Paysage 16:9).
             </p>
           </div>
 
@@ -540,10 +534,10 @@ export const CreatorStudio: React.FC<CreatorStudioProps> = ({
                 onChange={(e) => setPlanPlatform(e.target.value)}
                 className="w-full p-2.5 bg-[#201844] border border-[#5A33FF44] rounded-xl text-white"
               >
-                <option>TikTok 9:16</option>
-                <option>Instagram Reels 9:16</option>
-                <option>YouTube Shorts 9:16</option>
-                <option>YouTube 16:9 Long</option>
+                <option>Format Vertical 9:16</option>
+                <option>Format Portrait 4:5</option>
+                <option>Format Carré 1:1</option>
+                <option>Format Paysage 16:9 Long</option>
               </select>
             </div>
             <div>

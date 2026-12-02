@@ -34,7 +34,7 @@ export const DIDACTICIEL_STEPS: Record<string, DidacticielStep> = {
   montage: {
     id: 'montage',
     title: 'Studio de Montage Vidéo & Visuels',
-    description: 'Studio plein écran avec sous-titres dynamiques (Jaune Impact MrBeast, Boîte Noire, Néon Cyber), filtres vidéo, stickers et effets sonores SFX.',
+    description: 'Studio plein écran avec sous-titres dynamiques (Jaune Impact Contraste, Boîte Noire, Néon Cyber), filtres vidéo, stickers et effets sonores SFX.',
     advantage: 'Multiplie par 3 le taux de rétention de vos vidéos grâce à des hooks et des découpes calibrées pour les formats mobiles.',
     badge: 'Rétention'
   },

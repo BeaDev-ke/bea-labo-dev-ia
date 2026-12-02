@@ -679,7 +679,7 @@ export const MusicStudioReels: React.FC<MusicStudioReelsProps> = ({
           <button
             onClick={onSwitchToVisualComposition}
             className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-extrabold text-xs shadow-md transition flex items-center gap-1.5 border border-pink-400/40"
-            title="Basculer vers la création de visuels et cadres Canva"
+            title="Basculer vers la création de visuels et cadres"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
             <span>Création de visuels</span>

@@ -1,5 +1,4 @@
 import express from 'express';
-import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -15,68 +14,217 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 app.use(express.json({ limit: '10mb' }));
 
 // POST /api/andrea/chat
-// Endpoint OpenRouter avec qwen/qwen3.8-27b:free
+// 1er recours : OpenRouter (qwen/qwen3.8-27b:free) | 2e recours : Groq (Llama 3.3 70B) | Repli : moteur local
 app.post('/api/andrea/chat', async (req, res) => {
   try {
     const {
       message,
+      messages: incomingMessages,
       profileType = 'createur',
       callName = 'client',
-      openRouterKey,
+      language = 'fr',
+      modelChoice = 'puissant',
     } = req.body;
 
     if (!message || typeof message !== 'string') {
       return res.status(400).json({ error: 'Message requis' });
     }
 
-    const apiKey = (typeof openRouterKey === 'string' && openRouterKey.trim()) || process.env.OPENROUTER_KEY || process.env.VITE_OPENROUTER_KEY || '';
-    if (!apiKey) {
-      return res.status(200).json({
-        missingKey: true,
-        reply: 'Ajoute ta clé',
-      });
-    }
-
     const systemInstruction = `Tu es Andrea, l'intelligence stratégique et créative.
-Tu t'adresses directement à "${callName}". Ton profil d'utilisateur est : ${profileType}.
+Tu t'adresses directement à "${callName}" (profil : ${profileType}) en langue "${language}".
 Explique chaque sujet avec pédagogie, clarté et profondeur, et adapte ton style à la conversation.`;
 
-    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'X-Title': 'Andrea Studio',
-      },
-      body: JSON.stringify({
-        model: 'qwen/qwen3.8-27b:free',
-        messages: [
-          { role: 'system', content: systemInstruction },
-          { role: 'user', content: message },
-        ],
-        temperature: 0.7,
-      }),
-    });
+    const chatMessages =
+      Array.isArray(incomingMessages) && incomingMessages.length > 0
+        ? incomingMessages
+        : [
+            { role: 'system', content: systemInstruction },
+            { role: 'user', content: message },
+          ];
 
-    const data: any = await response.json().catch(() => null);
-    if (!response.ok) {
-      return res.status(response.status).json({
-        error: data?.error?.message || `Erreur OpenRouter (${response.status})`,
-      });
+    // 1. OpenRouter (principal : qwen/qwen3.8-27b:free)
+    const openRouterKey = (
+      process.env.OPENROUTER_API_KEY ||
+      process.env.OPENROUTER_KEY ||
+      process.env.VITE_OPENROUTER_KEY ||
+      ''
+    ).trim();
+
+    if (openRouterKey) {
+      try {
+        const orResp = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${openRouterKey}`,
+            'Content-Type': 'application/json',
+            'X-Title': 'Andrea Studio',
+          },
+          body: JSON.stringify({
+            model: 'qwen/qwen3.8-27b:free',
+            messages: chatMessages,
+            temperature: modelChoice === 'rapide' ? 0.5 : 0.7,
+            max_tokens: 2048,
+          }),
+        });
+
+        if (orResp.ok) {
+          const data: any = await orResp.json().catch(() => null);
+          const raw = data?.choices?.[0]?.message?.content;
+          if (typeof raw === 'string' && raw.trim()) {
+            return res.status(200).json({
+              reply: raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim(),
+              provider: 'openrouter',
+              model: 'qwen/qwen3.8-27b:free',
+            });
+          }
+        }
+      } catch (err) {
+        console.warn('[OpenRouter fallback -> Groq]', err);
+      }
     }
 
-    const rawReply = data?.choices?.[0]?.message?.content || "Je suis à votre écoute pour avancer.";
-    const reply = String(rawReply).replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+    // 2. Groq (2e recours si OpenRouter échoue ou n'est pas configuré)
+    const groqKey = (process.env.GROQ_API_KEY || process.env.VITE_GROQ_API_KEY || '').trim();
+    if (groqKey) {
+      try {
+        const groqModel = modelChoice === 'rapide' ? 'llama-3.1-8b-instant' : 'llama-3.3-70b-versatile';
+        const groqResp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${groqKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: groqModel,
+            messages: chatMessages,
+            temperature: modelChoice === 'rapide' ? 0.5 : 0.7,
+            max_tokens: 2048,
+          }),
+        });
+
+        if (groqResp.ok) {
+          const data: any = await groqResp.json().catch(() => null);
+          const raw = data?.choices?.[0]?.message?.content;
+          if (typeof raw === 'string' && raw.trim()) {
+            return res.status(200).json({
+              reply: raw.trim(),
+              provider: 'groq',
+              model: groqModel,
+            });
+          }
+        }
+      } catch (err) {
+        console.warn('[Groq fallback -> local]', err);
+      }
+    }
 
     return res.status(200).json({
-      reply,
-      model: 'qwen/qwen3.8-27b:free',
+      useLocalFallback: true,
+      reply: null,
     });
   } catch (error: any) {
-    console.error('[API Andrea OpenRouter Error]', error);
-    return res.status(500).json({
-      error: error.message || 'Erreur API OpenRouter',
+    console.error('[API Andrea Chat Error]', error);
+    return res.status(200).json({
+      useLocalFallback: true,
+      reply: null,
     });
+  }
+});
+
+// POST /api/andrea/image
+// Génération d'images haute qualité via Hugging Face (Tongyi-MAI/Z-Image-Turbo -> fallback FLUX.1-schnell)
+app.post('/api/andrea/image', async (req, res) => {
+  try {
+    const { prompt, width = 1024, height = 1024 } = req.body || {};
+    if (!prompt || typeof prompt !== 'string') {
+      return res.status(400).json({ error: 'Prompt requis' });
+    }
+
+    const hfToken = (process.env.HF_TOKEN || process.env.VITE_HF_TOKEN || '').trim();
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      Accept: 'image/png',
+    };
+    if (hfToken) {
+      headers['Authorization'] = `Bearer ${hfToken}`;
+    }
+
+    const attempts = [
+      {
+        url: 'https://router.huggingface.co/hf-inference/models/Tongyi-MAI/Z-Image-Turbo',
+        body: { inputs: prompt, parameters: { num_inference_steps: 9, guidance_scale: 0.0, width, height } },
+        model: 'Tongyi-MAI/Z-Image-Turbo',
+      },
+      {
+        url: 'https://router.huggingface.co/hf-inference/models/Tongyi-MAI/Z-Image-Turbo',
+        body: { inputs: prompt },
+        model: 'Tongyi-MAI/Z-Image-Turbo',
+      },
+      {
+        url: 'https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell',
+        body: { inputs: prompt },
+        model: 'black-forest-labs/FLUX.1-schnell',
+      },
+    ];
+
+    for (const attempt of attempts) {
+      try {
+        const hfRes = await fetch(attempt.url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(attempt.body),
+        });
+        if (hfRes.ok) {
+          const contentType = hfRes.headers.get('content-type') || 'image/png';
+          const buf = Buffer.from(await hfRes.arrayBuffer());
+          if (buf.byteLength > 1000 && (contentType.startsWith('image/') || buf.byteLength > 8000)) {
+            const b64 = buf.toString('base64');
+            return res.status(200).json({
+              dataUrl: `data:${contentType.startsWith('image/') ? contentType : 'image/png'};base64,${b64}`,
+              modelUsed: attempt.model,
+            });
+          }
+        }
+      } catch {
+        // Try next attempt
+      }
+    }
+
+    return res.status(200).json({ useClientFallback: true });
+  } catch (err) {
+    console.error('[API Image Error]', err);
+    return res.status(200).json({ useClientFallback: true });
+  }
+});
+
+// POST /api/andrea/remove-bg — Suppression d'arrière-plan IA via Hugging Face RMBG-1.4
+app.post('/api/andrea/remove-bg', express.raw({ type: ['image/*', 'application/octet-stream'], limit: '8mb' }), async (req, res) => {
+  try {
+    const hfToken = (process.env.HF_TOKEN || process.env.VITE_HF_TOKEN || '').trim();
+    if (!hfToken || !req.body || !(req.body as Buffer).length) {
+      return res.status(204).end();
+    }
+    const resp = await fetch('https://router.huggingface.co/hf-inference/models/briaai/RMBG-1.4', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${hfToken}`,
+        'Content-Type': (req.headers['content-type'] as string) || 'image/png',
+        Accept: 'image/png',
+      },
+      body: req.body as unknown as BodyInit,
+    });
+    if (!resp.ok) {
+      return res.status(204).end();
+    }
+    const outBuf = Buffer.from(await resp.arrayBuffer());
+    const ct = resp.headers.get('content-type') || 'image/png';
+    if (!ct.startsWith('image/') || outBuf.byteLength < 800) {
+      return res.status(204).end();
+    }
+    res.setHeader('Content-Type', ct);
+    return res.status(200).send(outBuf);
+  } catch {
+    return res.status(204).end();
   }
 });
 
@@ -122,6 +270,7 @@ async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
 
   if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: process.env.DISABLE_HMR !== 'true' },
       appType: 'spa',

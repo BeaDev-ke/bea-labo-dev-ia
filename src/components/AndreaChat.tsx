@@ -20,25 +20,46 @@ import {
   Image as ImageIcon,
   X,
   Zap,
+  Lightbulb,
+  Calendar,
+  Plus,
+  Check,
+  ChevronRight,
 } from 'lucide-react';
 import { ChatMessage, CameraMovementId, VideoGenerationResult, OpuscarStyleId, AppLanguage } from '../types';
 import {
   generateVideo,
   generateImageZImageTurbo,
   generateTalkingAvatar,
-  getStoredHfToken,
 } from '../services/videoService';
 import { generateVoice, generateWhisperSubtitles } from '../services/voiceService';
 import { runOpuscarSkill, runReplicaSkill, generateAppCodeFromPrompt } from '../services/andreaSkillsService';
 import {
   sendOpenRouterChat,
   generateHookWithOpenRouter,
-  getStoredOpenRouterKey,
 } from '../services/openRouterService';
 import {
   AndreaConversationStyle,
+  buildProfessorResponse,
   executeInternalPhotoTextSkill,
 } from '../services/andreaProfessorEngine';
+import {
+  enhanceImageQualityHD,
+  removeImageBackgroundAI,
+} from '../services/videoCompositorService';
+import {
+  STUDENT_COGNITIVE_METHODS,
+  StudyCourseInput,
+  StudyPlanRow,
+  generateStudentStudyPlan,
+  getDailyPsychologyTip,
+  getTodayIsoDate,
+  loadStudentCourses,
+  loadStudentStudyPlan,
+  saveStudentCourses,
+  saveStudentStudyPlan,
+} from '../services/andreaHintsService';
+import { andreaVoice } from '../utils/speech';
 import { VideoPlayer916 } from './VideoPlayer916';
 import { ActiveCodeProject } from './CodeWorkspacePage';
 
@@ -46,8 +67,10 @@ interface AndreaChatProps {
   userProfile?: string;
   displayName?: string;
   language?: AppLanguage;
-  openRouterKey?: string;
-  hfToken?: string;
+  isLoggedIn?: boolean;
+  userEmail?: string;
+  initialMessages?: ChatMessage[];
+  onLiveSaveMessages?: (messages: ChatMessage[]) => void;
   onOpenCodeBuilder?: (project: ActiveCodeProject) => void;
 }
 
@@ -103,32 +126,106 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
   userProfile = 'createur',
   displayName = 'Utilisateur',
   language = 'fr',
-  openRouterKey,
-  hfToken,
+  isLoggedIn = false,
+  userEmail = '',
+  initialMessages = [],
+  onLiveSaveMessages,
   onOpenCodeBuilder,
 }) => {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [inputPrompt, setInputPrompt] = useState('');
   const [modelChoice, setModelChoice] = useState<'rapide' | 'puissant'>('puissant');
   const [selectedMovement] = useState<CameraMovementId>('orbit');
-  const [conversationStyle] = useState<AndreaConversationStyle>('professeur');
+  const [conversationStyle, setConversationStyle] = useState<AndreaConversationStyle>('professeur');
   const [isGenerating, setIsGenerating] = useState(false);
   const [liveQueueStatus, setLiveQueueStatus] = useState<string | null>(null);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [showPlusPopover, setShowPlusPopover] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [handsFreeMode, setHandsFreeMode] = useState(false);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState('');
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  // Case Indice (Lampe) + Planning de révisions éditable pour Étudiants
+  const [showHintBanner, setShowHintBanner] = useState(true);
+  const [studentMethodIdx, setStudentMethodIdx] = useState(0);
+  const [isRevisionPlannerOpen, setIsRevisionPlannerOpen] = useState(false);
+  const userStorageKey = userEmail || displayName || 'member';
+  const [studyCourses, setStudyCourses] = useState<StudyCourseInput[]>(() =>
+    loadStudentCourses(userStorageKey)
+  );
+  const [studyHoursPerDay, setStudyHoursPerDay] = useState<number>(3);
+  const [studyPreferredSlot, setStudyPreferredSlot] = useState<'Matin' | 'Après-midi' | 'Soir' | 'Mixte'>('Mixte');
+  const [studyPlanRows, setStudyPlanRows] = useState<StudyPlanRow[]>(() =>
+    loadStudentStudyPlan(userStorageKey)
+  );
+
+  const isStudentRole = userProfile === 'etudiant';
+  const todayDateStr = getTodayIsoDate();
+  const dailyPsychTip = getDailyPsychologyTip(userProfile, todayDateStr, language);
+  const activeStudentMethod = STUDENT_COGNITIVE_METHODS[studentMethodIdx % STUDENT_COGNITIVE_METHODS.length];
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length, isGenerating]);
 
+  // Sauvegarde automatique en direct de la discussion lorsqu'un projet / échange démarre
+  useEffect(() => {
+    if (!isLoggedIn || !onLiveSaveMessages || messages.length === 0) return;
+    onLiveSaveMessages(messages);
+  }, [isLoggedIn, messages, onLiveSaveMessages]);
+
+  // Persistance automatique des cours et du planning éditable de l'étudiant
+  useEffect(() => {
+    saveStudentCourses(userStorageKey, studyCourses);
+  }, [userStorageKey, studyCourses]);
+
+  useEffect(() => {
+    saveStudentStudyPlan(userStorageKey, studyPlanRows);
+  }, [userStorageKey, studyPlanRows]);
+
+  useEffect(() => {
+    return () => {
+      andreaVoice.stopHandsFreeListener();
+    };
+  }, []);
+
+  const EN_STARTERS: Record<string, string[]> = {
+    entreprise: [
+      'How to structure delegation and clear weekly priorities',
+      'Build an autonomous and transparent team routine',
+      'Break down a complex strategic decision step by step',
+    ],
+    independant: [
+      'Behavioral psychology levers for client prospecting',
+      'Frame your pricing clearly and defend your value',
+      'Design a sustainable daily execution rhythm',
+    ],
+    createur: [
+      'Retention psychology for high-performing 9:16 videos',
+      'Give me original interactive game concepts',
+      'Create a modern landing page or web application',
+    ],
+    etudiant: [
+      'How to retain complex coursework using cognitive science',
+      'Organize my study schedule without mental overload',
+      'Explain a difficult concept step by step',
+    ],
+    developpeur: [
+      'Architect a clean full-stack web application',
+      'Debug and simplify a complex component step by step',
+      'Create a custom interactive web app in live preview',
+    ],
+  };
+
   const profileKey = STARTER_CARDS[userProfile] ? userProfile : 'createur';
-  const starters = STARTER_CARDS[profileKey];
+  const starters =
+    language === 'en' && EN_STARTERS[profileKey]
+      ? EN_STARTERS[profileKey]
+      : STARTER_CARDS[profileKey];
 
   const generateHookWithLLM = (prompt: string): string => {
     const p = prompt.toLowerCase();
@@ -213,16 +310,37 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
         lower.includes('schéma animé') ||
         asksToMake('croquis'));
 
+    const isRemoveBgRequest =
+      lower.includes('arrière-plan') ||
+      lower.includes('arriere-plan') ||
+      lower.includes('arriere plan') ||
+      lower.includes('enlève le fond') ||
+      lower.includes('enleve le fond') ||
+      lower.includes('supprimer le fond') ||
+      lower.includes('détoure') ||
+      lower.includes('detoure');
+
+    const isEnhanceQualityRequest =
+      lower.includes('améliorer la qualité') ||
+      lower.includes('ameliorer la qualite') ||
+      lower.includes('améliore la qualité') ||
+      lower.includes('ameliore la qualite') ||
+      lower.includes('upscale') ||
+      lower.includes('plus net') ||
+      lower.includes('haute résolution');
+
     const isPhotoTextSkillRequest =
-      lower.includes('effacer le texte') ||
-      lower.includes('gomme texte') ||
-      lower.includes('gommer le texte') ||
-      lower.includes('remplacer le texte') ||
-      lower.includes('texte courbé') ||
-      lower.includes('texte sur photo') ||
-      lower.includes('retouche photo') ||
-      lower.includes('retoucher la photo') ||
-      lower.includes('retoucher cette image');
+      !isRemoveBgRequest &&
+      !isEnhanceQualityRequest &&
+      (lower.includes('effacer le texte') ||
+        lower.includes('gomme texte') ||
+        lower.includes('gommer le texte') ||
+        lower.includes('remplacer le texte') ||
+        lower.includes('texte courbé') ||
+        lower.includes('texte sur photo') ||
+        lower.includes('retouche photo') ||
+        lower.includes('retoucher la photo') ||
+        lower.includes('retoucher cette image'));
 
     const isAvatarRequest =
       !isExplainIntent &&
@@ -232,6 +350,8 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
         asksToMake('avatar'));
 
     const isImageRequest =
+      !isRemoveBgRequest &&
+      !isEnhanceQualityRequest &&
       !isPhotoTextSkillRequest &&
       !isSiteOrAppRequest &&
       !isIllustrateRequest &&
@@ -297,6 +417,45 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
         if (onOpenCodeBuilder) {
           onOpenCodeBuilder(project);
         }
+      } else if (isRemoveBgRequest || isEnhanceQualityRequest) {
+        const lastImgMsg = [...messages].reverse().find((m) => Boolean(m.imageUrl));
+        let sourceUrl = '';
+        if (currentFile && currentFile.type.startsWith('image/')) {
+          sourceUrl = URL.createObjectURL(currentFile);
+        } else if (lastImgMsg?.imageUrl) {
+          sourceUrl = lastImgMsg.imageUrl;
+        } else {
+          const gen = await generateImageZImageTurbo(textToSend);
+          sourceUrl = gen.imageUrl || '';
+        }
+
+        if (isRemoveBgRequest && sourceUrl) {
+          setLiveQueueStatus("Andrea supprime l'arrière-plan en transparence PNG...");
+          const bgRes = await removeImageBackgroundAI(sourceUrl);
+          setLiveQueueStatus(null);
+          appendMessagesAndFocusLast([
+            {
+              id: `andrea_rmbg_${Date.now()}`,
+              sender: 'andrea',
+              text: `Arrière-plan supprimé avec succès (${bgRes.method}). Voici votre visuel détouré en PNG transparent.`,
+              imageUrl: bgRes.dataUrl,
+              timestamp: Date.now(),
+            },
+          ]);
+        } else if (sourceUrl) {
+          setLiveQueueStatus("Andrea améliore la netteté et la résolution HD de l'image...");
+          const hdRes = await enhanceImageQualityHD(sourceUrl);
+          setLiveQueueStatus(null);
+          appendMessagesAndFocusLast([
+            {
+              id: `andrea_hd_${Date.now()}`,
+              sender: 'andrea',
+              text: `Qualité d'image améliorée et mise à l'échelle en HD (${hdRes.width}×${hdRes.height} px) avec netteté et micro-contraste.`,
+              imageUrl: hdRes.dataUrl,
+              timestamp: Date.now(),
+            },
+          ]);
+        }
       } else if (isPhotoTextSkillRequest) {
         setLiveQueueStatus('Andrea applique sa compétence interne de retouche photo...');
         const { dataUrl, explanation } = await executeInternalPhotoTextSkill(textToSend, currentFile);
@@ -339,50 +498,28 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           },
         ]);
       } else if (isImageRequest) {
-        const activeHfToken = getStoredHfToken(hfToken);
-        if (!activeHfToken) {
-          setLiveQueueStatus(null);
+        setLiveQueueStatus('Création haute fidélité du visuel (Z-Image-Turbo)...');
+        const imgRes = await generateImageZImageTurbo(textToSend);
+        setLiveQueueStatus(null);
+        if (imgRes.imageUrl) {
           appendMessagesAndFocusLast([
             {
-              id: `andrea_img_key_${Date.now()}`,
+              id: `andrea_img_${Date.now()}`,
               sender: 'andrea',
-              text: 'Ajoute ta clé (HF_TOKEN en haut) pour générer une image avec Z-Image-Turbo.',
+              text: `Voici votre image haute définition (${imgRes.modelUsed || 'Z-Image-Turbo'}) pour « ${textToSend.slice(0, 60)} ».`,
+              imageUrl: imgRes.imageUrl,
               timestamp: Date.now(),
             },
           ]);
         } else {
-          setLiveQueueStatus('Génération de l’image avec Hugging Face (Z-Image-Turbo)...');
-          const imgRes = await generateImageZImageTurbo(textToSend, activeHfToken);
-          setLiveQueueStatus(null);
-          if (imgRes.missingKey) {
-            appendMessagesAndFocusLast([
-              {
-                id: `andrea_img_missing_${Date.now()}`,
-                sender: 'andrea',
-                text: 'Ajoute ta clé (HF_TOKEN en haut) pour générer une image avec Z-Image-Turbo.',
-                timestamp: Date.now(),
-              },
-            ]);
-          } else if (imgRes.imageUrl) {
-            appendMessagesAndFocusLast([
-              {
-                id: `andrea_img_${Date.now()}`,
-                sender: 'andrea',
-                text: `Voici votre image générée via **Z-Image-Turbo** pour « ${textToSend.slice(0, 60)} ».`,
-                imageUrl: imgRes.imageUrl,
-                timestamp: Date.now(),
-              },
-            ]);
-          } else {
-            appendMessagesAndFocusLast([
-              {
-                id: `andrea_img_err_${Date.now()}`,
-                sender: 'andrea',
-                text: imgRes.error || "Impossible de générer l'image avec Z-Image-Turbo pour le moment.",
-                timestamp: Date.now(),
-              },
-            ]);
-          }
+          appendMessagesAndFocusLast([
+            {
+              id: `andrea_img_err_${Date.now()}`,
+              sender: 'andrea',
+              text: imgRes.error || "Impossible de générer l'image pour le moment.",
+              timestamp: Date.now(),
+            },
+          ]);
         }
       } else if (isIllustrateRequest) {
         let styleId: OpuscarStyleId = 'edit_documentary';
@@ -419,7 +556,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
       } else if (isVideoRequest) {
         setLiveQueueStatus("Andrea rédige l'accroche de la séquence...");
         const hookText =
-          (await generateHookWithOpenRouter(textToSend, openRouterKey)) ||
+          (await generateHookWithOpenRouter(textToSend)) ||
           generateHookWithLLM(textToSend);
 
         const videoResult: VideoGenerationResult = await generateVideo(
@@ -458,49 +595,58 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           },
         ]);
       } else {
-        const activeOrKey = getStoredOpenRouterKey(openRouterKey);
-        if (!activeOrKey) {
-          setLiveQueueStatus(null);
-          appendMessagesAndFocusLast([
-            {
-              id: `andrea_or_key_${Date.now()}`,
-              sender: 'andrea',
-              text: 'Ajoute ta clé (OPENROUTER_KEY en haut) pour discuter avec OpenRouter (qwen/qwen3.8-27b:free).',
-              timestamp: Date.now(),
-            },
-          ]);
-        } else {
-          setLiveQueueStatus('OpenRouter (qwen/qwen3.8-27b:free) rédige la réponse...');
-          const orReply = await sendOpenRouterChat({
-            prompt: textToSend,
-            apiKey: activeOrKey,
+        setLiveQueueStatus('Andrea réfléchit à votre demande...');
+        const orReply = await sendOpenRouterChat({
+          prompt: textToSend,
+          displayName,
+          userProfile,
+          language,
+          history: historySnapshot,
+          modelChoice,
+        });
+        setLiveQueueStatus(null);
+
+        let finalReplyText = orReply.text;
+        if (!finalReplyText) {
+          const prof = buildProfessorResponse(textToSend, {
             displayName,
             userProfile,
             language,
             history: historySnapshot,
-            modelChoice,
+            activeStyle: conversationStyle,
           });
-          setLiveQueueStatus(null);
-          appendMessagesAndFocusLast([
-            {
-              id: `andrea_${Date.now()}`,
-              sender: 'andrea',
-              text: orReply.missingKey
-                ? 'Ajoute ta clé (OPENROUTER_KEY en haut) pour discuter avec OpenRouter.'
-                : orReply.text,
-              timestamp: Date.now(),
-            },
-          ]);
+          setConversationStyle(prof.nextStyle);
+          finalReplyText = prof.text;
         }
+
+        if (handsFreeMode) {
+          andreaVoice.speak(finalReplyText, undefined, { lang: language });
+        }
+
+        appendMessagesAndFocusLast([
+          {
+            id: `andrea_${Date.now()}`,
+            sender: 'andrea',
+            text: finalReplyText,
+            timestamp: Date.now(),
+          },
+        ]);
       }
-    } catch (err: unknown) {
-      const errMsg = err instanceof Error ? err.message : 'Saturation réseau';
+    } catch {
       setLiveQueueStatus(null);
+      const prof = buildProfessorResponse(textToSend, {
+        displayName,
+        userProfile,
+        language,
+        history: historySnapshot,
+        activeStyle: conversationStyle,
+      });
+      setConversationStyle(prof.nextStyle);
       appendMessagesAndFocusLast([
         {
-          id: `andrea_err_${Date.now()}`,
+          id: `andrea_fallback_${Date.now()}`,
           sender: 'andrea',
-          text: `file d'attente gratuite saturée réessaye dans deux minutes avec un fallback (${errMsg}).`,
+          text: prof.text,
           timestamp: Date.now(),
         },
       ]);
@@ -511,26 +657,53 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
   };
 
   const speakMessage = (text: string) => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const clean = text.replace(/[*_#`]/g, '').slice(0, 1500);
-      const utterance = new SpeechSynthesisUtterance(clean);
-      const langMap: Record<AppLanguage, string> = {
-        fr: 'fr-FR',
-        en: 'en-US',
-        es: 'es-ES',
-        de: 'de-DE',
-        pt: 'pt-PT',
-        ar: 'ar-SA',
-      };
-      utterance.lang = langMap[language] || 'fr-FR';
-      utterance.rate = 1.05;
-      window.speechSynthesis.speak(utterance);
-    }
+    andreaVoice.playChime('reply');
+    andreaVoice.speak(text, undefined, { lang: language });
   };
 
   const copyMessage = (text: string) => {
     navigator.clipboard.writeText(text);
+  };
+
+  const getSpeechLocale = (lang: AppLanguage): string => {
+    const map: Record<AppLanguage, string> = {
+      fr: 'fr-FR',
+      en: 'en-US',
+      es: 'es-ES',
+      de: 'de-DE',
+      pt: 'pt-PT',
+      it: 'it-IT',
+    };
+    return map[lang] || 'fr-FR';
+  };
+
+  const toggleHandsFreeAssistant = () => {
+    if (handsFreeMode || andreaVoice.isHandsFreeActive()) {
+      andreaVoice.stopHandsFreeListener();
+      andreaVoice.playChime('stop');
+      setHandsFreeMode(false);
+      setIsListening(false);
+      return;
+    }
+
+    const started = andreaVoice.startHandsFreeListener(
+      getSpeechLocale(language),
+      (spokenText) => {
+        setInputPrompt(spokenText);
+        handleSendMessage(spokenText);
+      },
+      (active, notice) => {
+        setHandsFreeMode(active);
+        setIsListening(active);
+        if (notice) {
+          setVoiceNotice(notice);
+          setTimeout(() => setVoiceNotice(null), 3200);
+        }
+      }
+    );
+    if (!started) {
+      setHandsFreeMode(false);
+    }
   };
 
   const toggleVoiceInput = () => {
@@ -543,10 +716,11 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
-    recognition.lang = language === 'en' ? 'en-US' : language === 'es' ? 'es-ES' : 'fr-FR';
+    recognition.lang = getSpeechLocale(language);
     recognition.interimResults = false;
 
     if (!isListening) {
+      andreaVoice.playChime('activate');
       setIsListening(true);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       recognition.onresult = (e: any) => {
@@ -599,19 +773,148 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               ? 'Mode Concis'
               : conversationStyle === 'socratique'
               ? 'Méthode Interactive'
+              : language === 'en'
+              ? 'Active session'
               : 'Discussion active'}
           </span>
+          {isLoggedIn && messages.length > 0 && (
+            <>
+              <span className="text-slate-500 hidden md:inline">·</span>
+              <span className="text-[11px] text-emerald-400 font-mono tabular-nums hidden md:inline whitespace-nowrap">
+                {language === 'en' ? 'Live saved' : 'Enregistré en direct'}
+              </span>
+            </>
+          )}
         </div>
 
-        <button
-          onClick={exportConversation}
-          aria-label="Partager la discussion"
-          className="text-slate-200 hover:text-white flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl bg-[#231a4a] hover:bg-[#2a2057] border border-[#5A33FF55] transition-colors"
-        >
-          <Share2 className="w-3.5 h-3.5" />
-          <span>Partager</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowHintBanner((v) => !v)}
+            className={`flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-xl border transition-colors ${
+              showHintBanner
+                ? 'bg-[#2a2057] border-amber-400/60 text-amber-300'
+                : 'bg-[#231a4a] hover:bg-[#2a2057] border-[#5A33FF55] text-slate-200'
+            }`}
+            title={isStudentRole ? 'Biais cognitifs & planning de révisions' : 'Indice psychologie du jour'}
+          >
+            <Lightbulb className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+            <span>{language === 'en' ? 'Hint' : 'Indice'}</span>
+          </button>
+
+          {isStudentRole && (
+            <button
+              type="button"
+              onClick={() => setIsRevisionPlannerOpen(true)}
+              className="hidden sm:flex items-center gap-1.5 text-xs font-bold cursor-pointer whitespace-nowrap px-3 py-1.5 rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white transition-colors"
+            >
+              <Calendar className="w-3.5 h-3.5 shrink-0" />
+              <span>Organiser mes révisions avec Andrea</span>
+            </button>
+          )}
+
+          <button
+            onClick={exportConversation}
+            aria-label="Partager la discussion"
+            className="text-slate-200 hover:text-white flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl bg-[#231a4a] hover:bg-[#2a2057] border border-[#5A33FF55] transition-colors"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{language === 'en' ? 'Share' : 'Partager'}</span>
+          </button>
+        </div>
       </div>
+
+      {/* Case Indice avec Lampe (Rôle Étudiant : Biais cognitifs + Planning éditable | Autres rôles : Conseil psy quotidien) */}
+      {showHintBanner && (
+        <div className="shrink-0 mb-2.5 rounded-2xl border border-[#5A33FF55] bg-[#1A1930] p-3 sm:p-3.5">
+          {isStudentRole ? (
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-[#231a4a] border border-amber-400/50 flex items-center justify-center text-amber-300 shrink-0 mt-0.5">
+                  <Lightbulb className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <div className="text-xs font-extrabold text-white flex flex-wrap items-center gap-1.5">
+                    <span>{activeStudentMethod.biasName}</span>
+                    <span className="text-slate-400">·</span>
+                    <span className="text-sky-300 font-semibold">{activeStudentMethod.category}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-snug">
+                    {activeStudentMethod.mechanism} <strong className="text-slate-100">Application :</strong>{' '}
+                    {activeStudentMethod.practiceTip}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setStudentMethodIdx((i) => (i + 1) % STUDENT_COGNITIVE_METHODS.length)
+                  }
+                  className="px-2.5 py-1.5 rounded-lg bg-[#231a4a] hover:bg-[#2a2057] border border-[#5A33FF44] text-[11px] font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
+                >
+                  Autre méthode psy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSendMessage(activeStudentMethod.andreaPrompt)}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#231a4a] hover:bg-[#2a2057] border border-[#5A33FF66] text-[11px] font-semibold text-[#c4b5fd] cursor-pointer whitespace-nowrap"
+                >
+                  Expliquer avec Andrea
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsRevisionPlannerOpen(true)}
+                  className="px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-[11px] font-bold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <Calendar className="w-3.5 h-3.5 shrink-0" />
+                  <span>Organiser mes révisions avec Andrea</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-[#231a4a] border border-amber-400/50 flex items-center justify-center text-amber-300 shrink-0 mt-0.5">
+                  <Lightbulb className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-xs font-extrabold text-white flex flex-wrap items-center gap-1.5">
+                    <span>{dailyPsychTip.title}</span>
+                    <span className="text-slate-400">·</span>
+                    <span className="text-sky-300 font-semibold">{dailyPsychTip.trendTag}</span>
+                    <span className="text-slate-400">·</span>
+                    <span className="text-[10px] font-mono text-slate-400 tabular-nums">{todayDateStr}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-snug">
+                    {dailyPsychTip.insight}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleSendMessage(dailyPsychTip.actionPrompt)}
+                  className="px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                >
+                  <span>{language === 'en' ? 'Apply with Andrea' : 'Appliquer avec Andrea'}</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowHintBanner(false)}
+                  aria-label="Masquer l’indice"
+                  className="p-1 text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Main Content Area */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
@@ -622,15 +925,27 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                 <img src="/logo_andrea.svg" alt="Andrea" className="w-9 h-9 sm:w-10 sm:h-10 object-contain shrink-0" />
                 <div className="min-w-0">
                   <div className="font-extrabold text-white text-sm sm:text-base truncate">
-                    Bonjour {displayName}, je suis Andrea.
+                    {language === 'en'
+                      ? `Hello ${displayName}, I am Andrea.`
+                      : `Bonjour ${displayName}, je suis Andrea.`}
                   </div>
                   <div className="text-[11px] sm:text-xs text-[#c4b5fd]">
-                    Votre assistante stratégique &amp; créative : explications détaillées, adaptation du style en direct, création de vidéos 9:16 et d'applications.
+                    {language === 'en'
+                      ? 'Your strategic & creative assistant: clear explanations, real-time style adaptation, 9:16 video creation, and web app building.'
+                      : "Votre assistante stratégique & créative : explications détaillées, adaptation du style en direct, création de vidéos 9:16 et d'applications."}
                   </div>
                 </div>
               </div>
               <p className="text-xs sm:text-sm text-slate-200 leading-relaxed mt-2">
-                Posez votre question pour recevoir une explication approfondie, demandez-moi d'ajuster mon style (idées de jeu, quiz, plus court), d'illustrer votre texte en vidéo ou d'ouvrir l'espace <strong>Code &amp; Aperçu</strong> pour créer un site ou une application.
+                {language === 'en' ? (
+                  <>
+                    Ask any question for an in-depth explanation, adjust my style anytime, illustrate text into video, or open <strong>Code &amp; Preview</strong> to build a website or web app.
+                  </>
+                ) : (
+                  <>
+                    Posez votre question pour recevoir une explication approfondie, demandez-moi d'ajuster mon style (idées de jeu, quiz, plus court), d'illustrer votre texte en vidéo ou d'ouvrir l'espace <strong>Code &amp; Aperçu</strong> pour créer un site ou une application.
+                  </>
+                )}
               </p>
             </div>
 
@@ -641,7 +956,9 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                   onClick={() => handleSendMessage(st)}
                   className="p-3 rounded-2xl bg-[#161233] hover:bg-[#211a4a] border border-[#5A33FF44] text-left text-xs text-slate-200 hover:text-white transition-colors cursor-pointer"
                 >
-                  <div className="font-bold text-sky-300 mb-1">Piste #{idx + 1}</div>
+                  <div className="font-bold text-sky-300 mb-1">
+                    {language === 'en' ? `Idea #${idx + 1}` : `Piste #${idx + 1}`}
+                  </div>
                   <div className="line-clamp-2">{st}</div>
                 </button>
               ))}
@@ -1016,12 +1333,27 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               )}
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={toggleHandsFreeAssistant}
+                className={`h-9 px-2.5 rounded-full flex items-center gap-1.5 cursor-pointer text-[11px] font-bold transition-colors whitespace-nowrap ${
+                  handsFreeMode
+                    ? 'bg-emerald-600 text-white shadow-md animate-pulse'
+                    : 'bg-[#231a4a] hover:bg-[#2a2057] border border-[#5A33FF66] text-[#c4b5fd] hover:text-white'
+                }`}
+                title="Dialogue vocal continu mains-libres (style assistant vocal)"
+                aria-label="Activer le mode dialogue vocal continu"
+              >
+                <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">{handsFreeMode ? 'Vocal actif' : 'Vocal continu'}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={toggleVoiceInput}
                 className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
-                  isListening
+                  isListening && !handsFreeMode
                     ? 'bg-rose-600 text-white animate-pulse'
                     : 'bg-[#2a2057] hover:bg-[#372b6e] border border-[#5A33FF66] text-[#c4b5fd] hover:text-white'
                 }`}
@@ -1045,6 +1377,339 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Modale Planning de Révisions Éditable avec Andrea (Rôle Étudiant) */}
+      {isRevisionPlannerOpen && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+          <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-[#5A33FF66] bg-[#11173b] shadow-2xl overflow-hidden">
+            <header className="shrink-0 px-4 sm:px-6 py-3.5 border-b border-[#273473] bg-[#0d122c] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Calendar className="w-5 h-5 text-sky-400 shrink-0" />
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-extrabold text-white truncate">
+                    Organiser mes révisions avec Andrea
+                  </h2>
+                  <p className="text-[11px] text-slate-400 truncate">
+                    Renseignez vos cours directement ci-dessous, générez votre planning et modifiez chaque créneau librement.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsRevisionPlannerOpen(false)}
+                aria-label="Fermer le planning"
+                className="p-1.5 rounded-lg bg-[#141b3d] hover:bg-[#1b2766] text-slate-300 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </header>
+
+            <div className="flex-1 min-h-0 overflow-y-auto bea-scroll p-4 sm:p-6 space-y-5">
+              {/* Étape 1 : Saisie directe des cours et paramètres */}
+              <div className="rounded-xl border border-[#273473] bg-[#0d122c] p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-white">
+                    1. Vos cours &amp; matières à réviser ({studyCourses.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setStudyCourses((prev) => [
+                        ...prev,
+                        { id: `c_${Date.now()}`, name: '', priority: 'Normale', examDate: '' },
+                      ])
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-[#172152] hover:bg-[#203075] border border-[#2b3c8a] text-xs font-semibold text-sky-300 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Ajouter un cours</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {studyCourses.map((course) => (
+                    <div
+                      key={course.id}
+                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                    >
+                      <input
+                        type="text"
+                        value={course.name}
+                        onChange={(e) =>
+                          setStudyCourses((prev) =>
+                            prev.map((c) => (c.id === course.id ? { ...c, name: e.target.value } : c))
+                          )
+                        }
+                        placeholder="Nom du cours (ex : Anatomie, Droit civil, Algorithmique...)"
+                        className="sm:col-span-6 px-3 py-1.5 rounded-lg bg-[#11173b] border border-[#273473] text-xs text-white"
+                      />
+                      <select
+                        value={course.priority}
+                        onChange={(e) =>
+                          setStudyCourses((prev) =>
+                            prev.map((c) =>
+                              c.id === course.id
+                                ? { ...c, priority: e.target.value as StudyCourseInput['priority'] }
+                                : c
+                            )
+                          )
+                        }
+                        className="sm:col-span-2 px-2 py-1.5 rounded-lg bg-[#11173b] border border-[#273473] text-xs text-white"
+                      >
+                        <option value="Haute">Priorité Haute</option>
+                        <option value="Normale">Normale</option>
+                        <option value="Révision">Rappel léger</option>
+                      </select>
+                      <input
+                        type="date"
+                        value={course.examDate}
+                        onChange={(e) =>
+                          setStudyCourses((prev) =>
+                            prev.map((c) => (c.id === course.id ? { ...c, examDate: e.target.value } : c))
+                          )
+                        }
+                        className="sm:col-span-3 px-2 py-1.5 rounded-lg bg-[#11173b] border border-[#273473] text-xs text-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setStudyCourses((prev) =>
+                            prev.length > 1 ? prev.filter((c) => c.id !== course.id) : prev
+                          )
+                        }
+                        title="Retirer ce cours"
+                        className="sm:col-span-1 p-1.5 rounded-lg bg-[#141b3d] hover:bg-rose-950 text-slate-400 hover:text-rose-300 flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-2 border-t border-[#1e2754] flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+                    <label className="flex items-center gap-2">
+                      <span>Heures / jour :</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={10}
+                        value={studyHoursPerDay}
+                        onChange={(e) => setStudyHoursPerDay(Math.max(1, Math.min(10, Number(e.target.value) || 2)))}
+                        className="w-16 px-2 py-1 rounded-lg bg-[#11173b] border border-[#273473] text-xs text-white font-mono tabular-nums"
+                      />
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <span>Moment :</span>
+                      <select
+                        value={studyPreferredSlot}
+                        onChange={(e) =>
+                          setStudyPreferredSlot(e.target.value as 'Matin' | 'Après-midi' | 'Soir' | 'Mixte')
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-[#11173b] border border-[#273473] text-xs text-white"
+                      >
+                        <option value="Mixte">Mixte (équilibré)</option>
+                        <option value="Matin">Matin</option>
+                        <option value="Après-midi">Après-midi</option>
+                        <option value="Soir">Soir</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const generated = generateStudentStudyPlan(
+                        studyCourses,
+                        studyHoursPerDay,
+                        studyPreferredSlot
+                      );
+                      setStudyPlanRows(generated);
+                    }}
+                    className="px-3.5 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Générer / Recalculer le planning</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Étape 2 : Planning généré entièrement éditable */}
+              <div className="rounded-xl border border-[#273473] bg-[#0d122c] p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-xs font-bold text-white">
+                      2. Votre planning personnalisé (modifiable directement)
+                    </span>
+                    <p className="text-[11px] text-slate-400">
+                      Cliquez dans n’importe quelle case pour modifier le jour, l’horaire, la matière, la durée ou la méthode.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setStudyPlanRows((prev) => [
+                        ...prev,
+                        {
+                          id: `plan_custom_${Date.now()}`,
+                          day: 'Dimanche',
+                          timeSlot: '10:00 – 10:45',
+                          course: studyCourses[0]?.name || 'Révision libre',
+                          durationMin: 45,
+                          method: 'Récupération active (feuille blanche)',
+                          done: false,
+                        },
+                      ])
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-[#172152] border border-[#2b3c8a] text-xs font-semibold text-sky-300 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Ajouter un créneau</span>
+                  </button>
+                </div>
+
+                {studyPlanRows.length === 0 ? (
+                  <div className="py-6 text-center text-xs text-slate-400">
+                    Ajoutez vos matières ci-dessus puis cliquez sur <strong>Générer / Recalculer le planning</strong>.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {studyPlanRows.map((row) => (
+                      <div
+                        key={row.id}
+                        className={`grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2 rounded-lg border ${
+                          row.done
+                            ? 'bg-emerald-950/30 border-emerald-500/40'
+                            : 'bg-[#11173b] border-[#232f6b]'
+                        }`}
+                      >
+                        <div className="md:col-span-2 flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStudyPlanRows((prev) =>
+                                prev.map((r) => (r.id === row.id ? { ...r, done: !r.done } : r))
+                              )
+                            }
+                            aria-label="Marquer comme terminé"
+                            className={`w-5 h-5 rounded flex items-center justify-center border shrink-0 cursor-pointer ${
+                              row.done
+                                ? 'bg-emerald-600 border-emerald-400 text-white'
+                                : 'bg-[#0d122c] border-[#273473] text-transparent'
+                            }`}
+                          >
+                            <Check className="w-3 h-3" />
+                          </button>
+                          <input
+                            type="text"
+                            value={row.day}
+                            onChange={(e) =>
+                              setStudyPlanRows((prev) =>
+                                prev.map((r) => (r.id === row.id ? { ...r, day: e.target.value } : r))
+                              )
+                            }
+                            className="w-full px-2 py-1 rounded bg-[#0d122c] border border-[#273473] text-xs text-white"
+                          />
+                        </div>
+
+                        <input
+                          type="text"
+                          value={row.timeSlot}
+                          onChange={(e) =>
+                            setStudyPlanRows((prev) =>
+                              prev.map((r) => (r.id === row.id ? { ...r, timeSlot: e.target.value } : r))
+                            )
+                          }
+                          className="md:col-span-2 px-2 py-1 rounded bg-[#0d122c] border border-[#273473] text-xs text-sky-300 font-mono tabular-nums"
+                        />
+
+                        <input
+                          type="text"
+                          value={row.course}
+                          onChange={(e) =>
+                            setStudyPlanRows((prev) =>
+                              prev.map((r) => (r.id === row.id ? { ...r, course: e.target.value } : r))
+                            )
+                          }
+                          className="md:col-span-3 px-2 py-1 rounded bg-[#0d122c] border border-[#273473] text-xs font-semibold text-white"
+                        />
+
+                        <input
+                          type="number"
+                          min={10}
+                          max={240}
+                          value={row.durationMin}
+                          onChange={(e) =>
+                            setStudyPlanRows((prev) =>
+                              prev.map((r) =>
+                                r.id === row.id ? { ...r, durationMin: Number(e.target.value) || 30 } : r
+                              )
+                            )
+                          }
+                          className="md:col-span-1 px-2 py-1 rounded bg-[#0d122c] border border-[#273473] text-xs text-white font-mono tabular-nums"
+                        />
+
+                        <input
+                          type="text"
+                          value={row.method}
+                          onChange={(e) =>
+                            setStudyPlanRows((prev) =>
+                              prev.map((r) => (r.id === row.id ? { ...r, method: e.target.value } : r))
+                            )
+                          }
+                          className="md:col-span-3 px-2 py-1 rounded bg-[#0d122c] border border-[#273473] text-[11px] text-slate-200"
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setStudyPlanRows((prev) => prev.filter((r) => r.id !== row.id))
+                          }
+                          aria-label="Supprimer ce créneau"
+                          className="md:col-span-1 p-1.5 rounded bg-[#0d122c] hover:bg-rose-950 text-slate-400 hover:text-rose-300 flex items-center justify-center cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <footer className="shrink-0 px-4 sm:px-6 py-3 border-t border-[#273473] bg-[#0d122c] flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] text-emerald-400">
+                Planning enregistré automatiquement pour vos prochaines sessions.
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const courseList = studyCourses
+                      .filter((c) => c.name.trim())
+                      .map((c) => `${c.name} (${c.priority}${c.examDate ? `, examen ${c.examDate}` : ''})`)
+                      .join(', ');
+                    setIsRevisionPlannerOpen(false);
+                    handleSendMessage(
+                      `Voici mes cours : ${courseList || 'révisions générales'} à raison de ${studyHoursPerDay}h/jour (${studyPreferredSlot}). Donne-moi ta stratégie cognitive exacte pour retenir chaque cours sans surcharge.`
+                    );
+                  }}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold cursor-pointer"
+                >
+                  Demander le coaching d’Andrea
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsRevisionPlannerOpen(false)}
+                  className="px-3 py-1.5 rounded-lg bg-[#141b3d] border border-[#273473] text-xs font-semibold text-slate-200 cursor-pointer"
+                >
+                  Fermer
+                </button>
+              </div>
+            </footer>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

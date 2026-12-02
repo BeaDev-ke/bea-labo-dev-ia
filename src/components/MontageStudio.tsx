@@ -25,6 +25,7 @@ import {
   Highlighter,
   Italic,
   KeyRound,
+  Lightbulb,
   Loader2,
   Maximize2,
   Minimize2,
@@ -56,6 +57,7 @@ import {
   VolumeX,
   Wand2,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   AspectRatio,
@@ -96,15 +98,19 @@ import {
   buildGradientFromHex,
   buildLumetriCssFilter,
   computeDualClipTransitionCss,
+  enhanceImageQualityHD,
   exportCompositedMontageVideo,
   extractVideoSceneGallery,
   getDimensionsForRatio,
+  removeImageBackgroundAI,
 } from '../services/videoCompositorService';
 import {
   StudioSlidePage,
   StudioTextItem,
   executeAndreaMontageInstruction,
 } from '../services/andreaMontageAgent';
+import { MONTAGE_ATTENTION_HINTS } from '../services/andreaHintsService';
+import { MontageProjectSnapshot } from '../services/projectStorageService';
 import { GradientColorGaugePicker } from './GradientColorGaugePicker';
 
 type TopWriterPanelId =
@@ -117,6 +123,7 @@ type TopWriterPanelId =
 
 type InspectorTabId =
   | 'montage_pro'
+  | 'rythme_retention'
   | 'effets_lumetri'
   | 'transitions'
   | 'audio'
@@ -124,7 +131,7 @@ type InspectorTabId =
   | 'elements'
   | 'gifs';
 
-type PremiereToolId =
+type StudioToolId =
   | 'select'
   | 'razor'
   | 'ripple'
@@ -145,6 +152,9 @@ interface StudioChatMessage {
 interface MontageStudioProps {
   initialViewMode?: 'montage' | 'fullscreen_studio';
   onViewModeChange?: (mode: 'montage' | 'fullscreen_studio') => void;
+  isLoggedIn?: boolean;
+  initialSnapshot?: MontageProjectSnapshot;
+  onLiveSave?: (snapshot: MontageProjectSnapshot) => void;
 }
 
 const FONT_OPTIONS = [
@@ -248,6 +258,9 @@ const WAVEFORM_BARS = [28, 52, 74, 42, 88, 65, 34, 92, 58, 46, 80, 68, 36, 84, 6
 export const MontageStudio: React.FC<MontageStudioProps> = ({
   initialViewMode = 'montage',
   onViewModeChange,
+  isLoggedIn = false,
+  initialSnapshot,
+  onLiveSave,
 }) => {
   const [isExpandedWorkspace, setIsExpandedWorkspace] = useState(
     initialViewMode === 'fullscreen_studio'
@@ -256,82 +269,104 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     onViewModeChange?.(isExpandedWorkspace ? 'fullscreen_studio' : 'montage');
   }, [isExpandedWorkspace, onViewModeChange]);
 
-  // Barre supérieure LibreOffice Writer (menus disjoints du panneau de droite !)
+  // Barre supérieure d'édition (menus disjoints du panneau de droite !)
   const [openTopPanel, setOpenTopPanel] = useState<TopWriterPanelId>(null);
   const [activeInspectorTab, setActiveInspectorTab] = useState<InspectorTabId>('montage_pro');
-  const [activeTool, setActiveTool] = useState<PremiereToolId>('select');
+  const [activeTool, setActiveTool] = useState<StudioToolId>('select');
   const [mobilePanel, setMobilePanel] = useState<'canvas' | 'proprietes' | 'andrea'>('canvas');
 
+  // Case Indice (Lampe) & Enregistrement en direct
+  const [showMontageHintBox, setShowMontageHintBox] = useState(true);
+  const [montageHintIdx, setMontageHintIdx] = useState(0);
+  const [lastLiveSavedAt, setLastLiveSavedAt] = useState<number | null>(null);
+  const hasHydratedRef = useRef(false);
+
   // Ratio & Export
-  const [aspectRatio, setAspectRatio] = useState<AspectRatio>('9:16');
+  const [aspectRatio, setAspectRatio] = useState<AspectRatio>(initialSnapshot?.aspectRatio || '9:16');
   const [statusMessage, setStatusMessage] = useState<string>('');
   const [isExportingVideo, setIsExportingVideo] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
-  const [customBgHex, setCustomBgHex] = useState('#2563eb');
+  const [customBgHex, setCustomBgHex] = useState(initialSnapshot?.customBgHex || '#2563eb');
 
   // Timeline studio de musique masquée par défaut jusqu'à l'insertion d'un fichier multimédia
-  const [hasInsertedMultimedia, setHasInsertedMultimedia] = useState(false);
+  const [hasInsertedMultimedia, setHasInsertedMultimedia] = useState(
+    initialSnapshot?.hasInsertedMultimedia ?? false
+  );
 
   // Scènes / Pistes Multimédia
-  const [scenes, setScenes] = useState<VideoScene[]>([
-    {
-      id: 'sc_1',
-      sceneNumber: 1,
-      startTime: 0,
-      endTime: 4,
-      duration: 4,
-      thumbnailUrl: '',
-      trackLayer: 1,
-      description: 'Scène 1',
-      cameraMovement: 'Plan fixe',
-      colorGrade: 'Neutre Rec.709',
-      subtitleSnippet: 'Séquence d’ouverture',
-      transitionToNext: 'white_flash',
-      transitionDuration: 0.8,
-      speed: 1,
-      speedCurve: 'normal',
-      lumetri: { ...DEFAULT_LUMETRI },
-      transform: { ...DEFAULT_TRANSFORM },
-      chromaKey: { ...DEFAULT_CHROMA_KEY },
-      mask: { type: 'none', feather: 10, scale: 100, x: 50, y: 50 },
-      animation: { inAnim: 'Aucun', outAnim: 'Aucun', comboAnim: 'Aucun', duration: 0.6 },
-    },
-  ]);
-  const [selectedSceneId, setSelectedSceneId] = useState<string>('sc_1');
+  const [scenes, setScenes] = useState<VideoScene[]>(
+    initialSnapshot?.scenes && initialSnapshot.scenes.length > 0
+      ? initialSnapshot.scenes
+      : [
+          {
+            id: 'sc_1',
+            sceneNumber: 1,
+            startTime: 0,
+            endTime: 4,
+            duration: 4,
+            thumbnailUrl: '',
+            trackLayer: 1,
+            description: 'Scène 1',
+            cameraMovement: 'Plan fixe',
+            colorGrade: 'Neutre Rec.709',
+            subtitleSnippet: 'Séquence d’ouverture',
+            transitionToNext: 'white_flash',
+            transitionDuration: 0.8,
+            speed: 1,
+            speedCurve: 'normal',
+            lumetri: { ...DEFAULT_LUMETRI },
+            transform: { ...DEFAULT_TRANSFORM },
+            chromaKey: { ...DEFAULT_CHROMA_KEY },
+            mask: { type: 'none', feather: 10, scale: 100, x: 50, y: 50 },
+            animation: { inAnim: 'Aucun', outAnim: 'Aucun', comboAnim: 'Aucun', duration: 0.6 },
+          },
+        ]
+  );
+  const [selectedSceneId, setSelectedSceneId] = useState<string>(
+    initialSnapshot?.scenes?.[0]?.id || 'sc_1'
+  );
 
-  // Pages / Diapos (LibreOffice Draw)
-  const [slides, setSlides] = useState<StudioSlidePage[]>([
-    {
-      id: 'slide_1',
-      title: 'Page 1 · Scène principale',
-      frameId: '9:16',
-      bgCss: SLIDE_BACKGROUNDS[0].css,
-      filterId: 'none',
-      effectId: 'none',
-      bodyEffectId: 'none',
-      texts: [
-        {
-          id: 'txt_intro_1',
-          text: 'Titre de votre création',
-          style: 'titre',
-          startTime: 0,
-          duration: 4,
-          x: 50,
-          y: 20,
-          fontSize: 24,
-          color: '#ffffff',
-          fontFamily: "'Plus Jakarta Sans', sans-serif",
-          isBold: true,
-          textAlign: 'center',
-          highlightColor: 'transparent',
-        },
-      ],
-      elements: [],
-      eraseBoxes: [],
-    },
-  ]);
-  const [activeSlideId, setActiveSlideId] = useState<string>('slide_1');
-  const [selectedTextId, setSelectedTextId] = useState<string>('txt_intro_1');
+  // Pages / Diapos de la présentation
+  const [slides, setSlides] = useState<StudioSlidePage[]>(
+    initialSnapshot?.slides && initialSnapshot.slides.length > 0
+      ? initialSnapshot.slides
+      : [
+          {
+            id: 'slide_1',
+            title: 'Page 1 · Scène principale',
+            frameId: '9:16',
+            bgCss: SLIDE_BACKGROUNDS[0].css,
+            filterId: 'none',
+            effectId: 'none',
+            bodyEffectId: 'none',
+            texts: [
+              {
+                id: 'txt_intro_1',
+                text: 'Titre de votre création',
+                style: 'titre',
+                startTime: 0,
+                duration: 4,
+                x: 50,
+                y: 20,
+                fontSize: 24,
+                color: '#ffffff',
+                fontFamily: "'Plus Jakarta Sans', sans-serif",
+                isBold: true,
+                textAlign: 'center',
+                highlightColor: 'transparent',
+              },
+            ],
+            elements: [],
+            eraseBoxes: [],
+          },
+        ]
+  );
+  const [activeSlideId, setActiveSlideId] = useState<string>(
+    initialSnapshot?.activeSlideId || initialSnapshot?.slides?.[0]?.id || 'slide_1'
+  );
+  const [selectedTextId, setSelectedTextId] = useState<string>(
+    initialSnapshot?.slides?.[0]?.texts?.[0]?.id || 'txt_intro_1'
+  );
   const [selectedElementUid, setSelectedElementUid] = useState<string | null>(null);
 
   // Historique Undo / Redo
@@ -352,7 +387,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
   // Transport & Timeline Playback
   const [isPlaying, setIsPlaying] = useState(false);
   const [playhead, setPlayhead] = useState(0);
-  const [subtitles, setSubtitles] = useState<SubtitleCue[]>([]);
+  const [subtitles, setSubtitles] = useState<SubtitleCue[]>(initialSnapshot?.subtitles || []);
   const primaryVideoRef = useRef<HTMLVideoElement | null>(null);
   const secondaryVideoRef = useRef<HTMLVideoElement | null>(null);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
@@ -362,11 +397,13 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
   const multimediaInputRef = useRef<HTMLInputElement | null>(null);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Audio & Mixage Premiere Pro
+  // Audio & Mixage Studio
   const [musicQuery, setMusicQuery] = useState('');
   const [musicResults, setMusicResults] = useState<OnlineMusicTrack[]>(BUILTIN_MUSIC_TRACKS);
   const [sfxResults, setSfxResults] = useState<OnlineMusicTrack[]>(BUILTIN_SFX_TRACKS);
-  const [activeMusicTrack, setActiveMusicTrack] = useState<OnlineMusicTrack | null>(null);
+  const [activeMusicTrack, setActiveMusicTrack] = useState<OnlineMusicTrack | null>(
+    initialSnapshot?.activeMusicTrack || null
+  );
   const [activeSfxTrack, setActiveSfxTrack] = useState<OnlineMusicTrack | null>(null);
   const [isSearchingAudio, setIsSearchingAudio] = useState(false);
   const [audioSubTab, setAudioSubTab] = useState<'mixer' | 'musique' | 'bruitages' | 'rythme'>('mixer');
@@ -394,17 +431,59 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
   // Andrea IA — Assistant conversationnel (compétences internes invisibles, zéro bouton de skill)
   const [andreaInput, setAndreaInput] = useState('');
   const [isAndreaWorking, setIsAndreaWorking] = useState(false);
-  const [andreaMessages, setAndreaMessages] = useState<StudioChatMessage[]>([
-    {
-      id: 'andrea_welcome_1',
-      sender: 'andrea',
-      text: 'Bonjour ! Je suis directement reliée à votre montage et à vos pages visuelles. Demandez-moi d’ajouter une transition entre deux vidéos, d’illustrer un texte en plusieurs pages, d’étalonner les couleurs ou d’ajouter des GIFs et de la musique.',
-      timestamp: Date.now(),
-    },
-  ]);
+  const [andreaMessages, setAndreaMessages] = useState<StudioChatMessage[]>(
+    initialSnapshot?.andreaMessages && initialSnapshot.andreaMessages.length > 0
+      ? initialSnapshot.andreaMessages
+      : [
+          {
+            id: 'andrea_welcome_1',
+            sender: 'andrea',
+            text: 'Bonjour ! Je suis directement reliée à votre montage et à vos pages visuelles. Demandez-moi d’ajouter une transition entre deux vidéos, d’illustrer un texte en plusieurs pages, d’étalonner les couleurs ou d’ajouter des GIFs et de la musique.',
+            timestamp: Date.now(),
+          },
+        ]
+  );
   const andreaScrollRef = useRef<HTMLDivElement | null>(null);
 
-  // Drag sur la feuille LibreOffice Draw
+  // Enregistrement automatique en direct dès le commencement du projet (si connecté)
+  useEffect(() => {
+    if (!isLoggedIn || !onLiveSave) return;
+    if (!hasHydratedRef.current) {
+      hasHydratedRef.current = true;
+      if (!initialSnapshot) {
+        return;
+      }
+    }
+    const timer = setTimeout(() => {
+      onLiveSave({
+        scenes,
+        slides,
+        activeSlideId,
+        aspectRatio,
+        subtitles,
+        activeMusicTrack,
+        hasInsertedMultimedia,
+        customBgHex,
+        andreaMessages: andreaMessages.slice(-20),
+      });
+      setLastLiveSavedAt(Date.now());
+    }, 350);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    isLoggedIn,
+    scenes,
+    slides,
+    activeSlideId,
+    aspectRatio,
+    subtitles,
+    activeMusicTrack,
+    hasInsertedMultimedia,
+    customBgHex,
+    andreaMessages,
+  ]);
+
+  // Drag sur la feuille de travail
   const [draggingTarget, setDraggingTarget] = useState<
     | { kind: 'text'; id: string }
     | { kind: 'element'; uid: string }
@@ -961,11 +1040,147 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     showToast('Zone gomme photo ajoutée');
   };
 
+  const [isProcessingAiEffect, setIsProcessingAiEffect] = useState(false);
+  const [abThumbnailMode, setAbThumbnailMode] = useState(false);
+
+  const viralRetentionScore = useMemo(() => {
+    const avgDur = scenes.reduce((acc, s) => acc + s.duration, 0) / Math.max(1, scenes.length);
+    let score = 58;
+    if (avgDur <= 2.6) score += 14;
+    if (scenes.length >= 2) score += 8;
+    if (subtitles.length > 0) score += 10;
+    if (activeMusicTrack || activeSfxTrack) score += 6;
+    if (scenes.some((s) => (s.transform?.scale || 100) > 105)) score += 4;
+    return Math.min(99, score);
+  }, [scenes, subtitles.length, activeMusicTrack, activeSfxTrack]);
+
   const handleGenerateAutoSubtitles = async () => {
     const fullScript = scenes.map((s) => s.subtitleSnippet || s.description).join('. ');
     const { cues } = await generateWhisperSubtitles(fullScript, totalDuration);
     setSubtitles(cues);
     showToast(`${cues.length} sous-titres synchronisés`);
+  };
+
+  const handleRunViralAutoCut = async () => {
+    pushSnapshot();
+    const viralPreset = LUMETRI_PRESETS[4];
+    let acc = 0;
+    const updatedScenes: VideoScene[] = scenes.map((sc, idx) => {
+      const dur = Math.max(1.8, Math.min(2.3, sc.duration || 2.1));
+      const st = Number(acc.toFixed(1));
+      const en = Number((acc + dur).toFixed(1));
+      acc = en;
+      return {
+        ...sc,
+        sceneNumber: idx + 1,
+        startTime: st,
+        endTime: en,
+        duration: dur,
+        speed: 1.15,
+        speedCurve: 'montage',
+        transitionToNext: idx < scenes.length - 1 ? (idx % 2 === 0 ? 'white_flash' : 'whip_pan') : sc.transitionToNext,
+        transitionDuration: 0.35,
+        colorGrade: 'Viral CTR Boost',
+        transform: {
+          ...DEFAULT_TRANSFORM,
+          ...(sc.transform || {}),
+          scale: idx % 2 === 0 ? 114 : 100,
+        },
+        lumetri: {
+          ...DEFAULT_LUMETRI,
+          ...viralPreset.lumetri,
+        },
+      };
+    });
+    setScenes(updatedScenes);
+    const fullScript = updatedScenes.map((s) => s.subtitleSnippet || s.description).join('. ');
+    const { cues } = await generateWhisperSubtitles(fullScript, Math.max(2, acc));
+    setSubtitles(cues);
+    updateActiveSlide((sl) => ({
+      ...sl,
+      texts: sl.texts.map((t) => ({
+        ...t,
+        color: '#facc15',
+        isBold: true,
+        fontFamily: 'Impact, Charcoal, sans-serif',
+        inAnimation: 'Rebond Pop',
+      })),
+    }));
+    const sfxUrl = createSynthesizedSfxUrl('whoosh', 360, 0.45);
+    if (sfxUrl && audioPlayerRef.current) {
+      audioPlayerRef.current.src = sfxUrl;
+      audioPlayerRef.current.play().catch(() => {});
+    }
+    setPlayhead(0);
+    setIsPlaying(true);
+    showToast('Rythme Viral activé : coupes rapides, Punch Zoom & sous-titres pop');
+  };
+
+  const handleRemoveElementBgAI = async () => {
+    const targetEl =
+      activeSlide?.elements.find((e) => e.uid === selectedElementUid) ||
+      activeSlide?.elements.find((e) => e.kind === 'image') ||
+      activeSlide?.elements[0];
+    const srcUrl = targetEl?.src || selectedScene.mediaUrl || selectedScene.thumbnailUrl;
+    if (!srcUrl) {
+      showToast('Ajoutez d’abord une image ou un élément sur la page');
+      return;
+    }
+    setIsProcessingAiEffect(true);
+    try {
+      pushSnapshot();
+      const res = await removeImageBackgroundAI(srcUrl);
+      if (targetEl) {
+        updateActiveSlide((sl) => ({
+          ...sl,
+          elements: sl.elements.map((el) =>
+            el.uid === targetEl.uid ? { ...el, src: res.dataUrl, name: `${el.name} (sans fond)` } : el
+          ),
+        }));
+      } else if (selectedScene.mediaType === 'image' || selectedScene.thumbnailUrl) {
+        updateSelectedScene({
+          mediaUrl: res.dataUrl,
+          thumbnailUrl: res.dataUrl,
+        });
+      }
+      showToast(`Arrière-plan supprimé (${res.method})`);
+    } finally {
+      setIsProcessingAiEffect(false);
+    }
+  };
+
+  const handleEnhanceImageHD = async () => {
+    const targetEl =
+      activeSlide?.elements.find((e) => e.uid === selectedElementUid) ||
+      activeSlide?.elements.find((e) => e.kind === 'image') ||
+      activeSlide?.elements[0];
+    const srcUrl = targetEl?.src || selectedScene.mediaUrl || selectedScene.thumbnailUrl;
+    if (!srcUrl) {
+      updateSelectedLumetri({ contrast: 18, vibrance: 26, highlights: 8, shadows: 12 });
+      showToast('Clarté HD Lumetri appliquée à la scène');
+      return;
+    }
+    setIsProcessingAiEffect(true);
+    try {
+      pushSnapshot();
+      const hd = await enhanceImageQualityHD(srcUrl);
+      if (targetEl) {
+        updateActiveSlide((sl) => ({
+          ...sl,
+          elements: sl.elements.map((el) =>
+            el.uid === targetEl.uid ? { ...el, src: hd.dataUrl, name: `${el.name} (HD)` } : el
+          ),
+        }));
+      } else {
+        updateSelectedScene({
+          mediaUrl: hd.dataUrl,
+          thumbnailUrl: hd.dataUrl,
+        });
+      }
+      showToast(`Qualité améliorée en HD (${hd.width}×${hd.height})`);
+    } finally {
+      setIsProcessingAiEffect(false);
+    }
   };
 
   const handleSearchAudio = async (e?: React.FormEvent) => {
@@ -1106,16 +1321,14 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     }
   };
 
-  const handleSendAndreaPrompt = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    const prompt = andreaInput.trim();
+  const runAndreaInstruction = async (promptText: string) => {
+    const prompt = promptText.trim();
     if (!prompt || isAndreaWorking) return;
 
     setAndreaMessages((prev) => [
       ...prev,
       { id: `u_${Date.now()}`, sender: 'user', text: prompt, timestamp: Date.now() },
     ]);
-    setAndreaInput('');
     setIsAndreaWorking(true);
 
     try {
@@ -1153,6 +1366,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
         ...prev,
         { id: `a_${Date.now()}`, sender: 'andrea', text: mutation.reply, timestamp: Date.now() },
       ]);
+      showToast('Montage peaufiné avec Andrea');
     } catch {
       setAndreaMessages((prev) => [
         ...prev,
@@ -1166,6 +1380,14 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     } finally {
       setIsAndreaWorking(false);
     }
+  };
+
+  const handleSendAndreaPrompt = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const prompt = andreaInput.trim();
+    if (!prompt || isAndreaWorking) return;
+    setAndreaInput('');
+    await runAndreaInstruction(prompt);
   };
 
   const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1259,7 +1481,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       <audio ref={audioPlayerRef} className="hidden" />
 
       {/* ========================================================================
-          1. BARRE SUPÉRIEURE LIBREOFFICE WRITER (Menus uniques sans doublons à droite)
+          1. BARRE SUPÉRIEURE D'ÉDITION (Menus uniques sans doublons à droite)
          ======================================================================== */}
       <header className="shrink-0 bg-[#0d122c] border-b border-[#1e2754] relative">
         {/* Ligne 1 : Menus principaux (Fonds & Cadres en haut à la place de Transitions) */}
@@ -1565,7 +1787,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
           </div>
         )}
 
-        {/* Ligne 2 : Barre d'outils LibreOffice Writer */}
+        {/* Ligne 2 : Barre d'outils de mise en forme */}
         <div className="px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 bg-[#0b1024]">
           <div className="flex flex-wrap items-center gap-1">
             <button
@@ -1753,10 +1975,10 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       </div>
 
       {/* ========================================================================
-          2. CORPS LIBREOFFICE DRAW + PREMIERE PRO
+          2. CORPS DU STUDIO MULTI-PAGES & MONTAGE VIDÉO
          ======================================================================== */}
       <div className="flex-1 min-h-0 flex overflow-hidden">
-        {/* GAUCHE : Barre outils Premiere/Draw + Pages LibreOffice Draw */}
+        {/* GAUCHE : Barre outils de montage + Pages de la présentation */}
         <aside className="hidden md:flex shrink-0 border-r border-[#1e2754] bg-[#0b1024] min-h-0">
           <div className="w-10 border-r border-[#182047] py-2 flex flex-col items-center gap-1.5 bg-[#090d1f]">
             {(
@@ -1866,7 +2088,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
           </div>
         </aside>
 
-        {/* CENTRE : Feuille LibreOffice Draw Aérée + Timeline Studio de Musique conditionnelle */}
+        {/* CENTRE : Feuille de travail aérée + Timeline Studio Audio/Vidéo conditionnelle */}
         <section
           className={`flex-1 min-w-0 min-h-0 flex-col bg-[#080c1c] ${
             mobilePanel === 'canvas' ? 'flex' : 'hidden lg:flex'
@@ -1890,13 +2112,38 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                   </span>
                 </>
               )}
+              {isLoggedIn && lastLiveSavedAt && (
+                <>
+                  <span className="text-slate-500 hidden sm:inline">·</span>
+                  <span className="text-[11px] text-emerald-400 font-mono tabular-nums hidden sm:inline whitespace-nowrap">
+                    Enregistré en direct ·{' '}
+                    {new Date(lastLiveSavedAt).toLocaleTimeString('fr-FR', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                </>
+              )}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowMontageHintBox((v) => !v)}
+                className={`px-2.5 py-1 rounded-md border text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors ${
+                  showMontageHintBox
+                    ? 'bg-[#172152] border-amber-400/60 text-amber-300'
+                    : 'bg-[#141b3d] border-[#273473] text-slate-200 hover:text-amber-300'
+                }`}
+                title="Indice & conseils d’attention avec Andrea"
+              >
+                <Lightbulb className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <span>Indice</span>
+              </button>
               <button
                 type="button"
                 onClick={() => multimediaInputRef.current?.click()}
-                className="px-2.5 py-1 rounded-md bg-[#172152] hover:bg-[#203075] border border-[#2b3c8a] text-[11px] font-semibold text-white flex items-center gap-1"
+                className="px-2.5 py-1 rounded-md bg-[#172152] hover:bg-[#203075] border border-[#2b3c8a] text-[11px] font-semibold text-white flex items-center gap-1 whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5 text-sky-300" />
                 <span>Fichier multimédia</span>
@@ -1910,7 +2157,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                     setPlayhead(Number(startPreview.toFixed(2)));
                     setIsPlaying(true);
                   }}
-                  className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] font-medium text-sky-300 flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] font-medium text-sky-300 flex items-center gap-1 whitespace-nowrap"
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Lire transition</span>
@@ -1919,7 +2166,60 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
             </div>
           </div>
 
-          {/* Tapis aéré LibreOffice Draw */}
+          {/* Case Indice avec Lampe (Conseils d'attention & Peaufinage avec Andrea) */}
+          {showMontageHintBox && (() => {
+            const currentHint = MONTAGE_ATTENTION_HINTS[montageHintIdx % MONTAGE_ATTENTION_HINTS.length];
+            return (
+              <div className="shrink-0 mx-3 sm:mx-4 mt-2.5 rounded-xl border border-[#273473] bg-[#11173b] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <div className="w-7 h-7 rounded-lg bg-[#172152] border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0 mt-0.5">
+                    <Lightbulb className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="text-[11px] font-bold text-white flex flex-wrap items-center gap-1.5">
+                      <span>{currentHint.title}</span>
+                      <span className="text-slate-400">·</span>
+                      <span className="text-sky-300 font-semibold">{currentHint.focusArea}</span>
+                    </div>
+                    <p className="text-[11px] text-slate-300 leading-snug">
+                      {currentHint.tip}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMontageHintIdx((i) => (i + 1) % MONTAGE_ATTENTION_HINTS.length)
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-[#0d122c] hover:bg-[#172152] border border-[#273473] text-[11px] font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
+                  >
+                    Autre indice
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isAndreaWorking}
+                    onClick={() => runAndreaInstruction(currentHint.andreaCommand)}
+                    className="px-2.5 py-1 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer whitespace-nowrap disabled:opacity-50"
+                  >
+                    <Wand2 className="w-3 h-3 shrink-0" />
+                    <span>Peaufiner avec Andrea</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowMontageHintBox(false)}
+                    aria-label="Fermer l’indice"
+                    className="p-1 text-slate-400 hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Tapis aéré central */}
           <div className="flex-1 min-h-0 p-4 sm:p-6 flex items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_center,_#111838_0%,_#070a17_100%)]">
             <div
               ref={stageCanvasRef}
@@ -2336,6 +2636,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
             {(
               [
                 { id: 'montage_pro', label: 'Montage Pro' },
+                { id: 'rythme_retention', label: 'Rythme & Rétention' },
                 { id: 'effets_lumetri', label: 'Lumetri' },
                 { id: 'transitions', label: 'Transitions' },
                 { id: 'audio', label: 'Audio' },
@@ -2365,7 +2666,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
               mobilePanel === 'andrea' ? 'hidden lg:block' : 'block'
             }`}
           >
-            {/* 1. MONTAGE PRO (PREMIERE PRO) */}
+            {/* 1. MONTAGE PRO */}
             {activeInspectorTab === 'montage_pro' && (
               <div className="space-y-3">
                 <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
@@ -2643,6 +2944,133 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                       Fluidité optique {selectedScene.opticalFlow ? '✓' : ''}
                     </button>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* 1B. RYTHME & RÉTENTION (Outils haute performance & Effets IA image) */}
+            {activeInspectorTab === 'rythme_retention' && (
+              <div className="space-y-3">
+                {/* Score de rétention en direct */}
+                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-white flex items-center gap-1.5">
+                      <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400" /> Indice Rétention & Hook 0–3s
+                    </span>
+                    <span className="font-mono font-extrabold text-emerald-400 tabular-nums">
+                      {viralRetentionScore}%
+                    </span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-[#0b1024] overflow-hidden border border-[#232f6b]">
+                    <div
+                      className="h-full bg-gradient-to-r from-[#2563eb] to-emerald-400 transition-all"
+                      style={{ width: `${viralRetentionScore}%` }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRunViralAutoCut}
+                    className="w-full py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow"
+                  >
+                    <Flame className="w-3.5 h-3.5" />
+                    <span>Auto-Cut Silences & Punch Zoom 2s</span>
+                  </button>
+                </div>
+
+                {/* Effets IA sur image / élément */}
+                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <Wand2 className="w-3.5 h-3.5 text-sky-400" /> Effets IA sur Image & Sujet
+                  </div>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isProcessingAiEffect}
+                      onClick={handleRemoveElementBgAI}
+                      className="w-full py-1.5 px-2.5 rounded-lg bg-[#141b3d] hover:bg-[#1b2766] border border-[#273473] text-xs font-semibold text-white flex items-center justify-between cursor-pointer disabled:opacity-50"
+                    >
+                      <span>Supprimer l’arrière-plan (Détourage PNG)</span>
+                      {isProcessingAiEffect ? <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-300" /> : <Scissors className="w-3.5 h-3.5 text-sky-300" />}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isProcessingAiEffect}
+                      onClick={handleEnhanceImageHD}
+                      className="w-full py-1.5 px-2.5 rounded-lg bg-[#141b3d] hover:bg-[#1b2766] border border-[#273473] text-xs font-semibold text-white flex items-center justify-between cursor-pointer disabled:opacity-50"
+                    >
+                      <span>Améliorer la qualité & Netteté HD</span>
+                      {isProcessingAiEffect ? <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-300" /> : <Sparkles className="w-3.5 h-3.5 text-emerald-300" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleAddEraseBox}
+                      className="w-full py-1.5 px-2.5 rounded-lg bg-[#141b3d] hover:bg-[#1b2766] border border-[#273473] text-xs font-semibold text-white flex items-center justify-between cursor-pointer"
+                    >
+                      <span>Flouter / Masquer une zone (Censure)</span>
+                      <Eraser className="w-3.5 h-3.5 text-amber-300" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Bruitages d'impact instantanés */}
+                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <Volume2 className="w-3.5 h-3.5 text-pink-300" /> Bruitages d’Impact Instantanés
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(
+                      [
+                        { label: 'Whoosh Cut', kind: 'whoosh', freq: 420 },
+                        { label: 'Boom Cinéma', kind: 'impact', freq: 95 },
+                        { label: 'Cash Ding', kind: 'bell', freq: 980 },
+                        { label: 'Pop Sous-titre', kind: 'pop', freq: 620 },
+                      ] as const
+                    ).map((sfx) => (
+                      <button
+                        key={sfx.kind}
+                        type="button"
+                        onClick={() => {
+                          const track: OnlineMusicTrack = BUILTIN_SFX_TRACKS.find((t) => t.sfxKind === sfx.kind) || {
+                            id: `viral_${sfx.kind}`,
+                            title: sfx.label,
+                            artist: 'Studio Impact',
+                            category: 'Impacts',
+                            duration: 0.7,
+                            freq: sfx.freq,
+                            sfxKind: sfx.kind,
+                          };
+                          handlePlayPreviewTrack(track, true);
+                        }}
+                        className="py-1.5 px-2 rounded-lg bg-[#0b1024] hover:bg-[#172152] border border-[#273473] text-[11px] font-semibold text-slate-100 flex items-center justify-between cursor-pointer"
+                      >
+                        <span className="truncate">{sfx.label}</span>
+                        <Play className="w-3 h-3 text-sky-300 shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Testeur Miniature CTR A/B */}
+                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-white">Miniature CTR & Sous-titres Pop</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAbThumbnailMode((v) => !v);
+                        setAspectRatio('16:9');
+                        updateActiveSlide((sl) => ({ ...sl, frameId: '16:9' }));
+                      }}
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                        abThumbnailMode ? 'bg-amber-500 text-slate-950' : 'bg-[#0b1024] border border-[#273473] text-sky-300'
+                      }`}
+                    >
+                      {abThumbnailMode ? 'Aperçu CTR Actif' : 'Tester 16:9 CTR'}
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-snug">
+                    Bascule la feuille en format Miniature 16:9 avec contraste maximal et texte gros impact pour tester l’accroche avant export.
+                  </p>
                 </div>
               </div>
             )}

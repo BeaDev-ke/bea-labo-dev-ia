@@ -47,24 +47,24 @@
   --bea-text-sec: #A89CFF;
 }
 
-/* MODE CLAIR GLOBAL : Blanc cassé lumineux conservant les teintes indigo/violet éclaircies */
+/* MODE CLAIR GLOBAL : Bleu doux & apaisant de jour (jamais de blanc aveuglant) */
 html.theme-light body {
-  background-color: #f4f2f7;
-  color: #17153b;
+  background-color: #c9daf6;
+  color: #0b1736;
 }
 
-/* Fond principal blanc cassé */
+/* Fond principal bleu ciel ardoisé doux */
 html.theme-light .bg-\[\#0F0E1E\],
 html.theme-light .bg-\[\#070914\],
 html.theme-light .bg-\[\#090d1f\],
 html.theme-light .bg-\[\#0d091e\],
 html.theme-light .bg-\[\#060914\],
 html.theme-light .bg-\[\#050814\] {
-  background-color: #f3f1f6 !important;
-  color: #17153b !important;
+  background-color: #c9daf6 !important;
+  color: #0b1736 !important;
 }
 
-/* En-têtes et barre latérale (blanc cassé légèrement lavande/perle) */
+/* En-têtes et barre latérale (bleu cobalt adouci) */
 html.theme-light .bg-\[\#0c0b17\],
 html.theme-light .bg-\[\#0a0d1e\],
 html.theme-light .bg-\[\#0c081e\],
@@ -74,11 +74,11 @@ html.theme-light .bg-\[\#0c1024\],
 html.theme-light .bg-\[\#0b1024\],
 html.theme-light .bg-\[\#090c1b\],
 html.theme-light .bg-\[\#080c1f\] {
-  background-color: #eae7f5 !important;
-  color: #17153b !important;
+  background-color: #b7ccf1 !important;
+  color: #0b1736 !important;
 }
 
-/* Cartes indigo/bleu éclaircies (conservent la nuance bleu-indigo) */
+/* Cartes bleu saphir clair */
 html.theme-light .bg-\[\#0d122c\],
 html.theme-light .bg-\[\#0e1329\],
 html.theme-light .bg-\[\#0e1430\],
@@ -97,11 +97,11 @@ html.theme-light .bg-\[\#151c44\],
 html.theme-light .bg-\[\#171e47\],
 html.theme-light .bg-\[\#171f4c\],
 html.theme-light .bg-\[\#172152\] {
-  background-color: #eaedfb !important;
-  color: #17153b !important;
+  background-color: #d7e4fb !important;
+  color: #0b1736 !important;
 }
 
-/* Cartes violet/améthyste éclaircies (conservent la nuance violette Andrea) */
+/* Cartes bleu-indigo clair (conservent la signature bleutée Andrea) */
 html.theme-light .bg-\[\#0f0b24\],
 html.theme-light .bg-\[\#150f33\],
 html.theme-light .bg-\[\#15112a\],
@@ -114,11 +114,11 @@ html.theme-light .bg-\[\#20174c\],
 html.theme-light .bg-\[\#201844\],
 html.theme-light .bg-\[\#231a4a\],
 html.theme-light .bg-\[\#131835\] {
-  background-color: #ece8fa !important;
-  color: #1a1540 !important;
+  background-color: #cfddf8 !important;
+  color: #0d1b42 !important;
 }
 
-/* États actifs et surlignages conservant les couleurs éclaircies */
+/* États actifs et surlignages bleu glacier soutenu */
 html.theme-light .bg-\[\#182561\],
 html.theme-light .bg-\[\#1b2b73\],
 html.theme-light .bg-\[\#1b2352\],
@@ -129,11 +129,11 @@ html.theme-light .bg-\[\#1e2a66\],
 html.theme-light .bg-\[\#1f3382\],
 html.theme-light .bg-\[\#2a2057\],
 html.theme-light .bg-\[\#372b6e\] {
-  background-color: #d6defc !important;
-  color: #16236b !important;
+  background-color: #adc5f3 !important;
+  color: #0a1b54 !important;
 }
 
-/* Bordures douces indigo/violet éclaircies */
+/* Bordures bleu acier visibles mais douces */
 html.theme-light .border-\[\#1a2044\],
 html.theme-light .border-\[\#1a2248\],
 html.theme-light .border-\[\#1d254f\],
@@ -156,26 +156,26 @@ html.theme-light .border-\[\#5A33FF33\],
 html.theme-light .border-\[\#5A33FF44\],
 html.theme-light .border-\[\#5A33FF55\],
 html.theme-light .border-\[\#5A33FF66\] {
-  border-color: #c5c1e5 !important;
+  border-color: #7b99d6 !important;
 }
 
-/* Champs de saisie en blanc cassé */
+/* Champs de saisie bleu très pâle doux (zéro éblouissement) */
 html.theme-light input:not([type="color"]):not([type="range"]):not([type="checkbox"]):not([type="radio"]),
 html.theme-light textarea,
 html.theme-light select {
-  background-color: #faf9f6 !important;
-  color: #17153b !important;
-  border-color: #bdb8df !important;
+  background-color: #e1ebfd !important;
+  color: #0b1736 !important;
+  border-color: #7b99d6 !important;
 }
 
 html.theme-light input::placeholder,
 html.theme-light textarea::placeholder {
-  color: #6b6796 !important;
+  color: #3f5587 !important;
 }
 
-/* Hiérarchie de texte contrastée WCAG AA en mode clair */
+/* Hiérarchie de texte contrastée WCAG AA sur fond bleu clair */
 html.theme-light .text-white {
-  color: #17153b !important;
+  color: #0b1736 !important;
 }
 
 html.theme-light .bg-\[\#2563eb\],
@@ -204,12 +204,12 @@ html.theme-light .text-slate-100,
 html.theme-light .text-slate-200,
 html.theme-light .text-slate-300,
 html.theme-light .text-\[\#c4b5fd\] {
-  color: #2f2b5e !important;
+  color: #16295c !important;
 }
 
 html.theme-light .text-slate-400,
 html.theme-light .text-slate-500 {
-  color: #5a5687 !important;
+  color: #334a82 !important;
 }
 
 html.theme-light .text-sky-300,
@@ -222,7 +222,7 @@ html.theme-light .text-indigo-400,
 html.theme-light .text-purple-300,
 html.theme-light .text-purple-400,
 html.theme-light .text-\[\#8B70FF\] {
-  color: #5b21b6 !important;
+  color: #1d4ed8 !important;
 }
 
 html.theme-light .text-emerald-300,

@@ -30,7 +30,7 @@ const LANGUAGE_OPTIONS: Array<{
   { id: 'es', label: 'Español', native: 'Español (ES)', speechCode: 'es-ES', sample: 'Hola, soy Andrea. Mi motor pedagógico está listo.' },
   { id: 'de', label: 'Deutsch', native: 'Deutsch (DE)', speechCode: 'de-DE', sample: 'Hallo, ich bin Andrea. Ich bin bereit, Ihnen zu helfen.' },
   { id: 'pt', label: 'Português', native: 'Português (PT/BR)', speechCode: 'pt-PT', sample: 'Olá, sou Andrea. Estou pronta para ajudar.' },
-  { id: 'ar', label: 'العربية', native: 'العربية (AR)', speechCode: 'ar-SA', sample: 'مرحباً، أنا أندريا. جاهزة لمساعدتك خطوة بخطوة.' },
+  { id: 'it', label: 'Italiano', native: 'Italiano (IT)', speechCode: 'it-IT', sample: 'Ciao, sono Andrea. Il mio motore vocale è pronto.' },
 ];
 
 export const AIParametersPage: React.FC<AIParametersPageProps> = ({

@@ -238,7 +238,8 @@ La confiance ne se décrète pas : elle s'échafaude par l'accumulation de micro
       qLower.includes('son') ||
       qLower.includes('musique') ||
       qLower.includes('réel') ||
-      qLower.includes('tiktok') ||
+      qLower.includes('format court') ||
+      qLower.includes('format vertical') ||
       qLower.includes('viral') ||
       qLower.includes('audio')
     ) {

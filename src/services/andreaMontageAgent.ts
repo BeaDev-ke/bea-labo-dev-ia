@@ -9,7 +9,11 @@ import { runOpuscarSkill } from './andreaSkillsService';
 import { generateWhisperSubtitles } from './voiceService';
 import { searchOnlineMusic, OnlineMusicTrack } from './musicSearchService';
 import { fetchLiveGifKeyboard, LiveGifItem } from './gifSearchService';
-import { LUMETRI_PRESETS } from './videoCompositorService';
+import {
+  LUMETRI_PRESETS,
+  enhanceImageQualityHD,
+  removeImageBackgroundAI,
+} from './videoCompositorService';
 
 export interface StudioTextItem {
   id: string;
@@ -320,7 +324,7 @@ export async function executeAndreaMontageInstruction(
   }
 
   // 3. FORMAT / RATIO (9:16, 16:9, 1:1, 4:5)
-  if (p.includes('16:9') || p.includes('youtube') || p.includes('paysage') || p.includes('horizontal')) {
+  if (p.includes('16:9') || p.includes('miniature') || p.includes('paysage') || p.includes('horizontal')) {
     nextAspectRatio = '16:9';
     nextSlides = nextSlides.map((sl) => (sl.id === nextActiveSlideId ? { ...sl, frameId: '16:9' } : sl));
     actionsDone.push('Format basculé en 16:9 Paysage HD');
@@ -560,10 +564,188 @@ export async function executeAndreaMontageInstruction(
     }
   }
 
+  // 10. SUPPRIMER L'ARRIÈRE-PLAN D'UN VISUEL / ÉLÉMENT
+  if (
+    p.includes('arrière-plan') ||
+    p.includes('arriere-plan') ||
+    p.includes('arriere plan') ||
+    p.includes('enlève le fond') ||
+    p.includes('enleve le fond') ||
+    p.includes('supprimer le fond') ||
+    p.includes('détoure') ||
+    p.includes('detoure')
+  ) {
+    const targetEl = activeSlide?.elements.find((e) => e.kind === 'image') || activeSlide?.elements[0];
+    const targetScene = nextScenes.find((s) => s.mediaType === 'image' && s.mediaUrl) || nextScenes.find((s) => s.thumbnailUrl);
+    const srcUrl = targetEl?.src || targetScene?.mediaUrl || targetScene?.thumbnailUrl;
+
+    if (srcUrl) {
+      const rmRes = await removeImageBackgroundAI(srcUrl);
+      if (targetEl) {
+        nextSlides = nextSlides.map((sl) =>
+          sl.id === nextActiveSlideId
+            ? {
+                ...sl,
+                elements: sl.elements.map((el) =>
+                  el.uid === targetEl.uid ? { ...el, src: rmRes.dataUrl, name: `${el.name} (détouré)` } : el
+                ),
+              }
+            : sl
+        );
+      } else if (targetScene) {
+        nextScenes = nextScenes.map((sc) =>
+          sc.id === targetScene.id
+            ? { ...sc, mediaUrl: rmRes.dataUrl, thumbnailUrl: rmRes.dataUrl }
+            : sc
+        );
+      }
+      actionsDone.push(`Arrière-plan supprimé (${rmRes.method}) avec transparence PNG`);
+    } else {
+      nextSlides = nextSlides.map((sl) =>
+        sl.id === nextActiveSlideId ? { ...sl, bgCss: 'linear-gradient(155deg, #0b1024 0%, #090d1f 100%)' } : sl
+      );
+      actionsDone.push('Fond de scène nettoyé — insérez une photo ou un élément pour détourage automatique');
+    }
+  }
+
+  // 11. AMÉLIORER LA QUALITÉ / NETTETÉ HD D'UNE IMAGE
+  if (
+    p.includes('qualité') ||
+    p.includes('qualite') ||
+    p.includes('upscale') ||
+    p.includes('netteté') ||
+    p.includes('nettete') ||
+    p.includes('4k') ||
+    p.includes('plus net')
+  ) {
+    const targetEl = activeSlide?.elements.find((e) => e.kind === 'image') || activeSlide?.elements[0];
+    const targetScene = nextScenes.find((s) => s.mediaType === 'image' && s.mediaUrl) || nextScenes.find((s) => s.thumbnailUrl);
+    const srcUrl = targetEl?.src || targetScene?.mediaUrl || targetScene?.thumbnailUrl;
+
+    if (srcUrl) {
+      const hdRes = await enhanceImageQualityHD(srcUrl);
+      if (targetEl) {
+        nextSlides = nextSlides.map((sl) =>
+          sl.id === nextActiveSlideId
+            ? {
+                ...sl,
+                elements: sl.elements.map((el) =>
+                  el.uid === targetEl.uid ? { ...el, src: hdRes.dataUrl, name: `${el.name} (HD)` } : el
+                ),
+              }
+            : sl
+        );
+      } else if (targetScene) {
+        nextScenes = nextScenes.map((sc) =>
+          sc.id === targetScene.id ? { ...sc, mediaUrl: hdRes.dataUrl, thumbnailUrl: hdRes.dataUrl } : sc
+        );
+      }
+      actionsDone.push(`Qualité visuelle améliorée en HD (${hdRes.width}×${hdRes.height} px) avec netteté renforcée`);
+    } else {
+      const hdPreset = LUMETRI_PRESETS[5];
+      nextScenes = nextScenes.map((sc) => ({
+        ...sc,
+        colorGrade: 'Studio HD Netteté',
+        lumetri: {
+          exposure: 6,
+          contrast: 18,
+          highlights: 8,
+          shadows: 12,
+          whites: 8,
+          blacks: -8,
+          temperature: 0,
+          tint: 0,
+          vibrance: 24,
+          saturation: 112,
+          vignette: 0,
+          ...hdPreset.lumetri,
+        },
+      }));
+      actionsDone.push('Clarté HD, micro-contraste et vibrance appliqués aux plans de la timeline');
+    }
+  }
+
+  // 12. MODE HAUTE RÉTENTION (Punch Zooms, Coupes rapides, Captions Pop)
+  if (
+    p.includes('haute rétention') ||
+    p.includes('haute retention') ||
+    p.includes('dynamise') ||
+    p.includes('rétention') ||
+    p.includes('retention') ||
+    p.includes('punch') ||
+    p.includes('silence')
+  ) {
+    let cursor = 0;
+    const retentionPreset = LUMETRI_PRESETS[4];
+    nextScenes = nextScenes.map((sc, idx) => {
+      const dur = Math.max(1.8, Math.min(2.4, sc.duration || 2.2));
+      const start = Number(cursor.toFixed(1));
+      const end = Number((cursor + dur).toFixed(1));
+      cursor = end;
+      return {
+        ...sc,
+        sceneNumber: idx + 1,
+        startTime: start,
+        endTime: end,
+        duration: dur,
+        speed: 1.15,
+        speedCurve: 'montage',
+        transitionToNext: idx < nextScenes.length - 1 ? (idx % 2 === 0 ? 'white_flash' : 'whip_pan') : sc.transitionToNext,
+        transitionDuration: 0.35,
+        colorGrade: 'Rétention CTR Boost',
+        transform: {
+          x: 0,
+          y: 0,
+          scale: idx % 2 === 0 ? 114 : 100,
+          rotation: 0,
+          opacity: 100,
+          anchorX: 50,
+          anchorY: 50,
+        },
+        lumetri: {
+          exposure: 4,
+          contrast: 26,
+          highlights: 12,
+          shadows: 6,
+          whites: 10,
+          blacks: -12,
+          temperature: 4,
+          tint: 0,
+          vibrance: 36,
+          saturation: 132,
+          vignette: 12,
+          ...retentionPreset.lumetri,
+        },
+      };
+    });
+
+    const fullScript = nextScenes.map((s) => s.subtitleSnippet || s.description).join('. ');
+    const { cues } = await generateWhisperSubtitles(fullScript, Math.max(2, cursor));
+    nextSubtitles = cues;
+    nextSlides = nextSlides.map((sl) =>
+      sl.id === nextActiveSlideId
+        ? {
+            ...sl,
+            texts: sl.texts.map((t) => ({
+              ...t,
+              color: '#facc15',
+              isBold: true,
+              fontFamily: 'Impact, Charcoal, sans-serif',
+              inAnimation: 'Rebond Pop',
+            })),
+          }
+        : sl
+    );
+    triggerPlay = true;
+    actionsDone.push(
+      'Montage Haute Rétention appliqué : coupes dynamiques (~2.2s), Punch Zooms alternés 114%, transitions Flash/Whip et sous-titres cinétiques jaunes'
+    );
+  }
+
   if (actionsDone.length === 0) {
     return {
       reply:
-        "Je peux agir directement sur ton montage et tes visuels : demande-moi par exemple « Ajoute une transition flash blanc entre mes deux vidéos », « Fais un étalonnage cinéma chaud », « Illustre ce texte en plusieurs pages : ... », « Ajoute un GIF bravo » ou « Mets une musique lofi et des sous-titres ».",
+        "Je peux agir directement sur ton montage et tes visuels : demande-moi par exemple « Optimise pour une rétention maximale », « Supprime l'arrière-plan de l'image », « Améliore la qualité en HD », « Ajoute une transition flash blanc entre mes deux vidéos » ou « Illustre ce texte en plusieurs pages : ... ».",
     };
   }
 

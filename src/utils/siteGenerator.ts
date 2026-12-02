@@ -369,7 +369,7 @@ function generateToolsWebsite(params: SiteGenerationParams): string {
 
       <div class="card-tools p-6 rounded-3xl space-y-3">
         <div class="text-amber-400">★★★★★</div>
-        <p class="text-xs text-slate-300 leading-relaxed">« Tarifs ultra clairs, zéro caution bloquée pendant des semaines. Service client réactif par WhatsApp et téléphone. »</p>
+        <p class="text-xs text-slate-300 leading-relaxed">« Tarifs ultra clairs, zéro caution bloquée pendant des semaines. Service client réactif par messagerie directe et téléphone. »</p>
         <div class="text-xs font-bold text-white">— Karim D., Électricien Bâtiment</div>
       </div>
 

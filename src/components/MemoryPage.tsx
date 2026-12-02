@@ -9,7 +9,7 @@ interface MemoryPageProps {
 }
 
 export const MemoryPage: React.FC<MemoryPageProps> = ({
-  preferences = { displayName: 'Saydoukebe31', profile: 'createur', tone: 'expert' },
+  preferences = { displayName: 'Utilisateur', profile: 'createur', tone: 'expert' },
   plan = 'free',
   onOpenEditModal = () => {},
 }) => {

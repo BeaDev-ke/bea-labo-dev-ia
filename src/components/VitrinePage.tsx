@@ -12,21 +12,464 @@ import {
   Film,
   Code2,
   Brain,
-  ArrowRight
+  ArrowRight,
+  Languages,
 } from 'lucide-react';
-import { UserPreferences, PlanType } from '../types';
+import { AppLanguage, UserPreferences, PlanType } from '../types';
 
 interface VitrinePageProps {
   onLogin: (email: string, prefs?: UserPreferences, plan?: PlanType) => void;
   savedPreferences?: UserPreferences;
   savedEmail?: string;
   isLoggedIn?: boolean;
+  selectedLanguage?: AppLanguage;
+  onSelectLanguage?: (lang: AppLanguage) => void;
 }
+
+// Uniquement les 6 langues maîtrisées en commun par tous les modèles IA du site
+// (Qwen 3.8, Llama 3.3 Groq, Whisper-large-v3-turbo, Coqui XTTS-v2, Z-Image-Turbo)
+const VITRINE_SHARED_AI_LANGUAGES: Array<{ code: AppLanguage; label: string; short: string }> = [
+  { code: 'fr', label: 'Français', short: 'FR' },
+  { code: 'en', label: 'English', short: 'EN' },
+  { code: 'es', label: 'Español', short: 'ES' },
+  { code: 'de', label: 'Deutsch', short: 'DE' },
+  { code: 'pt', label: 'Português', short: 'PT' },
+  { code: 'it', label: 'Italiano', short: 'IT' },
+];
+
+const VITRINE_COPY: Record<
+  AppLanguage,
+  {
+    brandTag: string;
+    subtitle: string;
+    secureBadge: string;
+    langBtn: string;
+    heroTag: string;
+    heroTitleBefore: string;
+    heroTitleHighlight: string;
+    heroDesc: string;
+    feat1Title: string;
+    feat1Desc: string;
+    feat2Title: string;
+    feat2Desc: string;
+    feat3Title: string;
+    feat3Desc: string;
+    feat4Title: string;
+    feat4Desc: string;
+    memberTitle: string;
+    activeStatus: string;
+    loginTab: string;
+    registerTab: string;
+    emailLabel: string;
+    passwordLabel: string;
+    secureLabel: string;
+    loginBtn: string;
+    registerBtn: string;
+    callNameLabel: string;
+    callNamePlaceholder: string;
+    passwordMinPlaceholder: string;
+    roleLabel: string;
+    styleLabel: string;
+    goalLabel: string;
+    goalPlaceholder: string;
+    roles: Record<string, string>;
+    styles: Record<string, string>;
+    bottom1Title: string;
+    bottom1Desc: string;
+    bottom2Title: string;
+    bottom2Desc: string;
+    bottom3Title: string;
+    bottom3Desc: string;
+    footer: string;
+    errEmail: string;
+    errLoginPass: string;
+    errWrongPass: string;
+    errName: string;
+    errRegPass: string;
+    successLogin: string;
+    successRegister: string;
+  }
+> = {
+  fr: {
+    brandTag: 'Stratégique & Créative',
+    subtitle: "L'IA qui vous accompagne pas à pas vers la réussite concrète",
+    secureBadge: 'Connexion Sécurisée',
+    langBtn: 'Langue',
+    heroTag: 'Intelligence Stratégique & Créative',
+    heroTitleBefore: 'L’IA qui vous propulse vers la ',
+    heroTitleHighlight: 'réussite concrète',
+    heroDesc:
+      "Création de contenu percutant, montage vidéo viral 9:16, conception de sites et d'applications en un message — Andrea s'adapte à votre vision pour passer à l'action.",
+    feat1Title: 'Accompagnement sur-mesure',
+    feat1Desc: "S'aligne sur vos méthodes et priorités.",
+    feat2Title: 'Montage & Visuels 9:16',
+    feat2Desc: 'Découpage rythmé, effets IA et sous-titres.',
+    feat3Title: 'Sites & Apps à la demande',
+    feat3Desc: 'Aperçu en direct dès que vous le demandez.',
+    feat4Title: "Passage à l'action immédiat",
+    feat4Desc: 'Clarté mentale et progression continue.',
+    memberTitle: 'Espace Membre Andrea',
+    activeStatus: 'Actif',
+    loginTab: 'Se connecter',
+    registerTab: 'Créer un compte',
+    emailLabel: 'Adresse e-mail',
+    passwordLabel: 'Mot de passe',
+    secureLabel: 'Sécurisé',
+    loginBtn: 'Se connecter et démarrer',
+    registerBtn: 'Créer mon compte et démarrer',
+    callNameLabel: 'Comment Andrea doit-elle vous appeler ?',
+    callNamePlaceholder: 'Votre prénom ou pseudo',
+    passwordMinPlaceholder: '6+ caractères',
+    roleLabel: 'Rôle principal',
+    styleLabel: 'Style préféré',
+    goalLabel: 'Votre objectif principal',
+    goalPlaceholder: 'Décrivez votre objectif principal',
+    roles: {
+      createur: 'Créateur de contenu',
+      developpeur: 'Développeur / Tech',
+      independant: 'Indépendant',
+      entreprise: 'Entrepreneur / PME',
+      etudiant: 'Étudiant',
+      autre: 'Autre objectif',
+    },
+    styles: {
+      expert: 'Expert & Stratégique',
+      bienveillant: 'Bienveillant & Motivant',
+      synthetique: 'Synthétique & Direct',
+    },
+    bottom1Title: 'Montage & Vidéo 9:16',
+    bottom1Desc: 'Découpage de scènes, recherche musicale et sous-titres synchronisés.',
+    bottom2Title: 'Création de Sites & Apps',
+    bottom2Desc: "Demandez une application dans la discussion pour l'éditer en direct.",
+    bottom3Title: "Clarté & Passage à l'action",
+    bottom3Desc: 'Suppression de la surcharge mentale et mémoire contextuelle continue.',
+    footer: '© 2026 Andrea · Intelligence Stratégique & Créative. Tous droits réservés.',
+    errEmail: 'Veuillez renseigner une adresse e-mail valide.',
+    errLoginPass: 'Veuillez renseigner votre mot de passe (4 caractères minimum).',
+    errWrongPass: 'Mot de passe incorrect pour cette adresse e-mail.',
+    errName: 'Veuillez indiquer comment Andrea doit vous appeler (2 caractères minimum).',
+    errRegPass: 'Choisissez un mot de passe d’au moins 6 caractères pour sécuriser votre compte.',
+    successLogin: 'Connexion réussie ! Chargement de votre espace Andrea...',
+    successRegister: 'Votre compte est prêt. Chargement de votre espace Andrea...',
+  },
+  en: {
+    brandTag: 'Strategic & Creative',
+    subtitle: 'The AI assistant built to turn your ideas into real execution',
+    secureBadge: 'Secure Access',
+    langBtn: 'Language',
+    heroTag: 'Strategic & Creative Intelligence',
+    heroTitleBefore: 'The AI built to accelerate your ',
+    heroTitleHighlight: 'real-world results',
+    heroDesc:
+      'High-retention video editing, instant web & app building, crisp visuals and strategic guidance — Andrea adapts to your goals in real time.',
+    feat1Title: 'Tailored Guidance',
+    feat1Desc: 'Adapts directly to your priorities and pace.',
+    feat2Title: '9:16 Editing & Visuals',
+    feat2Desc: 'Dynamic cuts, smart visual effects and captions.',
+    feat3Title: 'On-Demand Sites & Apps',
+    feat3Desc: 'Live code and interactive preview in one prompt.',
+    feat4Title: 'Immediate Execution',
+    feat4Desc: 'Mental clarity and daily momentum.',
+    memberTitle: 'Andrea Member Access',
+    activeStatus: 'Ready',
+    loginTab: 'Sign in',
+    registerTab: 'Create account',
+    emailLabel: 'Email address',
+    passwordLabel: 'Password',
+    secureLabel: 'Encrypted',
+    loginBtn: 'Sign in and launch',
+    registerBtn: 'Create account and start',
+    callNameLabel: 'How should Andrea address you?',
+    callNamePlaceholder: 'Your first name or handle',
+    passwordMinPlaceholder: '6+ characters',
+    roleLabel: 'Main role',
+    styleLabel: 'Preferred style',
+    goalLabel: 'Your primary goal',
+    goalPlaceholder: 'Describe what you want to achieve',
+    roles: {
+      createur: 'Content Creator',
+      developpeur: 'Developer / Tech',
+      independant: 'Freelancer',
+      entreprise: 'Founder / Business',
+      etudiant: 'Student',
+      autre: 'Other goal',
+    },
+    styles: {
+      expert: 'Expert & Strategic',
+      bienveillant: 'Supportive & Clear',
+      synthetique: 'Concise & Direct',
+    },
+    bottom1Title: '9:16 Video & Visual Studio',
+    bottom1Desc: 'Scene splitting, music search and synchronized captions.',
+    bottom2Title: 'Websites & Apps Builder',
+    bottom2Desc: 'Ask for any web app in chat to edit it with live preview.',
+    bottom3Title: 'Focus & Execution',
+    bottom3Desc: 'Eliminate cognitive overload with continuous context memory.',
+    footer: '© 2026 Andrea · Strategic & Creative Intelligence. All rights reserved.',
+    errEmail: 'Please enter a valid email address.',
+    errLoginPass: 'Please enter your password (4 characters minimum).',
+    errWrongPass: 'Incorrect password for this email address.',
+    errName: 'Please tell Andrea what to call you (2 characters minimum).',
+    errRegPass: 'Choose a password of at least 6 characters to secure your account.',
+    successLogin: 'Signed in! Opening your Andrea workspace...',
+    successRegister: 'Your account is ready. Opening your Andrea workspace...',
+  },
+  es: {
+    brandTag: 'Estratégica y Creativa',
+    subtitle: 'La IA que te acompaña paso a paso hacia resultados reales',
+    secureBadge: 'Conexión Segura',
+    langBtn: 'Idioma',
+    heroTag: 'Inteligencia Estratégica y Creativa',
+    heroTitleBefore: 'La IA que te impulsa hacia el ',
+    heroTitleHighlight: 'éxito concreto',
+    heroDesc:
+      'Edición de vídeo 9:16, creación de webs y apps en un mensaje, diseño visual y estrategia — Andrea se adapta a tu visión.',
+    feat1Title: 'Guía a medida',
+    feat1Desc: 'Se alinea con tus métodos y prioridades.',
+    feat2Title: 'Montaje y Visuales 9:16',
+    feat2Desc: 'Cortes dinámicos, efectos IA y subtítulos.',
+    feat3Title: 'Webs y Apps al instante',
+    feat3Desc: 'Vista previa en directo con un solo mensaje.',
+    feat4Title: 'Acción inmediata',
+    feat4Desc: 'Claridad mental y progreso continuo.',
+    memberTitle: 'Espacio Miembro Andrea',
+    activeStatus: 'Activo',
+    loginTab: 'Iniciar sesión',
+    registerTab: 'Crear cuenta',
+    emailLabel: 'Correo electrónico',
+    passwordLabel: 'Contraseña',
+    secureLabel: 'Seguro',
+    loginBtn: 'Entrar y empezar',
+    registerBtn: 'Crear cuenta y empezar',
+    callNameLabel: '¿Cómo debe llamarte Andrea?',
+    callNamePlaceholder: 'Tu nombre o alias',
+    passwordMinPlaceholder: '6+ caracteres',
+    roleLabel: 'Rol principal',
+    styleLabel: 'Estilo preferido',
+    goalLabel: 'Tu objetivo principal',
+    goalPlaceholder: 'Describe tu meta principal',
+    roles: {
+      createur: 'Creador de contenido',
+      developpeur: 'Desarrollador / Tech',
+      independant: 'Autónomo',
+      entreprise: 'Emprendedor / Empresa',
+      etudiant: 'Estudiante',
+      autre: 'Otro objetivo',
+    },
+    styles: {
+      expert: 'Experto y Estratégico',
+      bienveillant: 'Cercano y Motivador',
+      synthetique: 'Sintético y Directo',
+    },
+    bottom1Title: 'Montaje y Vídeo 9:16',
+    bottom1Desc: 'Escenas, música y subtítulos sincronizados.',
+    bottom2Title: 'Creación de Webs y Apps',
+    bottom2Desc: 'Pide una aplicación en el chat para editarla en directo.',
+    bottom3Title: 'Claridad y Ejecución',
+    bottom3Desc: 'Menos sobrecarga mental y memoria contextual continua.',
+    footer: '© 2026 Andrea · Inteligencia Estratégica y Creativa. Todos los derechos reservados.',
+    errEmail: 'Por favor, introduce un correo electrónico válido.',
+    errLoginPass: 'Introduce tu contraseña (mínimo 4 caracteres).',
+    errWrongPass: 'Contraseña incorrecta para este correo.',
+    errName: 'Indica cómo debe llamarte Andrea (mínimo 2 caracteres).',
+    errRegPass: 'Elige una contraseña de al menos 6 caracteres.',
+    successLogin: '¡Sesión iniciada! Abriendo tu espacio Andrea...',
+    successRegister: 'Tu cuenta está lista. Abriendo tu espacio Andrea...',
+  },
+  de: {
+    brandTag: 'Strategisch & Kreativ',
+    subtitle: 'Die KI, die Sie Schritt für Schritt zum konkreten Erfolg begleitet',
+    secureBadge: 'Sichere Verbindung',
+    langBtn: 'Sprache',
+    heroTag: 'Strategische & Kreative Intelligenz',
+    heroTitleBefore: 'Die KI für Ihren ',
+    heroTitleHighlight: 'konkreten Erfolg',
+    heroDesc:
+      'Dynamische Videobearbeitung, Web- und App-Entwicklung in einer Nachricht, visuelle Effekte und klare Strategie mit Andrea.',
+    feat1Title: 'Maßgeschneiderte Begleitung',
+    feat1Desc: 'Passt sich an Ihre Prioritäten an.',
+    feat2Title: '9:16 Schnitt & Visuals',
+    feat2Desc: 'Präzise Schnitte, KI-Effekte und Untertitel.',
+    feat3Title: 'Websites & Apps sofort',
+    feat3Desc: 'Live-Vorschau direkt auf Anfrage.',
+    feat4Title: 'Direkt ins Handeln',
+    feat4Desc: 'Mentale Klarheit und kontinuierlicher Fortschritt.',
+    memberTitle: 'Andrea Mitgliederbereich',
+    activeStatus: 'Aktiv',
+    loginTab: 'Anmelden',
+    registerTab: 'Konto erstellen',
+    emailLabel: 'E-Mail-Adresse',
+    passwordLabel: 'Passwort',
+    secureLabel: 'Geschützt',
+    loginBtn: 'Anmelden und starten',
+    registerBtn: 'Konto erstellen und starten',
+    callNameLabel: 'Wie soll Andrea Sie ansprechen?',
+    callNamePlaceholder: 'Ihr Vorname oder Name',
+    passwordMinPlaceholder: '6+ Zeichen',
+    roleLabel: 'Hauptrolle',
+    styleLabel: 'Bevorzugter Stil',
+    goalLabel: 'Ihr Hauptziel',
+    goalPlaceholder: 'Beschreiben Sie Ihr wichtigstes Ziel',
+    roles: {
+      createur: 'Content Creator',
+      developpeur: 'Entwickler / Tech',
+      independant: 'Selbstständig',
+      entreprise: 'Unternehmer / KMU',
+      etudiant: 'Student',
+      autre: 'Anderes Ziel',
+    },
+    styles: {
+      expert: 'Experte & Strategisch',
+      bienveillant: 'Motivierend & Klar',
+      synthetique: 'Kompakt & Direkt',
+    },
+    bottom1Title: '9:16 Video- & Grafikstudio',
+    bottom1Desc: 'Szenenschnitt, Musiksuche und synchronisierte Untertitel.',
+    bottom2Title: 'Websites & Apps erstellen',
+    bottom2Desc: 'Fordern Sie eine App im Chat an und bearbeiten Sie sie live.',
+    bottom3Title: 'Klarheit & Umsetzung',
+    bottom3Desc: 'Weniger Überlastung durch kontextbezogenes Gedächtnis.',
+    footer: '© 2026 Andrea · Strategische & Kreative Intelligenz. Alle Rechte vorbehalten.',
+    errEmail: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
+    errLoginPass: 'Bitte geben Sie Ihr Passwort ein (mind. 4 Zeichen).',
+    errWrongPass: 'Falsches Passwort für diese E-Mail-Adresse.',
+    errName: 'Bitte geben Sie Ihren Namen an (mind. 2 Zeichen).',
+    errRegPass: 'Wählen Sie ein Passwort mit mindestens 6 Zeichen.',
+    successLogin: 'Anmeldung erfolgreich! Ihr Arbeitsbereich wird geladen...',
+    successRegister: 'Ihr Konto ist bereit. Arbeitsbereich wird geladen...',
+  },
+  pt: {
+    brandTag: 'Estratégica & Criativa',
+    subtitle: 'A IA que acompanha você passo a passo rumo a resultados reais',
+    secureBadge: 'Conexão Segura',
+    langBtn: 'Idioma',
+    heroTag: 'Inteligência Estratégica & Criativa',
+    heroTitleBefore: 'A IA que impulsiona você para a ',
+    heroTitleHighlight: 'conquista concreta',
+    heroDesc:
+      'Edição de vídeo 9:16, criação de sites e apps em uma mensagem, design visual e clareza estratégica com Andrea.',
+    feat1Title: 'Acompanhamento sob medida',
+    feat1Desc: 'Alinha-se com seus métodos e prioridades.',
+    feat2Title: 'Edição & Visuais 9:16',
+    feat2Desc: 'Cortes dinâmicos, efeitos IA e legendas.',
+    feat3Title: 'Sites & Apps sob demanda',
+    feat3Desc: 'Prévia ao vivo em poucos segundos.',
+    feat4Title: 'Ação imediata',
+    feat4Desc: 'Clareza mental e evolução contínua.',
+    memberTitle: 'Espaço Membro Andrea',
+    activeStatus: 'Ativo',
+    loginTab: 'Entrar',
+    registerTab: 'Criar conta',
+    emailLabel: 'Endereço de e-mail',
+    passwordLabel: 'Senha',
+    secureLabel: 'Protegido',
+    loginBtn: 'Entrar e começar',
+    registerBtn: 'Criar conta e começar',
+    callNameLabel: 'Como Andrea deve chamar você?',
+    callNamePlaceholder: 'Seu nome ou apelido',
+    passwordMinPlaceholder: '6+ caracteres',
+    roleLabel: 'Perfil principal',
+    styleLabel: 'Estilo preferido',
+    goalLabel: 'Seu objetivo principal',
+    goalPlaceholder: 'Descreva seu objetivo principal',
+    roles: {
+      createur: 'Criador de conteúdo',
+      developpeur: 'Desenvolvedor / Tech',
+      independant: 'Autônomo',
+      entreprise: 'Empreendedor / PME',
+      etudiant: 'Estudante',
+      autre: 'Outro objetivo',
+    },
+    styles: {
+      expert: 'Especialista & Estratégico',
+      bienveillant: 'Acolhedor & Motivador',
+      synthetique: 'Direto & Objetivo',
+    },
+    bottom1Title: 'Edição & Vídeo 9:16',
+    bottom1Desc: 'Cortes de cena, trilhas sonoras e legendas sincronizadas.',
+    bottom2Title: 'Criação de Sites & Apps',
+    bottom2Desc: 'Peça um aplicativo na conversa para editar ao vivo.',
+    bottom3Title: 'Clareza & Execução',
+    bottom3Desc: 'Menos sobrecarga mental com memória contínua.',
+    footer: '© 2026 Andrea · Inteligência Estratégica & Criativa. Todos os direitos reservados.',
+    errEmail: 'Por favor, informe um e-mail válido.',
+    errLoginPass: 'Informe sua senha (mínimo 4 caracteres).',
+    errWrongPass: 'Senha incorreta para este e-mail.',
+    errName: 'Informe como Andrea deve chamar você (mínimo 2 caracteres).',
+    errRegPass: 'Escolha uma senha com pelo menos 6 caracteres.',
+    successLogin: 'Login realizado! Abrindo seu espaço Andrea...',
+    successRegister: 'Sua conta está pronta. Abrindo seu espaço Andrea...',
+  },
+  it: {
+    brandTag: 'Strategica & Creativa',
+    subtitle: "L'IA che ti guida passo dopo passo verso risultati concreti",
+    secureBadge: 'Accesso Sicuro',
+    langBtn: 'Lingua',
+    heroTag: 'Intelligenza Strategica & Creativa',
+    heroTitleBefore: "L'IA che ti spinge verso il ",
+    heroTitleHighlight: 'successo concreto',
+    heroDesc:
+      'Montaggio video 9:16, creazione di siti e app in un messaggio, grafica avanzata e strategia continua con Andrea.',
+    feat1Title: 'Supporto su misura',
+    feat1Desc: 'Si adatta ai tuoi metodi e alle tue priorità.',
+    feat2Title: 'Montaggio & Grafica 9:16',
+    feat2Desc: 'Tagli dinamici, effetti IA e sottotitoli.',
+    feat3Title: 'Siti & App su richiesta',
+    feat3Desc: 'Anteprima in tempo reale in un solo messaggio.',
+    feat4Title: 'Azione immediata',
+    feat4Desc: 'Chiarezza mentale e crescita costante.',
+    memberTitle: 'Area Membri Andrea',
+    activeStatus: 'Attivo',
+    loginTab: 'Accedi',
+    registerTab: 'Crea account',
+    emailLabel: 'Indirizzo e-mail',
+    passwordLabel: 'Password',
+    secureLabel: 'Protetto',
+    loginBtn: 'Accedi e inizia',
+    registerBtn: 'Crea account e inizia',
+    callNameLabel: 'Come deve chiamarti Andrea?',
+    callNamePlaceholder: 'Il tuo nome o nickname',
+    passwordMinPlaceholder: '6+ caratteri',
+    roleLabel: 'Ruolo principale',
+    styleLabel: 'Stile preferito',
+    goalLabel: 'Il tuo obiettivo principale',
+    goalPlaceholder: 'Descrivi il tuo obiettivo principale',
+    roles: {
+      createur: 'Content Creator',
+      developpeur: 'Sviluppatore / Tech',
+      independant: 'Libero professionista',
+      entreprise: 'Imprenditore / PMI',
+      etudiant: 'Studente',
+      autre: 'Altro obiettivo',
+    },
+    styles: {
+      expert: 'Esperto & Strategico',
+      bienveillant: 'Empatico & Chiaro',
+      synthetique: 'Sintetico & Diretto',
+    },
+    bottom1Title: 'Montaggio & Video 9:16',
+    bottom1Desc: 'Divisione scene, ricerca musicale e sottotitoli sincronizzati.',
+    bottom2Title: 'Creazione Siti & App',
+    bottom2Desc: 'Chiedi un’app in chat per modificarla dal vivo.',
+    bottom3Title: 'Chiarezza & Risultati',
+    bottom3Desc: 'Meno sovraccarico mentale grazie alla memoria contestuale.',
+    footer: '© 2026 Andrea · Intelligenza Strategica & Creativa. Tutti i diritti riservati.',
+    errEmail: 'Inserisci un indirizzo e-mail valido.',
+    errLoginPass: 'Inserisci la tua password (minimo 4 caratteri).',
+    errWrongPass: 'Password non corretta per questo indirizzo e-mail.',
+    errName: 'Indica come deve chiamarti Andrea (minimo 2 caratteri).',
+    errRegPass: 'Scegli una password di almeno 6 caratteri.',
+    successLogin: 'Accesso riuscito! Apertura del tuo spazio Andrea...',
+    successRegister: 'Il tuo account è pronto. Apertura dello spazio Andrea...',
+  },
+};
 
 export const VitrinePage: React.FC<VitrinePageProps> = ({
   onLogin,
   savedPreferences,
   savedEmail = '',
+  selectedLanguage = 'en',
+  onSelectLanguage,
 }) => {
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState(savedEmail || '');
@@ -39,31 +482,71 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
   const [selectedGoal, setSelectedGoal] = useState(savedPreferences?.objective || '');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [showLangMenu, setShowLangMenu] = useState(false);
+
+  const activeLang: AppLanguage = VITRINE_COPY[selectedLanguage] ? selectedLanguage : 'en';
+  const copy = VITRINE_COPY[activeLang];
+  const currentLangMeta = VITRINE_SHARED_AI_LANGUAGES.find((l) => l.code === activeLang) || VITRINE_SHARED_AI_LANGUAGES[1];
+
+  const [regPassword, setRegPassword] = useState('');
+  const [showRegPassword, setShowRegPassword] = useState(false);
+
+  const hashSecret = (raw: string): string => {
+    let h = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+      h ^= raw.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return `h_${(h >>> 0).toString(16)}`;
+  };
+
+  const readStoredAccounts = (): Record<
+    string,
+    { email: string; pwHash: string; prefs: UserPreferences; plan: PlanType }
+  > => {
+    try {
+      const raw = localStorage.getItem('andrea_accounts');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  };
 
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
-    const cleanEmail = email.trim();
-    if (!cleanEmail) {
-      setErrorMsg('Veuillez renseigner votre adresse e-mail.');
+    const cleanEmail = email.trim().toLowerCase();
+    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail);
+    if (!emailValid) {
+      setErrorMsg(copy.errEmail);
+      return;
+    }
+    if (password.length < 4) {
+      setErrorMsg(copy.errLoginPass);
       return;
     }
 
-    const updatedPrefs: UserPreferences | undefined = callName.trim()
-      ? {
-          ...(savedPreferences || { profile: selectedRole, tone: selectedStyle }),
-          displayName: callName.trim(),
-        }
-      : savedPreferences;
+    const accounts = readStoredAccounts();
+    const existing = accounts[cleanEmail];
+    if (existing && existing.pwHash !== hashSecret(password)) {
+      setErrorMsg(copy.errWrongPass);
+      return;
+    }
 
-    setSuccessMsg(
-      updatedPrefs?.displayName
-        ? `Connexion réussie, ${updatedPrefs.displayName} ! Chargement de votre espace Andrea...`
-        : 'Connexion réussie ! Chargement de votre espace Andrea...'
-    );
+    const updatedPrefs: UserPreferences = existing?.prefs
+      ? { ...existing.prefs, language: activeLang }
+      : {
+          displayName: callName.trim() || cleanEmail.split('@')[0],
+          profile: savedPreferences?.profile || selectedRole,
+          tone: savedPreferences?.tone || selectedStyle,
+          objective: savedPreferences?.objective || 'Avancer concrètement chaque jour sur mes projets',
+          language: activeLang,
+        };
+
+    setSuccessMsg(copy.successLogin);
     setTimeout(() => {
-      onLogin(cleanEmail, updatedPrefs, 'free');
+      onLogin(cleanEmail, updatedPrefs, existing?.plan || 'free');
     }, 350);
   };
 
@@ -71,11 +554,20 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
     e.preventDefault();
     setErrorMsg(null);
 
-    const cleanEmail = email.trim();
+    const cleanEmail = email.trim().toLowerCase();
     const cleanName = callName.trim();
+    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail);
 
-    if (!cleanEmail || !cleanName) {
-      setErrorMsg("Veuillez remplir votre prénom d'appel et votre e-mail.");
+    if (!cleanName || cleanName.length < 2) {
+      setErrorMsg(copy.errName);
+      return;
+    }
+    if (!emailValid) {
+      setErrorMsg(copy.errEmail);
+      return;
+    }
+    if (regPassword.length < 6) {
+      setErrorMsg(copy.errRegPass);
       return;
     }
 
@@ -83,10 +575,22 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
       displayName: cleanName,
       profile: selectedRole,
       tone: selectedStyle,
-      objective: selectedGoal || 'Avancer concrètement chaque jour sur mes projets',
+      objective: selectedGoal.trim() || 'Avancer concrètement chaque jour sur mes projets',
+      language: activeLang,
     };
 
-    setSuccessMsg(`Bienvenue ${cleanName} ! Votre espace Andrea est prêt.`);
+    try {
+      const accounts = readStoredAccounts();
+      accounts[cleanEmail] = {
+        email: cleanEmail,
+        pwHash: hashSecret(regPassword),
+        prefs: newPrefs,
+        plan: 'free',
+      };
+      localStorage.setItem('andrea_accounts', JSON.stringify(accounts));
+    } catch {}
+
+    setSuccessMsg(`${cleanName} (${cleanEmail}) · ${copy.successRegister}`);
     setTimeout(() => {
       onLogin(cleanEmail, newPrefs, 'free');
     }, 350);
@@ -95,7 +599,7 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
   return (
     <div className="min-h-screen lg:h-screen bg-[#0d091e] text-slate-100 flex flex-col justify-between overflow-y-auto lg:overflow-hidden overflow-x-hidden font-sans selection:bg-[#5A33FF] selection:text-white">
       {/* Top Header */}
-      <header className="shrink-0 border-b border-[#5A33FF33] bg-[#0c081e]/90 px-3 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+      <header className="shrink-0 border-b border-[#5A33FF33] bg-[#0c081e]/90 px-3 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-4 relative z-30">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <img
             src="/logo_andrea.svg"
@@ -106,19 +610,67 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
             <div className="flex items-center gap-2">
               <span className="font-extrabold text-base tracking-tight text-white">Andrea</span>
               <span className="text-[11px] font-semibold text-[#c4b5fd] truncate">
-                Stratégique & Créative
+                {copy.brandTag}
               </span>
             </div>
             <p className="text-[11px] text-slate-400 hidden sm:block">
-              L'IA qui vous accompagne pas à pas vers la réussite concrète
+              {copy.subtitle}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 text-xs shrink-0">
+          {/* Bouton Langue : uniquement les 6 langues maîtrisées par tous les modèles IA */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowLangMenu((v) => !v)}
+              aria-label={copy.langBtn}
+              aria-expanded={showLangMenu}
+              className="flex items-center gap-1.5 bg-[#161036] hover:bg-[#20174c] text-slate-100 font-bold px-3 py-1.5 rounded-xl border border-[#5A33FF44] cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <Languages className="w-4 h-4 text-sky-400 shrink-0" />
+              <span>{copy.langBtn} : {currentLangMeta.short}</span>
+            </button>
+
+            {showLangMenu && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Close"
+                  className="fixed inset-0 z-40 cursor-default"
+                  onClick={() => setShowLangMenu(false)}
+                />
+                <div className="absolute right-0 top-full mt-2 w-48 bg-[#161036] border border-[#5A33FF66] rounded-2xl p-1.5 shadow-2xl z-50 space-y-1">
+                  {VITRINE_SHARED_AI_LANGUAGES.map((langItem) => {
+                    const isActive = langItem.code === activeLang;
+                    return (
+                      <button
+                        key={langItem.code}
+                        type="button"
+                        onClick={() => {
+                          onSelectLanguage?.(langItem.code);
+                          setShowLangMenu(false);
+                        }}
+                        className={`w-full px-3 py-1.5 rounded-xl text-left text-xs font-bold flex items-center justify-between cursor-pointer transition-colors ${
+                          isActive
+                            ? 'bg-[#2563eb] text-white'
+                            : 'text-slate-200 hover:bg-[#231a4a]'
+                        }`}
+                      >
+                        <span>{langItem.label}</span>
+                        <span className="text-[10px] opacity-80">{langItem.short}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+
           <div className="hidden sm:flex items-center gap-1.5 text-emerald-400 font-semibold bg-[#161036] px-3 py-1.5 rounded-xl border border-[#5A33FF33]">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span>Connexion Sécurisée</span>
+            <span>{copy.secureBadge}</span>
           </div>
         </div>
       </header>
@@ -130,18 +682,18 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
           <div className="lg:col-span-7 space-y-4">
             <div className="text-xs font-bold uppercase tracking-wider text-[#c4b5fd] flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-              <span>Intelligence Stratégique & Créative</span>
+              <span>{copy.heroTag}</span>
             </div>
 
             <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight leading-[1.12]">
-              L'IA qui vous propulse vers la{' '}
+              {copy.heroTitleBefore}
               <span className="bg-gradient-to-r from-[#8B70FF] via-[#a78bfa] to-[#c4b5fd] bg-clip-text text-transparent">
-                réussite concrète
+                {copy.heroTitleHighlight}
               </span>.
             </h1>
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Création de contenu percutant, montage vidéo 9:16, conception de sites et d'applications en un message, rédaction stratégique ou organisation quotidienne — <span className="text-white font-semibold">Andrea s'adapte à votre vision</span> pour débloquer chaque situation et passer à l'action.
+              {copy.heroDesc}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -150,9 +702,9 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                   <Target className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-white">Accompagnement sur-mesure</div>
+                  <div className="text-xs font-bold text-white">{copy.feat1Title}</div>
                   <div className="text-[11px] text-slate-400 leading-snug">
-                    S'aligne sur vos méthodes et priorités.
+                    {copy.feat1Desc}
                   </div>
                 </div>
               </div>
@@ -162,9 +714,9 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                   <Film className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-white">Montage & Visuels 9:16</div>
+                  <div className="text-xs font-bold text-white">{copy.feat2Title}</div>
                   <div className="text-[11px] text-slate-400 leading-snug">
-                    Découpage de scènes, audio universel et sous-titres.
+                    {copy.feat2Desc}
                   </div>
                 </div>
               </div>
@@ -174,9 +726,9 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                   <Code2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-white">Sites & Apps à la demande</div>
+                  <div className="text-xs font-bold text-white">{copy.feat3Title}</div>
                   <div className="text-[11px] text-slate-400 leading-snug">
-                    Aperçu en direct dès que vous le demandez.
+                    {copy.feat3Desc}
                   </div>
                 </div>
               </div>
@@ -186,9 +738,9 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                   <Rocket className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-white">Passage à l'action immédiat</div>
+                  <div className="text-xs font-bold text-white">{copy.feat4Title}</div>
                   <div className="text-[11px] text-slate-400 leading-snug">
-                    Clarté mentale et progression continue.
+                    {copy.feat4Desc}
                   </div>
                 </div>
               </div>
@@ -201,9 +753,9 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
               <div className="flex items-center justify-between border-b border-[#5A33FF33] pb-2.5">
                 <div className="flex items-center gap-2">
                   <Lock className="w-4 h-4 text-purple-400" />
-                  <span className="font-extrabold text-sm text-white">Espace Membre Andrea</span>
+                  <span className="font-extrabold text-sm text-white">{copy.memberTitle}</span>
                 </div>
-                <span className="text-[11px] text-emerald-400 font-semibold">Actif</span>
+                <span className="text-[11px] text-emerald-400 font-semibold">{copy.activeStatus}</span>
               </div>
 
               <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#0f0b24] rounded-xl border border-[#5A33FF33]">
@@ -219,7 +771,7 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                       : 'text-[#c4b5fd] hover:text-white'
                   }`}
                 >
-                  Se connecter
+                  {copy.loginTab}
                 </button>
                 <button
                   type="button"
@@ -233,7 +785,7 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                       : 'text-[#c4b5fd] hover:text-white'
                   }`}
                 >
-                  Créer un compte
+                  {copy.registerTab}
                 </button>
               </div>
 
@@ -252,21 +804,21 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
               {authMode === 'login' ? (
                 <form onSubmit={handleLoginSubmit} className="space-y-3">
                   <div className="space-y-1">
-                    <label className="text-xs font-semibold text-white">Adresse e-mail</label>
+                    <label className="text-xs font-semibold text-white">{copy.emailLabel}</label>
                     <input
                       type="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Votre adresse e-mail"
+                      placeholder={copy.emailLabel}
                       className="w-full bg-[#0f0b24] border border-[#5A33FF44] rounded-xl px-3.5 py-2 text-xs text-white placeholder-[#c4b5fd]/40 focus:outline-none focus:border-[#8B70FF]"
                     />
                   </div>
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-semibold text-white">Mot de passe</label>
-                      <span className="text-[10px] text-[#c4b5fd]/70">Sécurisé</span>
+                      <label className="text-xs font-semibold text-white">{copy.passwordLabel}</label>
+                      <span className="text-[10px] text-[#c4b5fd]/70">{copy.secureLabel}</span>
                     </div>
                     <div className="relative">
                       <input
@@ -280,7 +832,7 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                        aria-label={showPassword ? 'Hide' : 'Show'}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-[#c4b5fd] hover:text-white cursor-pointer"
                       >
                         {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -293,7 +845,7 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                     className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#1E1B8C] to-[#5A33FF] hover:from-[#2a24bf] hover:to-[#7048ff] text-white font-bold text-xs transition shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Lock className="w-4 h-4" />
-                    <span>Se connecter et démarrer</span>
+                    <span>{copy.loginBtn}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </form>
@@ -302,68 +854,93 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-white flex items-center gap-1.5">
                       <User className="w-3.5 h-3.5 text-purple-400" />
-                      <span>Comment Andrea doit-elle vous appeler ?</span>
+                      <span>{copy.callNameLabel}</span>
                     </label>
                     <input
                       type="text"
                       required
                       value={callName}
                       onChange={(e) => setCallName(e.target.value)}
-                      placeholder="Votre prénom ou pseudo"
+                      placeholder={copy.callNamePlaceholder}
                       className="w-full bg-[#0f0b24] border border-[#5A33FF66] rounded-xl px-3 py-1.5 text-xs text-white placeholder-[#c4b5fd]/40 focus:outline-none focus:border-[#8B70FF]"
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-white">Adresse e-mail</label>
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Votre adresse e-mail"
-                      className="w-full bg-[#0f0b24] border border-[#5A33FF44] rounded-xl px-3 py-1.5 text-xs text-white placeholder-[#c4b5fd]/40 focus:outline-none focus:border-[#8B70FF]"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-white">{copy.emailLabel}</label>
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder={copy.emailLabel}
+                        className="w-full bg-[#0f0b24] border border-[#5A33FF44] rounded-xl px-3 py-1.5 text-xs text-white placeholder-[#c4b5fd]/40 focus:outline-none focus:border-[#8B70FF]"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-white">{copy.passwordLabel}</label>
+                      <div className="relative">
+                        <input
+                          type={showRegPassword ? 'text' : 'password'}
+                          required
+                          minLength={6}
+                          value={regPassword}
+                          onChange={(e) => setRegPassword(e.target.value)}
+                          placeholder={copy.passwordMinPlaceholder}
+                          className="w-full bg-[#0f0b24] border border-[#5A33FF44] rounded-xl px-3 py-1.5 text-xs text-white placeholder-[#c4b5fd]/40 focus:outline-none focus:border-[#8B70FF] pr-8"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowRegPassword((v) => !v)}
+                          aria-label={showRegPassword ? 'Hide' : 'Show'}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#c4b5fd] hover:text-white cursor-pointer"
+                        >
+                          {showRegPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-white">Rôle principal</label>
+                      <label className="text-[11px] font-semibold text-white">{copy.roleLabel}</label>
                       <select
                         value={selectedRole}
                         onChange={(e) => setSelectedRole(e.target.value)}
                         className="w-full bg-[#0f0b24] border border-[#5A33FF44] rounded-xl px-2 py-1.5 text-xs text-white focus:outline-none"
                       >
-                        <option value="createur">Créateur de contenu</option>
-                        <option value="developpeur">Développeur / Tech</option>
-                        <option value="independant">Indépendant</option>
-                        <option value="entreprise">Entrepreneur / PME</option>
-                        <option value="etudiant">Étudiant</option>
-                        <option value="autre">Autre objectif</option>
+                        <option value="createur">{copy.roles.createur}</option>
+                        <option value="developpeur">{copy.roles.developpeur}</option>
+                        <option value="independant">{copy.roles.independant}</option>
+                        <option value="entreprise">{copy.roles.entreprise}</option>
+                        <option value="etudiant">{copy.roles.etudiant}</option>
+                        <option value="autre">{copy.roles.autre}</option>
                       </select>
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-white">Style préféré</label>
+                      <label className="text-[11px] font-semibold text-white">{copy.styleLabel}</label>
                       <select
                         value={selectedStyle}
                         onChange={(e) => setSelectedStyle(e.target.value)}
                         className="w-full bg-[#0f0b24] border border-[#5A33FF44] rounded-xl px-2 py-1.5 text-xs text-white focus:outline-none"
                       >
-                        <option value="expert">Expert & Stratégique</option>
-                        <option value="bienveillant">Bienveillant & Motivant</option>
-                        <option value="synthetique">Synthétique & Direct</option>
+                        <option value="expert">{copy.styles.expert}</option>
+                        <option value="bienveillant">{copy.styles.bienveillant}</option>
+                        <option value="synthetique">{copy.styles.synthetique}</option>
                       </select>
                     </div>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-semibold text-white">Votre objectif principal</label>
+                    <label className="text-[11px] font-semibold text-white">{copy.goalLabel}</label>
                     <input
                       type="text"
                       value={selectedGoal}
                       onChange={(e) => setSelectedGoal(e.target.value)}
-                      placeholder="Décrivez votre objectif principal"
+                      placeholder={copy.goalPlaceholder}
                       className="w-full bg-[#0f0b24] border border-[#5A33FF44] rounded-xl px-3 py-1.5 text-xs text-white placeholder-[#c4b5fd]/40 focus:outline-none"
                     />
                   </div>
@@ -373,7 +950,7 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                     className="w-full py-2 rounded-xl bg-gradient-to-r from-[#1E1B8C] to-[#5A33FF] hover:from-[#2a24bf] hover:to-[#7048ff] text-white font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                    <span>Créer mon compte et démarrer</span>
+                    <span>{copy.registerBtn}</span>
                   </button>
                 </form>
               )}
@@ -386,9 +963,9 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
           <div className="p-3.5 rounded-2xl bg-[#150f33] border border-[#5A33FF44] flex items-start gap-3">
             <Film className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />
             <div>
-              <h3 className="text-xs font-bold text-white">Montage & Vidéo 9:16</h3>
+              <h3 className="text-xs font-bold text-white">{copy.bottom1Title}</h3>
               <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
-                Découpage de scènes, recherche musicale et sous-titres synchronisés.
+                {copy.bottom1Desc}
               </p>
             </div>
           </div>
@@ -396,9 +973,9 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
           <div className="p-3.5 rounded-2xl bg-[#150f33] border border-[#5A33FF44] flex items-start gap-3">
             <Code2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
             <div>
-              <h3 className="text-xs font-bold text-white">Création de Sites & Apps</h3>
+              <h3 className="text-xs font-bold text-white">{copy.bottom2Title}</h3>
               <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
-                Demandez une application dans la discussion pour l'éditer en direct.
+                {copy.bottom2Desc}
               </p>
             </div>
           </div>
@@ -406,9 +983,9 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
           <div className="p-3.5 rounded-2xl bg-[#150f33] border border-[#5A33FF44] flex items-start gap-3">
             <Brain className="w-5 h-5 text-[#c4b5fd] shrink-0 mt-0.5" />
             <div>
-              <h3 className="text-xs font-bold text-white">Clarté & Passage à l'action</h3>
+              <h3 className="text-xs font-bold text-white">{copy.bottom3Title}</h3>
               <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
-                Suppression de la surcharge mentale et mémoire contextuelle continue.
+                {copy.bottom3Desc}
               </p>
             </div>
           </div>
@@ -417,7 +994,7 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
 
       {/* Footer */}
       <footer className="shrink-0 border-t border-[#5A33FF33] bg-[#0c081e] px-6 py-2.5 text-center text-[11px] text-slate-400">
-        <p>© 2026 Andrea · Intelligence Stratégique & Créative. Tous droits réservés.</p>
+        <p>{copy.footer}</p>
       </footer>
     </div>
   );

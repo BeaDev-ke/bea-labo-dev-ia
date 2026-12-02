@@ -76,7 +76,7 @@ Quel est le chapitre ou la matière exacte sur laquelle vous travaillez en ce mo
   }
 
   // 2. VIDÉOS, MONTAGE VIRAL, RÉELS & CALAGE PRÉCIS DES SONS
-  if (p.includes('vidéo') || p.includes('montage') || p.includes('son') || p.includes('musique') || p.includes('réel') || p.includes('tiktok') || p.includes('accroche') || p.includes('hook') || p.includes('visuel')) {
+  if (p.includes('vidéo') || p.includes('montage') || p.includes('son') || p.includes('musique') || p.includes('réel') || p.includes('format court') || p.includes('accroche') || p.includes('hook') || p.includes('visuel')) {
     return `Sur les formats vidéo courts et les réels, ${name}, la rétention est une science millimétrée :
 
 1. La Première Seconde Décisive :

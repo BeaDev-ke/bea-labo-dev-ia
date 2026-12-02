@@ -435,7 +435,7 @@ export const LAB_LEVELS: Record<string, ModifLevel> = {
       'Page Atelier Web (page_app)': 'page_app',
     },
     presets: [
-      'Ajouter un sélecteur de style (Cyberpunk, Minimalist SaaS, Apple Clean, Luxe)',
+      'Ajouter un sélecteur de style (Cyberpunk, Minimalist SaaS, Épuré Clair, Luxe)',
       'Intégrer un audit automatique du score de conversion psychologique (sur 100)',
       'Permettre le téléchargement en 1 clic du code HTML complet ou bundle ZIP',
     ],

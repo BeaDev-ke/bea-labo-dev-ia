@@ -1,9 +1,9 @@
 /**
- * Moteur Vocal Multilingue Haute Fidélité pour Andrea (Style Gemini)
- * Voix ultra-naturelle, fluide, sans micro-coupures ni arrêts brutaux entre les phrases.
- * Supporte les 15 langues disposant d'une synthèse vocale à haute voix vérifiée.
- * Intègre un lisseur de prosodie, un heartbeat anti-pause Chrome/Safari,
- * et une sélection prioritaire des voix neuronales (Google Cloud / Natural / Apple Enhanced).
+ * Moteur Vocal Multilingue Haute Fidélité & Mode Mains-Libres pour Andrea
+ * - File de lecture découpée par phrases pour une prosodie continue et naturelle
+ * - Effets sonores discrets Web Audio lors de l'activation micro / réponse prête
+ * - Écoute mains-libres continue avec mot-clé ("Andrea" / "Hey Andrea") + dictée naturelle
+ * - Classement prioritaire des voix neuronales et haute définition du navigateur
  */
 
 import { SupportedLanguageCode, SUPPORTED_LANGUAGES } from '../types/bea';
@@ -15,15 +15,21 @@ export interface VoiceOption {
 
 export type VoiceGender = 'feminine' | 'masculine';
 
-class AndreaGeminiVoiceEngine {
+class AndreaVoiceAssistantEngine {
   private synth: SpeechSynthesis | null = null;
-  private currentUtterance: SpeechSynthesisUtterance | null = null;
   private isSpeakingState = false;
   private listeners: ((speaking: boolean) => void)[] = [];
   private selectedGender: VoiceGender = 'feminine';
   private currentLanguage: SupportedLanguageCode = 'fr';
   private cachedVoices: SpeechSynthesisVoice[] = [];
-  private heartbeatInterval: any = null;
+  private heartbeatInterval: ReturnType<typeof setInterval> | null = null;
+  private speechQueue: string[] = [];
+  private queueGenerationId = 0;
+
+  // Hands-free wake-word recognition state
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private activeRecognition: any = null;
+  private wakeWordEnabled = false;
 
   constructor() {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -87,13 +93,13 @@ class AndreaGeminiVoiceEngine {
   public subscribe(listener: (speaking: boolean) => void): () => void {
     this.listeners.push(listener);
     return () => {
-      this.listeners = this.listeners.filter(l => l !== listener);
+      this.listeners = this.listeners.filter((l) => l !== listener);
     };
   }
 
   private notify(speaking: boolean) {
     this.isSpeakingState = speaking;
-    this.listeners.forEach(l => l(speaking));
+    this.listeners.forEach((l) => l(speaking));
   }
 
   public getAllVoices(): SpeechSynthesisVoice[] {
@@ -103,7 +109,36 @@ class AndreaGeminiVoiceEngine {
   }
 
   /**
-   * Classement des voix selon la langue ciblée
+   * Petit signal acoustique façon assistant vocal (sans audio externe bloquant)
+   */
+  public playChime(type: 'activate' | 'reply' | 'stop' = 'activate'): void {
+    if (typeof window === 'undefined') return;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      const freqs = type === 'activate' ? [523.25, 783.99] : type === 'reply' ? [659.25, 880] : [440, 329.63];
+
+      freqs.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.06, now + idx * 0.08 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.16);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.08);
+        osc.stop(now + idx * 0.08 + 0.18);
+      });
+    } catch {}
+  }
+
+  /**
+   * Classement prioritaire des voix neuronales selon la langue ciblée
    */
   private scoreVoice(voice: SpeechSynthesisVoice, targetGender: VoiceGender, langCode: string): number {
     let score = 0;
@@ -111,39 +146,34 @@ class AndreaGeminiVoiceEngine {
     const uri = (voice.voiceURI || '').toLowerCase();
     const lang = voice.lang.toLowerCase();
 
-    // Doit correspondre au code de langue (ex: fr, en, es, de, etc.)
     if (!lang.startsWith(langCode.toLowerCase())) {
       return -100;
     }
 
-    // 1. Voix neuronales modernes haute fidélité (Google Cloud / Gemini, Azure Neural, Apple Enhanced)
-    const isGoogle = name.includes('google') || uri.includes('google');
     const isNatural = name.includes('natural') || uri.includes('natural');
     const isNeural = name.includes('neural') || uri.includes('neural');
     const isOnline = name.includes('online') || uri.includes('online');
     const isEnhanced = name.includes('enhanced') || uri.includes('enhanced');
-    const isSiri = name.includes('siri') || uri.includes('siri');
+    const isPremium = name.includes('premium') || uri.includes('premium');
 
-    if (isGoogle) score += 75;
-    if (isNatural) score += 65;
-    if (isNeural) score += 60;
-    if (isOnline) score += 50;
-    if (isEnhanced) score += 45;
-    if (isSiri) score += 40;
+    if (isNatural) score += 78;
+    if (isNeural) score += 72;
+    if (isPremium) score += 60;
+    if (isOnline) score += 52;
+    if (isEnhanced) score += 48;
 
-    // Détection du genre
-    const maleKeywords = ['male', 'homme', 'henri', 'thomas', 'alain', 'claude', 'jerome', 'paul', 'nicolas', 'david', 'george', 'stefan', 'jorge'];
-    const femaleKeywords = ['female', 'femme', 'denise', 'julie', 'audrey', 'hortense', 'brigitte', 'eloise', 'coralie', 'amelie', 'samantha', 'jenny', 'maria', 'katja', 'helena'];
+    // Voix haute fidélité connues (FR/EN/ES/DE/PT/IT)
+    const preferredFemale = ['vivienne', 'denise', 'amélie', 'amelie', 'audrey', 'eloise', 'coralie', 'brigitte', 'hortense', 'jenny', 'aria', 'samantha', 'elena', 'elsa', 'alice', 'katja', 'francisca', 'female', 'femme'];
+    const preferredMale = ['henri', 'remy', 'rémy', 'thomas', 'paul', 'nicolas', 'david', 'george', 'stefan', 'jorge', 'diego', 'male', 'homme'];
 
     if (targetGender === 'masculine') {
-      if (maleKeywords.some(m => name.includes(m) || uri.includes(m))) score += 40;
-      if (femaleKeywords.some(f => name.includes(f) || uri.includes(f))) score -= 50;
+      if (preferredMale.some((m) => name.includes(m) || uri.includes(m))) score += 45;
+      if (preferredFemale.some((f) => name.includes(f) || uri.includes(f))) score -= 50;
     } else {
-      if (femaleKeywords.some(f => name.includes(f) || uri.includes(f))) score += 40;
-      if (maleKeywords.some(m => name.includes(m) || uri.includes(m))) score -= 50;
+      if (preferredFemale.some((f) => name.includes(f) || uri.includes(f))) score += 45;
+      if (preferredMale.some((m) => name.includes(m) || uri.includes(m))) score -= 50;
     }
 
-    // Pénaliser les anciennes voix robotiques
     if (name.includes('desktop') && !isNatural && !isNeural) {
       score -= 40;
     }
@@ -151,13 +181,15 @@ class AndreaGeminiVoiceEngine {
     return score;
   }
 
-  public selectBestVoice(gender: VoiceGender = this.selectedGender, langCode: string = this.currentLanguage): SpeechSynthesisVoice | null {
+  public selectBestVoice(
+    gender: VoiceGender = this.selectedGender,
+    langCode: string = this.currentLanguage
+  ): SpeechSynthesisVoice | null {
     const allVoices = this.getAllVoices();
     if (allVoices.length === 0) return null;
 
-    const matching = allVoices.filter(v => v.lang.toLowerCase().startsWith(langCode.toLowerCase()));
+    const matching = allVoices.filter((v) => v.lang.toLowerCase().startsWith(langCode.toLowerCase()));
     if (matching.length === 0) {
-      // Fallback
       return allVoices[0];
     }
 
@@ -169,32 +201,56 @@ class AndreaGeminiVoiceEngine {
   }
 
   /**
-   * Lissage style Gemini : supprime les artefacts textuels, lissages des respirations
+   * Nettoyage markdown & respiration naturelle pour la diction orale
    */
   public humanizeTextForSpeech(text: string): string {
     return text
-      // Balises markdown
+      .replace(/```[\s\S]*?```/g, ' Bloc de code prêt. ')
       .replace(/\*\*(.*?)\*\*/g, '$1')
       .replace(/\*(.*?)\*/g, '$1')
       .replace(/#{1,6}\s?/g, '')
       .replace(/`{1,3}(.*?)`{1,3}/g, '$1')
       .replace(/\[(.*?)\]\(.*?\)/g, '$1')
       .replace(/[-*•]\s+/g, ', ')
-      // Ponctuations heurtées
-      .replace(/\.{2,}/g, ', ')
+      .replace(/\.{2,}/g, '. ')
       .replace(/!{2,}/g, ' !')
       .replace(/\?{2,}/g, ' ?')
       .replace(/:\s*/g, ', ')
       .replace(/;\s*/g, ', ')
-      .replace(/\n+/g, ', ')
+      .replace(/\n+/g, '. ')
       .replace(/,\s*,+/g, ', ')
       .replace(/\s+/g, ' ')
       .trim();
   }
 
   /**
-   * Heartbeat pour éviter les coupures de lecture
+   * Découpe un texte long en segments naturels (<= 175 caractères) façon streaming TTS
+   * pour empêcher les blocages SpeechSynthesis sur Chrome/Edge.
    */
+  private splitIntoSpeechChunks(cleanText: string): string[] {
+    const rawSentences = cleanText.split(/(?<=[.!?])\s+/).filter(Boolean);
+    const chunks: string[] = [];
+
+    for (const sentence of rawSentences) {
+      if (sentence.length <= 175) {
+        chunks.push(sentence);
+      } else {
+        const subParts = sentence.split(/,\s*/).filter(Boolean);
+        let acc = '';
+        for (const part of subParts) {
+          if ((acc + ', ' + part).length > 170 && acc) {
+            chunks.push(acc.trim());
+            acc = part;
+          } else {
+            acc = acc ? `${acc}, ${part}` : part;
+          }
+        }
+        if (acc.trim()) chunks.push(acc.trim());
+      }
+    }
+    return chunks.length > 0 ? chunks : [cleanText];
+  }
+
   private startHeartbeat(): void {
     this.stopHeartbeat();
     this.heartbeatInterval = setInterval(() => {
@@ -213,7 +269,7 @@ class AndreaGeminiVoiceEngine {
   }
 
   public speak(
-    text: string, 
+    text: string,
     onEnd?: () => void,
     options?: { pitch?: number; rate?: number; gender?: VoiceGender; lang?: SupportedLanguageCode }
   ): void {
@@ -232,49 +288,131 @@ class AndreaGeminiVoiceEngine {
 
     const targetLang = options?.lang ?? this.currentLanguage;
     const targetGender = options?.gender ?? this.selectedGender;
-
-    const langMeta = SUPPORTED_LANGUAGES.find(l => l.code === targetLang);
+    const langMeta = SUPPORTED_LANGUAGES.find((l) => l.code === targetLang);
     const voiceCode = langMeta?.voiceCode || 'fr-FR';
-
-    const utterance = new SpeechSynthesisUtterance(humanized);
-    utterance.lang = voiceCode;
-    utterance.pitch = options?.pitch ?? 1.0;
-    utterance.rate = options?.rate ?? 1.03;
-
     const bestVoice = this.selectBestVoice(targetGender, targetLang);
-    if (bestVoice) {
-      utterance.voice = bestVoice;
-    }
 
-    let hasEnded = false;
-    const triggerEnd = () => {
-      if (!hasEnded) {
-        hasEnded = true;
+    this.speechQueue = this.splitIntoSpeechChunks(humanized);
+    const myGenId = ++this.queueGenerationId;
+    this.notify(true);
+    this.startHeartbeat();
+
+    const speakNext = () => {
+      if (!this.synth || myGenId !== this.queueGenerationId || this.speechQueue.length === 0) {
         this.stopHeartbeat();
-        this.notify(false);
-        if (onEnd) onEnd();
+        if (myGenId === this.queueGenerationId) {
+          this.notify(false);
+          if (onEnd) onEnd();
+        }
+        return;
+      }
+
+      const chunk = this.speechQueue.shift()!;
+      const utterance = new SpeechSynthesisUtterance(chunk);
+      utterance.lang = voiceCode;
+      utterance.pitch = options?.pitch ?? 1.04;
+      utterance.rate = options?.rate ?? 1.03;
+      if (bestVoice) utterance.voice = bestVoice;
+
+      utterance.onend = () => {
+        if (myGenId === this.queueGenerationId) speakNext();
+      };
+      utterance.onerror = () => {
+        if (myGenId === this.queueGenerationId) speakNext();
+      };
+
+      try {
+        this.synth.speak(utterance);
+      } catch {
+        speakNext();
       }
     };
 
-    utterance.onstart = () => {
-      this.notify(true);
-      this.startHeartbeat();
-    };
+    speakNext();
+  }
 
-    utterance.onend = () => {
-      triggerEnd();
-    };
-
-    utterance.onerror = () => {
-      triggerEnd();
-    };
-
-    this.currentUtterance = utterance;
-    try {
-      this.synth.speak(utterance);
-    } catch {
-      triggerEnd();
+  /**
+   * Mode assistant vocal continu :
+   * écoute continue qui déclenche la commande vocale automatiquement lorsqu'on dit "Andrea ..."
+   */
+  public startHandsFreeListener(
+    lang: string,
+    onCommand: (spokenText: string) => void,
+    onStateChange?: (active: boolean, notice?: string) => void
+  ): boolean {
+    if (typeof window === 'undefined') return false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      onStateChange?.(false, "L'écoute vocale continue n'est pas prise en charge par ce navigateur.");
+      return false;
     }
+
+    this.stopHandsFreeListener();
+    this.wakeWordEnabled = true;
+
+    const launchLoop = () => {
+      if (!this.wakeWordEnabled) return;
+      const rec = new SpeechRec();
+      rec.lang = lang;
+      rec.continuous = true;
+      rec.interimResults = false;
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      rec.onresult = (event: any) => {
+        const lastIdx = event.results.length - 1;
+        const transcript: string = (event.results[lastIdx]?.[0]?.transcript || '').trim();
+        if (!transcript) return;
+        const clean = transcript.replace(/^(hey|ok|salut|bonjour)?\s*andrea[,:\s]*/i, '').trim();
+        if (clean.length > 1) {
+          this.playChime('reply');
+          onCommand(clean);
+        }
+      };
+
+      rec.onerror = () => {
+        if (this.wakeWordEnabled) {
+          setTimeout(launchLoop, 450);
+        } else {
+          onStateChange?.(false);
+        }
+      };
+
+      rec.onend = () => {
+        if (this.wakeWordEnabled) {
+          setTimeout(launchLoop, 300);
+        } else {
+          onStateChange?.(false);
+        }
+      };
+
+      this.activeRecognition = rec;
+      try {
+        rec.start();
+        onStateChange?.(true);
+      } catch {
+        this.wakeWordEnabled = false;
+        onStateChange?.(false);
+      }
+    };
+
+    this.playChime('activate');
+    launchLoop();
+    return true;
+  }
+
+  public stopHandsFreeListener(): void {
+    this.wakeWordEnabled = false;
+    if (this.activeRecognition) {
+      try {
+        this.activeRecognition.stop();
+      } catch {}
+      this.activeRecognition = null;
+    }
+  }
+
+  public isHandsFreeActive(): boolean {
+    return this.wakeWordEnabled;
   }
 
   public testVoice(
@@ -283,27 +421,20 @@ class AndreaGeminiVoiceEngine {
     onEnd?: () => void
   ): void {
     const samples: Record<string, string> = {
-      fr: "Bonjour ! Je suis Andrea. Mon moteur vocal est synchronisé avec la diction fluide de Gemini pour vous guider en continu sans interruption.",
-      en: "Hello! I am Andrea. My voice engine is fully fluid and natural, designed to assist you seamlessly.",
-      es: "¡Hola! Soy Andrea. Mi síntesis vocal fluida te acompaña en tus proyectos y creaciones.",
-      de: "Hallo! Ich bin Andrea. Meine Stimme ist natürlich und flüssig, um Sie kontinuierlich zu begleiten.",
-      it: "Ciao! Sono Andrea. La mia voce è naturale e fluida per guidarti senza interruzioni.",
-      pt: "Olá! Eu sou Andrea. Minha voz natural e fluida está pronta para acompanhar você.",
-      nl: "Hallo! Ik ben Andrea. Mijn stem is natuurlijk en vloeiend om je continu te begeleiden.",
-      ar: "مرحباً! أنا أندريا. صوتي طبيعي وسلس لمرافقتك في جميع مشاريعك.",
-      zh: "你好！我是Andrea。我的语音自然流畅，随时为你提供智能指引。",
-      ja: "こんにちは！Andreaです。自然で流暢な音声であなたをサポートします。",
-      ko: "안녕하세요! 안드레아입니다. 자연스럽고 매끄러운 음성으로 여러분을 안내합니다.",
-      ru: "Здравствуйте! Я Андреа. Мой естественный и плавный голос готов помочь вам.",
-      hi: "नमस्ते! मैं एंड्रिया हूँ। मेरी स्वाभाविक और स्पष्ट आवाज़ आपकी सहायता के लिए तैयार है।",
-      tr: "Merhaba! Ben Andrea. Akıcı ve doğal sesimle projelerinizde size eşlik ediyorum.",
-      pl: "Cześć! Jestem Andrea. Mój naturalny i płynny głos jest gotowy, aby Ci towarzyszyć.",
+      fr: "Bonjour ! Je suis Andrea, votre assistante vocale et créative. Mon moteur neuronal est synchronisé pour vous répondre avec fluidité et précision.",
+      en: "Hello! I am Andrea, your voice and creative assistant. My engine is tuned for natural, continuous speech without interruption.",
+      es: "¡Hola! Soy Andrea, tu asistente de voz y creación. Mi motor vocal responde de forma fluida y natural.",
+      de: "Hallo! Ich bin Andrea, Ihre Sprachassistentin. Meine Stimme ist natürlich und flüssig, um Sie direkt zu begleiten.",
+      it: "Ciao! Sono Andrea, la tua assistente vocale e creativa. La mia voce è naturale e fluida per guidarti passo dopo passo.",
+      pt: "Olá! Eu sou Andrea, sua assistente de voz. Minha fala natural e contínua está pronta para ajudar.",
     };
     const sample = samples[lang] || samples.fr;
     this.speak(sample, onEnd, { gender, lang });
   }
 
   public stop(): void {
+    this.queueGenerationId++;
+    this.speechQueue = [];
     this.stopHeartbeat();
     if (!this.synth) return;
     try {
@@ -317,5 +448,5 @@ class AndreaGeminiVoiceEngine {
   }
 }
 
-export const andreaVoice = new AndreaGeminiVoiceEngine();
+export const andreaVoice = new AndreaVoiceAssistantEngine();
 export const beaVoice = andreaVoice;

@@ -2,6 +2,7 @@ import React from 'react';
 import {
   MessageSquare,
   Film,
+  FolderOpen,
   CreditCard,
   Globe,
   Sliders,
@@ -10,7 +11,7 @@ import {
 } from 'lucide-react';
 import { PlanType } from '../types';
 
-export type MainNavTab = 'discussion' | 'montage' | 'tarifs' | 'memoire' | 'parametres';
+export type MainNavTab = 'discussion' | 'montage' | 'projets' | 'tarifs' | 'memoire' | 'parametres';
 
 interface AndreaSidebarProps {
   activeTab: MainNavTab;
@@ -19,6 +20,8 @@ interface AndreaSidebarProps {
   displayName: string;
   plan: PlanType;
   collapsed?: boolean;
+  isLoggedIn?: boolean;
+  projectCount?: number;
 }
 
 export const AndreaSidebar: React.FC<AndreaSidebarProps> = ({
@@ -28,6 +31,8 @@ export const AndreaSidebar: React.FC<AndreaSidebarProps> = ({
   displayName,
   plan,
   collapsed = false,
+  isLoggedIn = false,
+  projectCount = 0,
 }) => {
   const PLAN_TAGS: Record<PlanType, { label: string; color: string }> = {
     free: { label: 'FREE', color: 'bg-[#10b981]/20 text-[#10b981] border-[#10b981]/40' },
@@ -38,29 +43,39 @@ export const AndreaSidebar: React.FC<AndreaSidebarProps> = ({
 
   const planTag = PLAN_TAGS[plan] || PLAN_TAGS.free;
 
-  const navItems = [
+  const navItems: Array<{ id: MainNavTab; label: string; icon: typeof MessageSquare; badge?: number }> = [
     {
-      id: 'discussion' as MainNavTab,
+      id: 'discussion',
       label: 'Discussion',
       icon: MessageSquare,
     },
     {
-      id: 'montage' as MainNavTab,
+      id: 'montage',
       label: 'Montage',
       icon: Film,
     },
+    ...(isLoggedIn
+      ? [
+          {
+            id: 'projets' as MainNavTab,
+            label: 'Projets',
+            icon: FolderOpen,
+            badge: projectCount,
+          },
+        ]
+      : []),
     {
-      id: 'tarifs' as MainNavTab,
+      id: 'tarifs',
       label: 'Offres & Tarifs',
       icon: CreditCard,
     },
     {
-      id: 'memoire' as MainNavTab,
+      id: 'memoire',
       label: 'Mémoire',
       icon: Globe,
     },
     {
-      id: 'parametres' as MainNavTab,
+      id: 'parametres',
       label: 'Paramètres',
       icon: Sliders,
     },
@@ -151,7 +166,16 @@ export const AndreaSidebar: React.FC<AndreaSidebarProps> = ({
                 }`}
               >
                 <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#a78bfa]' : 'text-slate-400'}`} />
-                {!collapsed && <span className="hidden md:inline truncate">{item.label}</span>}
+                {!collapsed && (
+                  <span className="hidden md:flex items-center justify-between flex-1 min-w-0">
+                    <span className="truncate">{item.label}</span>
+                    {typeof item.badge === 'number' && item.badge > 0 && (
+                      <span className="text-[10px] font-mono tabular-nums text-slate-400 ml-1">
+                        {item.badge}
+                      </span>
+                    )}
+                  </span>
+                )}
               </button>
             );
           })}

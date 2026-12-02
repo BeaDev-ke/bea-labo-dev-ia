@@ -12,10 +12,6 @@ import { SubtitleCue, VoiceGenerationOptions, VoiceGenerationResult } from '../t
  * Génération de la voix off humaine
  */
 function getVoiceHfToken(): string {
-  if (typeof window !== 'undefined') {
-    const saved = localStorage.getItem('andrea_hf_token');
-    if (saved && saved.trim()) return saved.trim();
-  }
   const envToken = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_HF_TOKEN : '';
   return typeof envToken === 'string' ? envToken.trim() : '';
 }
@@ -221,7 +217,7 @@ function audioBufferToWav(buffer: AudioBuffer): Blob {
 
 /**
  * Transcription Whisper automatique pour sous-titres précis
- * Format adapté au format vertical 9:16 (TikTok, Reels, Shorts)
+ * Format adapté au format vertical 9:16 mobile
  */
 export async function generateWhisperSubtitles(
   text: string,

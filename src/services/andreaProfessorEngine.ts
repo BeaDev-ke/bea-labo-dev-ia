@@ -47,10 +47,10 @@ const LANG_GREETING: Record<AppLanguage, { hello: string; askFollow: string; mod
     askFollow: 'Gostaria de aprofundar algum ponto específico ou prefere que eu adapte o meu estilo (mais lúdico, mais direto ou com desafios)?',
     modeUpdated: 'Ajustei o meu estilo de resposta conforme o seu pedido.',
   },
-  ar: {
-    hello: 'مرحباً',
-    askFollow: 'هل تود أن نتعمق في نقطة محددة، أم تفضل أن أغيّر أسلوبي ليكون أكثر متعة أو اختصاراً؟',
-    modeUpdated: 'لقد قمت بتكييف أسلوب إجابتي وفقاً لطلبك.',
+  it: {
+    hello: 'Ciao',
+    askFollow: 'Vuoi approfondire un punto specifico o preferisci che adatti il mio stile (più giocoso, più conciso o con sfide pratiche)?',
+    modeUpdated: 'Ho adattato il mio stile di risposta alla tua richiesta.',
   },
 };
 
@@ -216,23 +216,23 @@ export function buildProfessorResponse(prompt: string, ctx: ProfessorEngineConte
     };
   }
 
-  // Réponse en arabe si langue = ar
-  if (language === 'ar') {
+  // Réponse en italien si langue = it
+  if (language === 'it') {
     if (nextStyle === 'jeu_creatif') {
       return {
         nextStyle,
         text:
-          `${langPack.hello} ${name}، إليك أفكار ألعاب مبتكرة تعتمد على آليات ذكية:\n\n` +
-          `• **صدى الزمن** — كل حركة تقوم بها تترك صدىً بعد ٤ ثوانٍ تتعاون معه لحل الألغاز.\n` +
-          `• **إشارة مشفّرة** — لعبة استنتاج سريعة باستخدام أربعة رموز بصرية فقط.\n\n` +
-          `أي فكرة تفضل أن نطوّرها معاً يا ${name}؟`,
+          `${langPack.hello} ${name}, ecco alcune idee originali di giochi incentrate sulla psicologia del giocatore:\n\n` +
+          `• **Eco Cronos** — Un puzzle game in cui le tue azioni di 4 secondi fa collaborano con te per sbloccare porte.\n` +
+          `• **Segnale Nascosto** — Deduzione rapida usando solo quattro simboli visivi essenziali.\n\n` +
+          `Quale concetto vuoi sviluppare insieme, ${name}?`,
       };
     }
     return {
       nextStyle,
       text:
-        `${langPack.hello} ${name}. دعنا ندرس « ${prompt.slice(0, 70)} » بأسلوب تعليمي واضح ومتعمق.\n\n` +
-        `لفهم أي موضوع بعمق — سواء في مجالك (${userProfile}) أو في المشاريع الإبداعية — نبدأ بفهم المبدأ الأساسي الذي يحرك النتيجة، ثم نختبر فرضية واحدة ملموسة لنلاحظ أثرها الفعلي قبل الانتقال للخطوة التالية.\n\n` +
+        `${langPack.hello} ${name}. Analizziamo « ${prompt.slice(0, 70)} » con chiarezza e rigore.\n\n` +
+        `Per padroneggiare davvero qualsiasi tema nel tuo ambito (${userProfile}), conviene comprendere prima il meccanismo profondo dietro il risultato, testando una variabile alla volta e osservando la reazione concreta.\n\n` +
         `${langPack.askFollow}`,
     };
   }

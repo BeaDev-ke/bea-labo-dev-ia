@@ -19,7 +19,7 @@ export const ProjectsPage: React.FC<{ onOpenApp?: () => void; onOpenMontage?: ()
   const [projects, setProjects] = useState<CodeProject[]>([
     {
       id: 'p_1',
-      title: 'Campagne Rétention TikTok (Wan 2.1)',
+      title: 'Campagne Rétention 9:16 (Wan 2.1)',
       language: 'video 9:16',
       updatedAt: 'Il y a 20 min',
       code: 'Accroche virale + Caméra Orbit 360° + Voix F5-TTS + Whisper SRT',

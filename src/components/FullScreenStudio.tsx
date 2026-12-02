@@ -210,13 +210,13 @@ export const FullScreenStudio: React.FC<FullScreenStudioProps> = ({ onBackToApp 
   const [subtitleText, setSubtitleText] = useState('3 règles psychologiques appliquées au quotidien');
   const [showSubtitle, setShowSubtitle] = useState(true);
 
-  // Captions / Subtitles (CapCut style)
+  // Captions / Subtitles
   const [captionStyle, setCaptionStyle] = useState<SubtitleStyle>('impact_yellow');
   const [captionHighlight, setCaptionHighlight] = useState<'none' | 'word' | 'pulse' | 'box'>('word');
   const [captionText, setCaptionText] = useState('LE SECRET QUE PERSONNE NE PARTAGE');
   const [showCaption, setShowCaption] = useState(true);
 
-  // Filters & Adjustments (CapCut style)
+  // Filters & Adjustments
   const [brightness, setBrightness] = useState(100); // 50 to 150
   const [contrast, setContrast] = useState(105);   // 50 to 150
   const [saturation, setSaturation] = useState(115); // 0 to 200
@@ -568,7 +568,7 @@ export const FullScreenStudio: React.FC<FullScreenStudioProps> = ({ onBackToApp 
         ctx.fillText(badge, badgeX + 18, badgeY + 4);
       }
 
-      // Watermark CapCut style en bas à droite : "made with Andrea AI"
+      // Signature discrète en bas à droite : "made with Andrea AI"
       ctx.font = `bold ${Math.round(width * 0.024)}px system-ui, sans-serif`;
       ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
       ctx.textAlign = 'right';
@@ -790,7 +790,7 @@ export const FullScreenStudio: React.FC<FullScreenStudioProps> = ({ onBackToApp 
       {/* 2. BODY AREA: LEFT TOOLBAR TABS + SIDEBAR CONTROLS + CENTER CANVAS */}
       <div className="flex-1 flex overflow-hidden">
         
-        {/* LEFT TOOLBAR TABS (CAPCUT & STUDIO STYLE) */}
+        {/* LEFT TOOLBAR TABS (STUDIO STYLE) */}
         <aside className="w-16 sm:w-20 bg-[#110d24] border-r border-[#5A33FF22] flex flex-col items-center py-3 gap-2 shrink-0 z-20">
           <button
             onClick={() => setActiveTab('frames')}
@@ -1708,7 +1708,7 @@ export const FullScreenStudio: React.FC<FullScreenStudioProps> = ({ onBackToApp 
                 </div>
               )}
 
-              {/* OVERLAY: DYNAMIC CAPTIONS / SOUS-TITRES (CapCut style) */}
+              {/* OVERLAY: DYNAMIC CAPTIONS / SOUS-TITRES */}
               {showCaption && captionText && (
                 <div className="absolute inset-x-3 bottom-24 z-20 pointer-events-none flex justify-center">
                   {captionStyle === 'impact_yellow' && (

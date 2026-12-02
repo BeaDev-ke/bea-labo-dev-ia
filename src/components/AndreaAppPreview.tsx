@@ -116,7 +116,7 @@ export const AndreaAppPreview: React.FC<AndreaAppPreviewProps> = ({
   const [enableWebSearch, setEnableWebSearch] = useState<boolean>(true);
   const [isLoadingResponse, setIsLoadingResponse] = useState<boolean>(false);
   
-  // WhatsApp-style automatic scroll to latest message
+  // Automatic scroll to latest message
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   // Onglet initial pour AiSettingsPanel lors de la redirection depuis Mémoire
@@ -126,7 +126,7 @@ export const AndreaAppPreview: React.FC<AndreaAppPreviewProps> = ({
   const chatFileInputRef = useRef<HTMLInputElement>(null);
   const [chatAttachment, setChatAttachment] = useState<{ name: string; type: string; url: string; size: number } | null>(null);
 
-  // Modale de partage de discussion vers applications (WhatsApp, Telegram, etc.)
+  // Modale de partage de discussion
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [shareTextContent, setShareTextContent] = useState('');
 
@@ -211,7 +211,7 @@ export const AndreaAppPreview: React.FC<AndreaAppPreviewProps> = ({
   // Mobile drawer state
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Profile State (sans aucun client test Alexandre)
+  // Profile State
   const [userProfile, setUserProfile] = useState<UserProfile>(() => {
     if (currentUser) {
       if (currentUser.displayName?.toLowerCase().includes('alex') || currentUser.email?.toLowerCase().includes('alex')) {
@@ -295,7 +295,7 @@ Veux-tu qu'on applique cette trame directement à ton prochain sujet ?`,
     },
   ]);
 
-  // Auto-scroll to bottom like WhatsApp whenever messages change
+  // Auto-scroll to bottom whenever messages change
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
@@ -969,7 +969,7 @@ if __name__ == "__main__":
           </div>
         )}
 
-        {/* 1. CHAT VIEW (WHATSAPP LAYOUT : Case d'envoi toujours visible en bas, conversation qu'on remonte) */}
+        {/* 1. CHAT VIEW (Case d'envoi toujours visible en bas, conversation qu'on remonte) */}
         {currentPage === 'chat' && (
           <div className="flex-1 flex flex-col h-full overflow-hidden relative">
             
@@ -1137,7 +1137,7 @@ if __name__ == "__main__":
                         <button
                           onClick={() => handleShareDiscussion(msg)}
                           className="p-1.5 rounded-lg bg-[#2a2057] hover:bg-[#372b6e] border border-[#5A33FF33] text-[#c4b5fd] hover:text-white transition"
-                          title="Partager ce message (WhatsApp, Telegram, etc.)"
+                          title="Partager ce message"
                         >
                           <Share2 className="w-3.5 h-3.5" />
                         </button>
@@ -1177,7 +1177,7 @@ if __name__ == "__main__":
               </div>
             </div>
 
-            {/* CASE ENVOYER UN MESSAGE STRICTEMENT ANCRÉE EN BAS (STYLE WHATSAPP ÉPURÉ AVEC BOUTON + POUR JOINDRE DES FICHIERS) */}
+            {/* CASE ENVOYER UN MESSAGE STRICTEMENT ANCRÉE EN BAS (AVEC BOUTON + POUR JOINDRE DES FICHIERS) */}
             <div className="p-3 md:p-4 bg-[#100b24] border-t border-[#5A33FF22] shrink-0 z-20">
               <div className="max-w-4xl mx-auto w-full space-y-2">
                 
@@ -1824,7 +1824,7 @@ if __name__ == "__main__":
           </div>
         )}
 
-        {/* MODAL DE PARTAGE DE DISCUSSION SUR APPLIS DE DISCUSSION (WHATSAPP, TELEGRAM, ETC.) */}
+        {/* MODAL DE PARTAGE DE DISCUSSION */}
         {isShareModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in">
             <div className="bg-[#191136] border-2 border-purple-500/50 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
@@ -1842,28 +1842,10 @@ if __name__ == "__main__":
               </div>
 
               <p className="text-xs text-purple-200/90 leading-relaxed">
-                Transmettez cet échange inspirant directement sur vos applications de messagerie :
+                Transmettez ou exportez cet échange :
               </p>
 
               <div className="grid grid-cols-2 gap-2.5 pt-1">
-                <a
-                  href={`https://api.whatsapp.com/send?text=${encodeURIComponent(shareTextContent)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/40 text-emerald-200 text-xs font-bold transition shadow"
-                >
-                  <span>💬 WhatsApp</span>
-                </a>
-
-                <a
-                  href={`https://t.me/share/url?url=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin : '')}&text=${encodeURIComponent(shareTextContent)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-sky-600/30 hover:bg-sky-600/50 border border-sky-500/40 text-sky-200 text-xs font-bold transition shadow"
-                >
-                  <span>✈️ Telegram</span>
-                </a>
-
                 <a
                   href={`mailto:?subject=${encodeURIComponent("Discussion Andrea AI - Accompagnement à la réussite")}&body=${encodeURIComponent(shareTextContent)}`}
                   className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-purple-600/30 hover:bg-purple-600/50 border border-purple-500/40 text-purple-200 text-xs font-bold transition shadow"
@@ -2221,7 +2203,7 @@ if __name__ == "__main__":
                       💻
                     </div>
                     <div>
-                      <h4 className="text-sm font-bold text-white">Application de Bureau Autonome (Style ChatGPT Desktop)</h4>
+                      <h4 className="text-sm font-bold text-white">Application de Bureau Autonome</h4>
                       <p className="text-[11px] text-zinc-400">Installez votre site en logiciel indépendant sans barre de navigateur sur Windows, macOS et Linux.</p>
                     </div>
                   </div>
