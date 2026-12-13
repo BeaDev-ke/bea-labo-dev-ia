@@ -15,7 +15,6 @@ import {
   Share2,
   Mic,
   Edit2,
-  Code2,
   Film,
   Image as ImageIcon,
   X,
@@ -32,13 +31,13 @@ import {
   Layers,
   Wand2,
 } from 'lucide-react';
-import { AspectRatio, ChatMessage, OpuscarStyleId, AppLanguage, ClipTransitionType, VideoMusicAnalysisResult } from '../types';
+import { AspectRatio, ChatMessage, OpuscarStyleId, AppLanguage, ClipTransitionType, PlanType, VideoMusicAnalysisResult } from '../types';
 import {
   generateImageZImageTurbo,
   generateTalkingAvatar,
 } from '../services/videoService';
 import { generateVoice, generateWhisperSubtitles } from '../services/voiceService';
-import { runOpuscarSkill, runReplicaSkill, generateAppCodeFromPrompt, runResearchSkill } from '../services/andreaSkillsService';
+import { runOpuscarSkill, runResearchSkill } from '../services/andreaSkillsService';
 import { sendOpenRouterChat } from '../services/openRouterService';
 import {
   AndreaConversationStyle,
@@ -78,7 +77,6 @@ import { VideoPlayer916 } from './VideoPlayer916';
 import { AnimatedVisualCard } from './AnimatedVisualCard';
 import { VideoMusicAnalysisCard } from './VideoMusicAnalysisCard';
 import { ChatCreativeDrawer } from './ChatCreativeDrawer';
-import { ActiveCodeProject } from './CodeWorkspacePage';
 import {
   WorkspaceConfig,
   interpretChameleonWorkspaceCommand,
@@ -95,11 +93,11 @@ interface AndreaChatProps {
   userProfile?: string;
   displayName?: string;
   language?: AppLanguage;
+  plan?: PlanType;
   isLoggedIn?: boolean;
   userEmail?: string;
   initialMessages?: ChatMessage[];
   onLiveSaveMessages?: (messages: ChatMessage[]) => void;
-  onOpenCodeBuilder?: (project: ActiveCodeProject) => void;
   workspaceConfig?: WorkspaceConfig;
   onUpdateWorkspaceConfig?: (next: WorkspaceConfig) => void;
   pluginsState?: PluginsState;
@@ -123,8 +121,8 @@ export const STARTER_CARDS: Record<string, string[]> = {
   ],
   createur: [
     'Comprendre la psychologie de rétention sur les vidéos 9:16',
-    'Donne-moi des idées de jeu originales et interactives',
-    'Créer un site vitrine ou une application web interactive',
+    'Analyser pourquoi une musique ou une vidéo capte l’attention',
+    'Créer un montage rythmé avec modèles illustrés & Z-Image',
   ],
   etudiant: [
     'Comprendre comment mémoriser un cours complexe durablement',
@@ -162,11 +160,11 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
   userProfile = 'createur',
   displayName = 'Utilisateur',
   language = 'fr',
+  plan = 'free',
   isLoggedIn = false,
   userEmail = '',
   initialMessages = [],
   onLiveSaveMessages,
-  onOpenCodeBuilder,
   workspaceConfig,
   onUpdateWorkspaceConfig,
   pluginsState,
@@ -338,8 +336,8 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
     ],
     createur: [
       'Retention psychology for high-performing 9:16 videos',
-      'Give me original interactive game concepts',
-      'Create a modern landing page or web application',
+      'Analyze why a music track or viral video holds attention',
+      'Create a rhythmic edit with illustrated templates & Z-Image',
     ],
     etudiant: [
       'How to retain complex coursework using cognitive science',
@@ -347,9 +345,9 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
       'Explain a difficult concept step by step',
     ],
     developpeur: [
-      'Architect a clean full-stack web application',
-      'Debug and simplify a complex component step by step',
-      'Create a custom interactive web app in live preview',
+      'Analyze the rhythm and structure of a visual story',
+      'Break down a complex technical concept step by step',
+      'Create a dynamic animated visual for a presentation',
     ],
   };
 
@@ -459,27 +457,6 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
 
     const lower = effectiveText.toLowerCase();
 
-    const isSiteOrAppRequest =
-      lower.includes('créer un site') ||
-      lower.includes('crée un site') ||
-      lower.includes('cree un site') ||
-      lower.includes('fais un site') ||
-      lower.includes('site web') ||
-      lower.includes('page web') ||
-      lower.includes('landing page') ||
-      lower.includes('créer une app') ||
-      lower.includes('crée une app') ||
-      lower.includes('cree une app') ||
-      lower.includes('créer une application') ||
-      lower.includes('crée une application') ||
-      lower.includes('fais une app') ||
-      lower.includes('application web') ||
-      lower.includes('code un site') ||
-      lower.includes('code une app') ||
-      lower.includes('cloner') ||
-      lower.includes('reproduire') ||
-      lower.includes('rebrand');
-
     // Questions / demandes d'explication : toujours une vraie réponse écrite, jamais une génération média
     const isExplainIntent =
       /^(comment|pourquoi|qu'est|qu’est|quel|quelle|quels|quelles|c'est quoi|explique|expliquer|peux-tu|peux tu|pourrais-tu|aide-moi|aide moi|donne-moi des (idées|conseils)|comprendre)/.test(lower.trim()) ||
@@ -542,7 +519,6 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
       !isRemoveBgRequest &&
       !isEnhanceQualityRequest &&
       !isPhotoTextSkillRequest &&
-      !isSiteOrAppRequest &&
       !isIllustrateRequest &&
       (asksToMake('image|images|photo|photos|visuel|visuels|dessin|affiche|logo|miniature') ||
         lower.includes('génère une image') ||
@@ -580,12 +556,11 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
       lower.includes('réutiliser cette méthode') ||
       lower.includes('reutiliser cette methode');
 
-    const isReverseEngineerRequest = !isSiteOrAppRequest && asksToAnalyzeMedia;
+    const isReverseEngineerRequest = asksToAnalyzeMedia;
 
     const isAnimatedVisualRequest =
       overrideMode === 'animated_visual' ||
-      (!isSiteOrAppRequest &&
-        !isExplainIntent &&
+      (!isExplainIntent &&
         !isReverseEngineerRequest &&
         (lower.includes('visuel animé') ||
           lower.includes('visuel anime') ||
@@ -612,8 +587,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
     const isVideoRequest =
       overrideMode === 'video_or_assemble' ||
       hasMediaAssemblyCue ||
-      (!isSiteOrAppRequest &&
-        !isIllustrateRequest &&
+      (!isIllustrateRequest &&
         !isAvatarRequest &&
         !isExplainIntent &&
         !isReverseEngineerRequest &&
@@ -624,7 +598,6 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           /(mouvement de caméra|mouvement de camera|travelling|plan orbital)/.test(lower)));
 
     const isResearchRequest =
-      !isSiteOrAppRequest &&
       !isRemoveBgRequest &&
       !isEnhanceQualityRequest &&
       !isPhotoTextSkillRequest &&
@@ -638,50 +611,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
       );
 
     try {
-      if (isSiteOrAppRequest) {
-        const isCloneIntent =
-          lower.includes('cloner') ||
-          lower.includes('reproduire') ||
-          lower.includes('rebrand') ||
-          lower.includes('replica');
-        setLiveQueueStatus(
-          isCloneIntent
-            ? "Andrea analyse et reconstruit l'architecture complète du projet..."
-            : "Andrea conçoit l'architecture et le code interactif..."
-        );
-        await new Promise((r) => setTimeout(r, 350));
-        const replicaPlan = isCloneIntent ? await runReplicaSkill(textToSend) : undefined;
-        const { title, html, files, summary, audit } = generateAppCodeFromPrompt(textToSend);
-        setLiveQueueStatus(null);
-
-        const project: ActiveCodeProject = {
-          id: `proj_${Date.now()}`,
-          title: replicaPlan?.brandName || title,
-          prompt: textToSend,
-          html: replicaPlan?.generatedHtml || html,
-          files,
-          audit,
-          history: [
-            { role: 'user', text: textToSend },
-            { role: 'andrea', text: summary },
-          ],
-        };
-
-        appendMessagesAndFocusLast([
-          {
-            id: `andrea_code_${Date.now()}`,
-            sender: 'andrea',
-            text: `${displayName}, j'ai généré votre projet **${project.title}** et ouvert l'espace Code & Aperçu en direct.`,
-            replica: replicaPlan,
-            attachmentName: 'code_project_opened',
-            timestamp: Date.now(),
-          },
-        ]);
-
-        if (onOpenCodeBuilder) {
-          onOpenCodeBuilder(project);
-        }
-      } else if (isRemoveBgRequest || isEnhanceQualityRequest) {
+      if (isRemoveBgRequest || isEnhanceQualityRequest) {
         const lastImgMsg = [...messages].reverse().find((m) => Boolean(m.imageUrl));
         let sourceUrl = '';
         if (currentFile && currentFile.type.startsWith('image/')) {
@@ -1210,6 +1140,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
       {isAtelierOpen && (
         <ChatCreativeDrawer
           onClose={() => setIsAtelierOpen(false)}
+          plan={plan}
           orderedFiles={orderedFiles}
           onAddFiles={handleAddOrderedFiles}
           onAddGeneratedScene={(item) => setOrderedFiles((prev) => [...prev, item])}
@@ -1279,10 +1210,10 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                   ? 'bg-[#2a2057] border-amber-400/60 text-amber-300'
                   : 'bg-[#231a4a] hover:bg-[#2a2057] border-[#5A33FF55] text-slate-200'
               }`}
-              title={isStudentRole ? 'Biais cognitifs & planning de révisions' : 'Indice psychologie du jour'}
+              title={isStudentRole ? 'Biais cognitifs & planning de révisions' : 'Conseil psychologie du jour'}
             >
               <Lightbulb className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-              <span>{language === 'en' ? 'Hint' : 'Indice'}</span>
+              <span>{language === 'en' ? 'Psych Tip' : 'Conseil Psy'}</span>
             </button>
 
             {isStudentRole && (
@@ -1409,7 +1340,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowHintBanner(false)}
-                  aria-label="Masquer l’indice"
+                  aria-label="Masquer le conseil psy"
                   className="p-1 text-slate-400 hover:text-white cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -1435,19 +1366,19 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                   </div>
                   <div className="text-[11px] sm:text-xs text-[#c4b5fd]">
                     {language === 'en'
-                      ? 'Your strategic & creative assistant: clear explanations, real-time style adaptation, 9:16 video creation, and web app building.'
-                      : "Votre assistante stratégique & créative : explications détaillées, adaptation du style en direct, création de vidéos 9:16 et d'applications."}
+                      ? 'Your strategic & creative assistant: clear explanations, rhythmic 9:16 editing, music analysis, and behavioral visuals.'
+                      : 'Votre assistante stratégique & créative : explications détaillées, montage 9:16 rythmé, analyse vidéo/musique et visuels animés.'}
                   </div>
                 </div>
               </div>
               <p className="text-xs sm:text-sm text-slate-200 leading-relaxed mt-2">
                 {language === 'en' ? (
                   <>
-                    Ask any question for an in-depth explanation, adjust my style anytime, illustrate text into video, or open <strong>Code &amp; Preview</strong> to build a website or web app.
+                    Ask any question for an in-depth explanation, open <strong>Montage</strong> to assemble your media with illustrated templates and music, or ask me to analyze why a clip works.
                   </>
                 ) : (
                   <>
-                    Posez votre question pour recevoir une explication approfondie, demandez-moi d'ajuster mon style (idées de jeu, quiz, plus court), d'illustrer votre texte en vidéo ou d'ouvrir l'espace <strong>Code &amp; Aperçu</strong> pour créer un site ou une application.
+                    Posez votre question pour recevoir une explication approfondie, ouvrez <strong>Montage</strong> pour assembler vos médias avec des modèles illustrés et musiques, ou demandez-moi d&apos;analyser ce qui fonctionne dans une vidéo ou musique.
                   </>
                 )}
               </p>
@@ -2006,16 +1937,6 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                       >
                         <Film className="w-3.5 h-3.5 text-purple-400" />
                         <span>Créer une vidéo Z-Image de zéro</span>
-                      </button>
-                      <button
-                        onClick={() => {
-                          setShowPlusPopover(false);
-                          handleSendMessage('Créer un site web moderne pour mon activité');
-                        }}
-                        className="w-full py-1.5 px-2.5 bg-[#201844] hover:bg-[#2a2057] text-left text-slate-200 rounded-lg font-medium flex items-center gap-2 cursor-pointer"
-                      >
-                        <Code2 className="w-3.5 h-3.5 text-sky-400" />
-                        <span>Créer un site ou une app</span>
                       </button>
                       <button
                         onClick={() => {

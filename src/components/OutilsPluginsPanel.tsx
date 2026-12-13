@@ -27,11 +27,13 @@ import {
   savePluginsState,
   syncProjectsToCloudFolderOrDownload,
 } from '../services/pluginsService';
+import { ToolConnectorIllustration } from './ToolConnectorIllustration';
 
 interface OutilsPluginsPanelProps {
   pluginsState: PluginsState;
   onChangePlugins: (next: PluginsState) => void;
   userEmail?: string;
+  deferSave?: boolean;
   onRunRoutine?: (stepsCommand: string, routineName: string) => void;
   onImportMediaFromUrl?: (url: string, title: string) => void;
   onAfterDone?: () => void;
@@ -49,6 +51,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
   pluginsState,
   onChangePlugins,
   userEmail = '',
+  deferSave = false,
   onRunRoutine,
   onImportMediaFromUrl,
   onAfterDone,
@@ -67,6 +70,10 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
   const cloudRestoreInputRef = useRef<HTMLInputElement>(null);
 
   const commit = (next: PluginsState) => {
+    if (deferSave) {
+      onChangePlugins(next);
+      return;
+    }
     const saved = savePluginsState(next);
     onChangePlugins(saved);
   };
@@ -202,6 +209,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
           {/* Outil 1 : Détecteur de silences & rythme */}
           <div className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-3">
+            <ToolConnectorIllustration kind="silenceRhythmDetector" pluginsState={pluginsState} />
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Activity className="w-4 h-4 text-sky-400 shrink-0" />
@@ -295,6 +303,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
 
           {/* Outil 2 : Synchronisation Cloud & Drive */}
           <div className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-3">
+            <ToolConnectorIllustration kind="cloudDriveSync" pluginsState={pluginsState} />
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Cloud className="w-4 h-4 text-sky-400 shrink-0" />
@@ -377,6 +386,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
 
           {/* Outil 3 : Audit Accessibilité & Lisibilité */}
           <div className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-3">
+            <ToolConnectorIllustration kind="accessibilityAudit" pluginsState={pluginsState} />
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Eye className="w-4 h-4 text-sky-400 shrink-0" />
@@ -457,6 +467,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
 
           {/* Outil 4 : Charte & Identité de marque */}
           <div className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-3">
+            <ToolConnectorIllustration kind="brandKit" pluginsState={pluginsState} />
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Palette className="w-4 h-4 text-sky-400 shrink-0" />
@@ -568,6 +579,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
 
           {/* Outil 5 : Voix & Sous-titres Pro */}
           <div className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-3">
+            <ToolConnectorIllustration kind="voiceSubtitlesPro" pluginsState={pluginsState} />
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Mic className="w-4 h-4 text-sky-400 shrink-0" />
@@ -661,6 +673,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
 
           {/* Outil 6 : Kits d'Export Multi-formats */}
           <div className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-3">
+            <ToolConnectorIllustration kind="exportKits" pluginsState={pluginsState} />
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Film className="w-4 h-4 text-sky-400 shrink-0" />
@@ -733,6 +746,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
 
           {/* Outil 7 : Flux Web & Webhooks HTTPS */}
           <div className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-3 lg:col-span-2">
+            <ToolConnectorIllustration kind="cloudWebhooks" pluginsState={pluginsState} />
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Globe className="w-4 h-4 text-sky-400 shrink-0" />
@@ -852,6 +866,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
             onSubmit={handleCreateRoutine}
             className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-2.5"
           >
+            <ToolConnectorIllustration kind="customRoutines" pluginsState={pluginsState} />
             <div className="font-extrabold text-white flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-300" />
               <span>Créer une compétence sur-mesure (Routine Andrea)</span>

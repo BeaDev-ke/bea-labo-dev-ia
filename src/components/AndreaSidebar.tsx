@@ -8,10 +8,17 @@ import {
   Plus,
   GripVertical,
   User,
+  Palette,
 } from 'lucide-react';
 import { PlanType } from '../types';
 
-export type MainNavTab = 'discussion' | 'projets' | 'tarifs' | 'memoire' | 'parametres';
+export type MainNavTab =
+  | 'discussion'
+  | 'projets'
+  | 'tarifs'
+  | 'memoire'
+  | 'personnalisation'
+  | 'parametres';
 
 interface AndreaSidebarProps {
   activeTab: MainNavTab;
@@ -34,6 +41,7 @@ const DEFAULT_NAV_ORDER: MainNavTab[] = [
   'projets',
   'tarifs',
   'memoire',
+  'personnalisation',
   'parametres',
 ];
 
@@ -71,7 +79,8 @@ export const AndreaSidebar: React.FC<AndreaSidebarProps> = ({
     projets: { id: 'projets', label: 'Projets', icon: FolderOpen, badge: projectCount, visible: Boolean(isLoggedIn) },
     tarifs: { id: 'tarifs', label: 'Offres & Tarifs', icon: CreditCard, visible: true },
     memoire: { id: 'memoire', label: 'Mémoire', icon: Globe, visible: true },
-    parametres: { id: 'parametres', label: 'Personnalisation', icon: Sliders, visible: true },
+    personnalisation: { id: 'personnalisation', label: 'Personnalisation', icon: Palette, visible: true },
+    parametres: { id: 'parametres', label: 'Paramètres', icon: Sliders, visible: true },
   };
 
   const effectiveOrder = navOrder.length ? navOrder : DEFAULT_NAV_ORDER;

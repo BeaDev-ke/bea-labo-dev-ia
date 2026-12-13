@@ -1,7 +1,13 @@
 import { AspectRatio, AudioTrackClip, ChatMessage, SubtitleCue, VideoScene } from '../types';
 import { StudioSlidePage } from './andreaMontageAgent';
 import { OnlineMusicTrack } from './musicSearchService';
-import { ActiveCodeProject } from '../components/CodeWorkspacePage';
+
+export interface ActiveCodeProject {
+  id: string;
+  title: string;
+  htmlCode: string;
+  summary?: string;
+}
 
 export type LiveProjectType = 'montage' | 'code' | 'discussion';
 

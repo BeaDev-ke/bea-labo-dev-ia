@@ -2410,7 +2410,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                     }
                     className="px-2.5 py-1 rounded-lg bg-[#0d122c] hover:bg-[#172152] border border-[#273473] text-[11px] font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
                   >
-                    Autre indice
+                    Autre conseil
                   </button>
                   <button
                     type="button"
@@ -2424,7 +2424,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowMontageHintBox(false)}
-                    aria-label="Fermer l’indice"
+                    aria-label="Fermer le conseil"
                     className="p-1 text-slate-400 hover:text-white cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />

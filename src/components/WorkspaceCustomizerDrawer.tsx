@@ -36,7 +36,7 @@ interface WorkspaceCustomizerDrawerProps {
 
 const MODULE_LABELS: Array<{ id: WorkspaceModuleId; label: string; desc: string }> = [
   { id: 'andrea_chat', label: 'Discussion avec Andrea', desc: 'Colonne ou fenêtre d’instructions directes' },
-  { id: 'hint_banner', label: 'Case Indice (Lampe)', desc: 'Conseils attention et astuces du jour' },
+  { id: 'hint_banner', label: 'Case Conseil Psy (Lampe)', desc: 'Méthodes psy et conseils attention du jour' },
   { id: 'shortcuts_dock', label: 'Dock de Raccourcis Rapides', desc: 'Actions en 1 clic dans le studio' },
   { id: 'timeline', label: 'Timeline Multi-pistes', desc: 'Scènes vidéo et pistes audio superposables' },
   { id: 'audio_panel', label: 'Panneau Musiques & Sons', desc: 'Bibliothèque musicale, bruitages et mixeur' },

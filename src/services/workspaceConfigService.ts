@@ -415,12 +415,22 @@ export function interpretChameleonWorkspaceCommand(
     actions.push('panneau Musiques & Sons + pistes audio affichés');
   }
 
-  if (lower.includes('masque l’indice') || lower.includes("masque l'indice") || lower.includes('cache l’indice')) {
+  if (
+    lower.includes('masque le conseil') ||
+    lower.includes('cache le conseil') ||
+    lower.includes('masque l’indice') ||
+    lower.includes("masque l'indice") ||
+    lower.includes('cache l’indice')
+  ) {
     next.visibleModules.hint_banner = false;
-    actions.push('case Indice masquée');
-  } else if (lower.includes('affiche l’indice') || lower.includes("affiche l'indice")) {
+    actions.push('case Conseil Psy masquée');
+  } else if (
+    lower.includes('affiche le conseil') ||
+    lower.includes('affiche l’indice') ||
+    lower.includes("affiche l'indice")
+  ) {
     next.visibleModules.hint_banner = true;
-    actions.push('case Indice affichée');
+    actions.push('case Conseil Psy affichée');
   }
 
   if (lower.includes('compact')) {

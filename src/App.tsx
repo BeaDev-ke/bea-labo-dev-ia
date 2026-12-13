@@ -2,11 +2,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { AndreaHeader } from './components/AndreaHeader';
 import { AndreaSidebar, MainNavTab } from './components/AndreaSidebar';
 import { AndreaChat } from './components/AndreaChat';
-import { CodeWorkspacePage, ActiveCodeProject } from './components/CodeWorkspacePage';
 import { LiveProjectsWorkspace } from './components/LiveProjectsWorkspace';
 import { AccountPage } from './components/AccountPage';
 import { MemoryPage } from './components/MemoryPage';
 import { AIParametersPage } from './components/AIParametersPage';
+import { PersonnalisationHubPage } from './components/PersonnalisationHubPage';
 import { OnboardingModal } from './components/OnboardingModal';
 import { VitrinePage } from './components/VitrinePage';
 import { UserPreferences, PlanType, AIParameters, AppTheme, AppLanguage, ChatMessage } from './types';
@@ -37,7 +37,7 @@ import {
 export type HeaderItemId = 'security' | 'theme' | 'logout';
 
 const DEFAULT_HEADER_ORDER: HeaderItemId[] = ['security', 'theme', 'logout'];
-const DEFAULT_SIDEBAR_ORDER: MainNavTab[] = ['discussion', 'projets', 'tarifs', 'memoire', 'parametres'];
+const DEFAULT_SIDEBAR_ORDER: MainNavTab[] = ['discussion', 'projets', 'tarifs', 'memoire', 'personnalisation', 'parametres'];
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
@@ -137,7 +137,6 @@ export default function App() {
   });
 
   const [activeTab, setActiveTab] = useState<MainNavTab>('discussion');
-  const [activeCodeProject, setActiveCodeProject] = useState<ActiveCodeProject | null>(null);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
 
   // Gestion des projets sauvegardés en direct
@@ -313,7 +312,6 @@ export default function App() {
     }
     setCurrentPath(path);
     if (tab) {
-      setActiveCodeProject(null);
       setActiveTab(tab);
     }
   };
@@ -381,7 +379,6 @@ export default function App() {
   };
 
   const handleNewChat = () => {
-    setActiveCodeProject(null);
     setOpenAtelierOnLaunch(false);
     setIsMontageDrawerOpen(false);
     setActiveDiscussionId(`disc_${Date.now()}`);
@@ -391,7 +388,6 @@ export default function App() {
   };
 
   const handleNewMontage = () => {
-    setActiveCodeProject(null);
     setOpenAtelierOnLaunch(true);
     setIsMontageDrawerOpen(true);
     setActiveDiscussionId(`disc_${Date.now()}`);
@@ -431,26 +427,8 @@ export default function App() {
     [isLoggedIn, userEmail, activeDiscussionId]
   );
 
-  // Sauvegarde en direct : Code & Sites Web
-  const handleLiveSaveCodeProject = useCallback(
-    (codeProj: ActiveCodeProject) => {
-      setActiveCodeProject(codeProj);
-      if (!isLoggedIn) return;
-      const updated = upsertLiveProject(userEmail, {
-        id: codeProj.id,
-        type: 'code',
-        title: codeProj.title || 'Application Web',
-        previewText: codeProj.prompt.slice(0, 110),
-        codeProject: codeProj,
-      });
-      setProjects(updated);
-    },
-    [isLoggedIn, userEmail]
-  );
-
   const handleOpenSavedProject = (project: LiveProjectRecord) => {
     if (project.type === 'montage') {
-      setActiveCodeProject(null);
       setOpenAtelierOnLaunch(true);
       setIsMontageDrawerOpen(true);
       setActiveDiscussionId(project.id);
@@ -459,19 +437,12 @@ export default function App() {
       setActiveTab('discussion');
       return;
     }
-    if (project.type === 'code' && project.codeProject) {
-      setActiveCodeProject(project.codeProject);
-      return;
-    }
-    if (project.type === 'discussion') {
-      setActiveCodeProject(null);
-      setOpenAtelierOnLaunch(false);
-      setIsMontageDrawerOpen(false);
-      setActiveDiscussionId(project.id);
-      setActiveDiscussionInitialMessages(project.discussionMessages || []);
-      setChatKey((prev) => prev + 1);
-      setActiveTab('discussion');
-    }
+    setOpenAtelierOnLaunch(false);
+    setIsMontageDrawerOpen(false);
+    setActiveDiscussionId(project.id);
+    setActiveDiscussionInitialMessages(project.discussionMessages || []);
+    setChatKey((prev) => prev + 1);
+    setActiveTab('discussion');
   };
 
   // PAGE 1: Vitrine uniquement pour la première visite / connexion
@@ -519,7 +490,6 @@ export default function App() {
         <AndreaSidebar
           activeTab={activeTab}
           onSelectTab={(tab) => {
-            setActiveCodeProject(null);
             if (tab !== 'discussion') setIsMontageDrawerOpen(false);
             setActiveTab(tab);
           }}
@@ -527,7 +497,7 @@ export default function App() {
           onOpenProfile={() => setIsOnboardingOpen(true)}
           displayName={preferences.displayName}
           plan={plan}
-          autoHideOnDesktop={activeTab === 'discussion' && isMontageDrawerOpen && !activeCodeProject}
+          autoHideOnDesktop={activeTab === 'discussion' && isMontageDrawerOpen}
           isLoggedIn={isLoggedIn}
           projectCount={projects.length}
           isEditMode={isLayoutEditMode}
@@ -536,28 +506,17 @@ export default function App() {
         />
 
         <main className="flex-1 min-w-0 min-h-0 overflow-y-auto md:overflow-hidden overflow-x-hidden p-2 sm:p-4 bg-[#0F0E1E] flex flex-col">
-          {activeCodeProject ? (
-            <CodeWorkspacePage
-              project={activeCodeProject}
-              onUpdateProject={handleLiveSaveCodeProject}
-              onBackToDiscussion={() => {
-                setActiveCodeProject(null);
-                setActiveTab('discussion');
-              }}
-            />
-          ) : (
-            <>
               {activeTab === 'discussion' && (
                 <AndreaChat
                   key={chatKey}
                   userProfile={preferences.profile}
                   displayName={preferences.displayName}
                   language={activeLanguage}
+                  plan={plan}
                   isLoggedIn={isLoggedIn}
                   userEmail={userEmail}
                   initialMessages={activeDiscussionInitialMessages}
                   onLiveSaveMessages={handleLiveSaveDiscussion}
-                  onOpenCodeBuilder={handleLiveSaveCodeProject}
                   workspaceConfig={workspaceConfig}
                   onUpdateWorkspaceConfig={handleUpdateWorkspaceConfig}
                   pluginsState={pluginsState}
@@ -577,21 +536,6 @@ export default function App() {
                   onDuplicateProject={(id) => setProjects(duplicateUserProject(userEmail, id))}
                   onCreateMontage={handleNewMontage}
                   onCreateDiscussion={handleNewChat}
-                  onCreateSite={() => {
-                    const starterId = `code_${Date.now()}`;
-                    handleLiveSaveCodeProject({
-                      id: starterId,
-                      title: 'Nouveau Site Web',
-                      prompt: 'Créer un site web moderne et responsive',
-                      html: '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /><title>Nouveau Projet Web</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b122b;color:#f8fafc;font-family:system-ui,sans-serif;padding:24px;}main{max-width:640px;padding:32px;border-radius:20px;background:#131d45;border:1px solid #2b3f8c;}h1{margin:0 0 12px;font-size:28px;}p{margin:0;color:#cbd5e1;line-height:1.6;}</style></head><body><main><h1>Votre nouveau site web</h1><p>Décrivez à droite ce que vous souhaitez modifier, ajouter ou publier : Andrea met à jour le code et sauvegarde en direct.</p></main></body></html>',
-                      history: [
-                        {
-                          role: 'andrea',
-                          text: 'Votre nouvel espace Web & Code est prêt et enregistré en direct. Décrivez les sections, couleurs ou fonctionnalités souhaitées pour que je génère votre site complet.',
-                        },
-                      ],
-                    });
-                  }}
                 />
               )}
 
@@ -617,19 +561,24 @@ export default function App() {
                 />
               )}
 
-              {activeTab === 'parametres' && (
-                <AIParametersPage
+              {activeTab === 'personnalisation' && (
+                <PersonnalisationHubPage
                   parameters={{ ...aiParams, language: activeLanguage }}
                   onSaveParameters={handleSaveAIParameters}
                   pluginsState={pluginsState}
                   onUpdatePluginsState={handleUpdatePluginsState}
-                  workspaceConfig={workspaceConfig}
-                  onUpdateWorkspaceConfig={handleUpdateWorkspaceConfig}
                   userEmail={userEmail}
                 />
               )}
-            </>
-          )}
+
+              {activeTab === 'parametres' && (
+                <AIParametersPage
+                  parameters={{ ...aiParams, language: activeLanguage }}
+                  onSaveParameters={handleSaveAIParameters}
+                  workspaceConfig={workspaceConfig}
+                  onUpdateWorkspaceConfig={handleUpdateWorkspaceConfig}
+                />
+              )}
         </main>
       </div>
 

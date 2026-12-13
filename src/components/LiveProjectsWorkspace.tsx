@@ -20,7 +20,6 @@ interface LiveProjectsWorkspaceProps {
   onDuplicateProject: (projectId: string) => void;
   onCreateMontage: () => void;
   onCreateDiscussion: () => void;
-  onCreateSite: () => void;
 }
 
 export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
@@ -31,7 +30,6 @@ export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
   onDuplicateProject,
   onCreateMontage,
   onCreateDiscussion,
-  onCreateSite,
 }) => {
   const [filterType, setFilterType] = useState<'all' | LiveProjectType>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -108,14 +106,6 @@ export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
           </button>
           <button
             type="button"
-            onClick={onCreateSite}
-            className="px-3 py-1.5 rounded-lg bg-[#141b3d] hover:bg-[#1b2766] border border-[#273473] text-slate-100 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-          >
-            <Code2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Nouveau Site Web</span>
-          </button>
-          <button
-            type="button"
             onClick={onCreateDiscussion}
             className="px-3 py-1.5 rounded-lg bg-[#141b3d] hover:bg-[#1b2766] border border-[#273473] text-slate-100 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
@@ -132,7 +122,6 @@ export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
             [
               { id: 'all', label: `Tous (${counts.all})` },
               { id: 'montage', label: `Montages (${counts.montage})` },
-              { id: 'code', label: `Web & Code (${counts.code})` },
               { id: 'discussion', label: `Discussions (${counts.discussion})` },
             ] as const
           ).map((tab) => (

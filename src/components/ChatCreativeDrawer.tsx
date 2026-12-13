@@ -18,7 +18,7 @@ import {
   Layers,
   Loader2,
 } from 'lucide-react';
-import { AspectRatio, ClipTransitionType } from '../types';
+import { AspectRatio, ClipTransitionType, PlanType } from '../types';
 import {
   BEHAVIORAL_BIAS_OPTIONS,
   CHAT_MONTAGE_TEMPLATES,
@@ -67,6 +67,7 @@ interface ChatCreativeDrawerProps {
   onInjectPromptText: (text: string) => void;
   onTriggerExecute: (mode: 'video_or_assemble' | 'animated_visual') => void;
   isGenerating: boolean;
+  plan?: PlanType;
 }
 
 const TRANSITION_CHOICES: Array<{ id: ClipTransitionType; label: string }> = [
@@ -103,6 +104,7 @@ export const ChatCreativeDrawer: React.FC<ChatCreativeDrawerProps> = ({
   onInjectPromptText,
   onTriggerExecute,
   isGenerating,
+  plan = 'free',
 }) => {
   const [activeTab, setActiveTab] = useState<DrawerTab>('modeles');
   const [isDragOver, setIsDragOver] = useState(false);
@@ -110,7 +112,7 @@ export const ChatCreativeDrawer: React.FC<ChatCreativeDrawerProps> = ({
 
   // Recherche de modèles + création dynamique avec Andrea si aucun modèle existant ne correspond
   const [templateQuery, setTemplateQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<MontageTemplateCategory | 'all'>('all');
+  const [selectedCategory, setSelectedCategory] = useState<MontageTemplateCategory | 'all' | 'ultra_exclusif'>('all');
   const [customTemplates, setCustomTemplates] = useState<ChatMontageTemplate[]>([]);
   const [isCreatingTemplate, setIsCreatingTemplate] = useState(false);
 
@@ -141,9 +143,13 @@ export const ChatCreativeDrawer: React.FC<ChatCreativeDrawerProps> = ({
   const filteredTemplates = useMemo(() => {
     const q = templateQuery.trim().toLowerCase();
     return allTemplates.filter((tpl) => {
-      if (selectedCategory !== 'all' && tpl.category !== selectedCategory) return false;
+      if (selectedCategory === 'ultra_exclusif') {
+        if (tpl.planTier !== 'ultra') return false;
+      } else if (selectedCategory !== 'all' && tpl.category !== selectedCategory) {
+        return false;
+      }
       if (!q) return true;
-      const haystack = `${tpl.name} ${tpl.tagline} ${tpl.motionStyle} ${tpl.biasLabel} ${tpl.category}`.toLowerCase();
+      const haystack = `${tpl.name} ${tpl.tagline} ${tpl.motionStyle} ${tpl.biasLabel} ${tpl.category} ${tpl.planTier || 'pro'}`.toLowerCase();
       return haystack.includes(q);
     });
   }, [allTemplates, templateQuery, selectedCategory]);
@@ -354,9 +360,16 @@ export const ChatCreativeDrawer: React.FC<ChatCreativeDrawerProps> = ({
             </div>
 
             {/* Grille 2 colonnes des modèles avec illustration visuelle */}
+            {selectedTemplate?.planTier === 'ultra' && plan !== 'abo' && (
+              <div className="rounded-xl border border-amber-400/45 bg-amber-500/10 p-2.5 text-[11px] text-amber-100 leading-snug">
+                <strong>Modèle Ultra sélectionné en aperçu :</strong> passez à l’offre <strong>Ultra (16 €/mois)</strong> dans <em>Offres &amp; Tarifs</em> pour débloquer l’export illimité de tous les modèles exclusifs Ultra.
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {filteredTemplates.map((tpl) => {
                 const isSelected = selectedTemplate?.id === tpl.id;
+                const tier = tpl.planTier || 'pro';
                 return (
                   <button
                     key={tpl.id}
@@ -380,9 +393,17 @@ export const ChatCreativeDrawer: React.FC<ChatCreativeDrawerProps> = ({
                           {tpl.number ? `${tpl.number}. ` : ''}
                           {tpl.name}
                         </span>
-                        {tpl.isCustomGenerated && (
+                        {tpl.isCustomGenerated ? (
                           <span className="text-[9px] font-bold text-amber-300 shrink-0">
                             Sur mesure
+                          </span>
+                        ) : tier === 'ultra' ? (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-[9px] font-black text-amber-300 shrink-0">
+                            ULTRA
+                          </span>
+                        ) : (
+                          <span className="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-400/40 text-[9px] font-bold text-sky-300 shrink-0">
+                            PRO
                           </span>
                         )}
                       </div>

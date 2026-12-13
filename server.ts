@@ -74,17 +74,19 @@ const SERVER_PLAN_PRICES: Record<
 };
 
 const GROQ_MODEL_HIERARCHY_PUISSANT = [
-  'qwen/qwen3-32b',
   'openai/gpt-oss-120b',
+  'qwen/qwen3.8-27b',
+  'qwen/qwen3-32b',
   'meta-llama/llama-4-maverick-17b-128e-instruct',
   'llama-3.3-70b-versatile',
+  'openai/gpt-oss-20b',
   'llama-3.1-8b-instant',
 ];
 
 const GROQ_MODEL_HIERARCHY_RAPIDE = [
+  'openai/gpt-oss-20b',
   'llama-3.1-8b-instant',
   'qwen/qwen3-32b',
-  'llama-3.3-70b-versatile',
 ];
 
 // ============================================================================
