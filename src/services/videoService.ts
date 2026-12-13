@@ -1,5 +1,6 @@
 import { CameraMovement, CameraMovementId, VideoGenerationOptions, VideoGenerationResult, AspectRatio } from '../types';
 import { isSupabaseConfigured, supabase } from '../utils/supabase';
+import { getAuthHeaders } from './authClient';
 
 /**
  * 10 Mouvements de caméra cinéma les plus utilisés
@@ -257,6 +258,29 @@ async function generateCanvasProceduralVideo(
   });
 }
 
+function hashPrompt(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+type PromptTheme = 'space' | 'ocean' | 'nature' | 'cyber' | 'finance' | 'sport' | 'study' | 'studio';
+
+function detectPromptTheme(prompt: string): PromptTheme {
+  const p = prompt.toLowerCase();
+  if (/espace|cosmos|galaxie|étoile|lune|planète|space|planet|star|astronaut/.test(p)) return 'space';
+  if (/mer|océan|plage|vague|eau|sous-marin|ocean|sea|water|wave|beach/.test(p)) return 'ocean';
+  if (/forêt|nature|montagne|arbre|fleur|jardin|forest|mountain|tree|landscape/.test(p)) return 'nature';
+  if (/code|tech|cyber|robot|futur|ville|neon|ia|ai|dev|data|gaming/.test(p)) return 'cyber';
+  if (/business|argent|finance|bourse|crypto|entreprise|startup|marketing|vente/.test(p)) return 'finance';
+  if (/sport|course|foot|basket|fitness|muscu|boxe|workout|run/.test(p)) return 'sport';
+  if (/école|étude|révision|cerveau|livre|exam|science|bac|study/.test(p)) return 'study';
+  return 'studio';
+}
+
 function drawFrame(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -264,125 +288,217 @@ function drawFrame(
   progress: number,
   prompt: string,
   cameraMovement?: CameraMovement,
-  isPortrait: boolean = true
+  _isPortrait: boolean = true
 ) {
-  // Background cinematic gradient
-  const grad = ctx.createLinearGradient(0, 0, width, height);
-  const hue1 = (240 + Math.sin(progress * Math.PI * 2) * 30) % 360;
-  const hue2 = (280 + Math.cos(progress * Math.PI * 2) * 20) % 360;
-  grad.addColorStop(0, `hsl(${hue1}, 65%, 8%)`);
-  grad.addColorStop(0.5, `hsl(${hue2}, 70%, 14%)`);
-  grad.addColorStop(1, '#05070f');
+  const theme = detectPromptTheme(prompt);
+  const seed = hashPrompt(prompt || 'andrea');
+  const baseHue =
+    theme === 'space'
+      ? 248
+      : theme === 'ocean'
+      ? 198
+      : theme === 'nature'
+      ? 142
+      : theme === 'cyber'
+      ? 275
+      : theme === 'finance'
+      ? 42
+      : theme === 'sport'
+      ? 12
+      : theme === 'study'
+      ? 215
+      : (seed % 320);
 
+  const grad = ctx.createLinearGradient(0, 0, width, height);
+  const hue1 = (baseHue + Math.sin(progress * Math.PI * 2) * 18 + 360) % 360;
+  const hue2 = (baseHue + 36 + Math.cos(progress * Math.PI * 2) * 14 + 360) % 360;
+  grad.addColorStop(0, `hsl(${hue1}, 62%, 10%)`);
+  grad.addColorStop(0.55, `hsl(${hue2}, 58%, 16%)`);
+  grad.addColorStop(1, '#040610');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
   ctx.save();
-
-  // Apply Cinema Camera Movement Transformations
   const moveId = cameraMovement?.id || 'dolly_in';
-  const centerX = width / 2;
-  const centerY = height / 2;
-
-  ctx.translate(centerX, centerY);
+  ctx.translate(width / 2, height / 2);
 
   if (moveId === 'orbit') {
-    const angle = (progress * Math.PI * 2) - Math.PI;
-    ctx.rotate(angle * 0.15);
-    ctx.scale(1 + Math.sin(progress * Math.PI) * 0.08, 1 + Math.sin(progress * Math.PI) * 0.08);
+    ctx.rotate(((progress * Math.PI * 2) - Math.PI) * 0.14);
+    const s = 1 + Math.sin(progress * Math.PI) * 0.08;
+    ctx.scale(s, s);
   } else if (moveId === 'crash_zoom') {
-    const zoomProgress = Math.pow(progress, 3);
-    const scale = 1 + zoomProgress * 0.8;
-    ctx.scale(scale, scale);
+    const s = 1 + Math.pow(progress, 2.5) * 0.72;
+    ctx.scale(s, s);
   } else if (moveId === 'fpv_drone') {
-    const roll = Math.sin(progress * Math.PI * 3) * 0.08;
-    const dive = Math.sin(progress * Math.PI) * 40;
-    ctx.rotate(roll);
-    ctx.translate(0, dive);
-    ctx.scale(1 + progress * 0.35, 1 + progress * 0.35);
+    ctx.rotate(Math.sin(progress * Math.PI * 3) * 0.08);
+    ctx.translate(0, Math.sin(progress * Math.PI) * 44);
+    const s = 1 + progress * 0.34;
+    ctx.scale(s, s);
   } else if (moveId === 'dolly_in') {
-    const scale = 1 + progress * 0.3;
-    ctx.scale(scale, scale);
+    const s = 1 + progress * 0.28;
+    ctx.scale(s, s);
   } else if (moveId === 'dolly_out') {
-    const scale = 1.3 - progress * 0.3;
-    ctx.scale(scale, scale);
+    const s = 1.28 - progress * 0.28;
+    ctx.scale(s, s);
   } else if (moveId === 'whip_pan') {
-    const panOffset = Math.sin(progress * Math.PI) * (width * 0.4);
-    ctx.translate(panOffset, 0);
+    ctx.translate(Math.sin(progress * Math.PI) * (width * 0.35), 0);
   } else if (moveId === 'dutch_angle') {
-    ctx.rotate(-0.12 + progress * 0.04);
-    ctx.scale(1.08, 1.08);
+    ctx.rotate(-0.1 + progress * 0.05);
+    ctx.scale(1.06, 1.06);
   } else if (moveId === 'vertigo_zoom') {
-    // Dolly in + lens widen
-    const scale = 1 + Math.sin(progress * Math.PI) * 0.4;
-    ctx.scale(scale, scale);
+    const s = 1 + Math.sin(progress * Math.PI) * 0.36;
+    ctx.scale(s, s);
   } else if (moveId === 'tilt_up') {
-    const yOffset = (0.5 - progress) * 120;
-    ctx.translate(0, yOffset);
+    ctx.translate(0, (0.5 - progress) * 110);
   } else if (moveId === 'tracking_shot') {
-    const lateral = Math.sin(progress * Math.PI * 2) * 50;
-    ctx.translate(lateral, 0);
+    ctx.translate(Math.sin(progress * Math.PI * 2) * 46, 0);
   }
 
-  // Draw cinematic neon core elements
-  const ringCount = 5;
-  for (let i = 0; i < ringCount; i++) {
-    const radius = 60 + i * 45 + Math.sin(progress * Math.PI * 4 + i) * 12;
+  // Scènes animées distinctes selon le sujet du prompt
+  if (theme === 'space') {
+    for (let i = 0; i < 42; i++) {
+      const ang = ((seed + i * 97) % 360) * (Math.PI / 180);
+      const dist = ((i * 37 + progress * 240) % (width * 0.65));
+      ctx.fillStyle = i % 3 === 0 ? '#a5b4fc' : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(Math.cos(ang) * dist, Math.sin(ang) * dist, 1.5 + (i % 3), 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.beginPath();
-    ctx.arc(0, 0, Math.max(10, radius), 0, Math.PI * 2);
-    ctx.strokeStyle = `hsla(${190 + i * 35}, 90%, 65%, ${0.25 + (i / ringCount) * 0.4})`;
-    ctx.lineWidth = 3;
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = `hsl(${200 + i * 30}, 90%, 60%)`;
-    ctx.stroke();
-  }
-
-  // Ambient floating kinetic particles
-  for (let p = 0; p < 24; p++) {
-    const px = Math.cos((p / 24) * Math.PI * 2 + progress * 2) * (180 + (p % 5) * 30);
-    const py = Math.sin((p / 24) * Math.PI * 2 + progress * 2) * (180 + (p % 5) * 30);
-    ctx.beginPath();
-    ctx.arc(px, py, 4 + (p % 3) * 2, 0, Math.PI * 2);
-    ctx.fillStyle = p % 2 === 0 ? '#38bdf8' : '#a855f7';
-    ctx.shadowBlur = 10;
-    ctx.shadowColor = '#60a5fa';
+    ctx.arc(progress * 60 - 30, -30, 115, 0, Math.PI * 2);
+    const pg = ctx.createRadialGradient(-20, -60, 15, 0, -30, 115);
+    pg.addColorStop(0, '#c084fc');
+    pg.addColorStop(1, '#312e81');
+    ctx.fillStyle = pg;
     ctx.fill();
+    ctx.strokeStyle = 'rgba(224,231,255,0.45)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.ellipse(progress * 60 - 30, -30, 185, 36, -0.32, 0, Math.PI * 2);
+    ctx.stroke();
+  } else if (theme === 'ocean') {
+    ctx.beginPath();
+    ctx.arc(0, -height * 0.14 + progress * 25, 84, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(253,224,71,0.75)';
+    ctx.fill();
+    for (let w = 0; w < 5; w++) {
+      ctx.beginPath();
+      const baseY = 40 + w * 46;
+      ctx.moveTo(-width, height);
+      ctx.lineTo(-width, baseY);
+      for (let x = -width; x <= width; x += 36) {
+        const y = baseY + Math.sin(x * 0.015 + progress * Math.PI * 4 + w) * (16 + w * 3);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(width, height);
+      ctx.closePath();
+      ctx.fillStyle = `hsla(${196 + w * 6}, 80%, ${38 - w * 5}%, 0.65)`;
+      ctx.fill();
+    }
+  } else if (theme === 'nature') {
+    for (let m = 0; m < 3; m++) {
+      ctx.beginPath();
+      const base = 120 + m * 55;
+      ctx.moveTo(-width, height);
+      for (let x = -width; x <= width; x += 90) {
+        const peak = base - Math.abs(Math.sin((x + seed + m * 120) * 0.008)) * (190 - m * 35);
+        ctx.lineTo(x - progress * (m + 1) * 28, peak);
+      }
+      ctx.lineTo(width, height);
+      ctx.closePath();
+      ctx.fillStyle = m === 0 ? '#14532d' : m === 1 ? '#166534' : '#064e3b';
+      ctx.fill();
+    }
+  } else if (theme === 'cyber' || theme === 'finance') {
+    const barCount = 9;
+    const bw = 42;
+    for (let i = 0; i < barCount; i++) {
+      const val = Math.abs(Math.sin(progress * Math.PI * 2 + i * 0.8 + (seed % 7))) * 210 + 40;
+      const x = (i - barCount / 2) * 58 + 8;
+      ctx.fillStyle = theme === 'finance' ? `hsla(${42 + i * 4}, 92%, 58%, 0.78)` : `hsla(${265 + i * 8}, 90%, 62%, 0.78)`;
+      ctx.fillRect(x, 120 - val, bw, val);
+    }
+    ctx.strokeStyle = theme === 'finance' ? '#facc15' : '#22d3ee';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (let i = 0; i < barCount; i++) {
+      const val = Math.abs(Math.sin(progress * Math.PI * 2 + i * 0.8 + (seed % 7))) * 210 + 40;
+      const x = (i - barCount / 2) * 58 + 29;
+      if (i === 0) ctx.moveTo(x, 100 - val);
+      else ctx.lineTo(x, 100 - val);
+    }
+    ctx.stroke();
+  } else if (theme === 'sport' || theme === 'study') {
+    const lines = theme === 'sport' ? 14 : 8;
+    for (let i = 0; i < lines; i++) {
+      const a = (i / lines) * Math.PI * 2 + progress * (theme === 'sport' ? 3 : 0.8);
+      ctx.strokeStyle = `hsla(${baseHue + i * 16}, 88%, 62%, 0.75)`;
+      ctx.lineWidth = theme === 'sport' ? 5 : 3;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 40, Math.sin(a) * 40);
+      ctx.lineTo(Math.cos(a) * (170 + (i % 3) * 45), Math.sin(a) * (170 + (i % 3) * 45));
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 56 + Math.sin(progress * Math.PI * 2) * 8, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${baseHue}, 85%, 56%, 0.85)`;
+    ctx.fill();
+  } else {
+    // Composition architecturale paramétrée par le hash du prompt (jamais identique)
+    const sides = 3 + (seed % 5);
+    for (let layer = 0; layer < 4; layer++) {
+      const rad = 75 + layer * 48 + Math.sin(progress * Math.PI * 3 + layer) * 14;
+      ctx.beginPath();
+      for (let s = 0; s <= sides; s++) {
+        const ang = (s / sides) * Math.PI * 2 + progress * (layer % 2 === 0 ? 1.2 : -0.9) + (seed % 10);
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad;
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = `hsla(${(baseHue + layer * 32) % 360}, 88%, 66%, ${0.42 + layer * 0.14})`;
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+    }
   }
 
   ctx.restore();
 
-  // Stylized cinematic overlays (9:16 safe zones)
-  // Subtle top and bottom dark vignettes
-  const topGrad = ctx.createLinearGradient(0, 0, 0, 160);
-  topGrad.addColorStop(0, 'rgba(0,0,0,0.65)');
+  // Overlays lisibles adaptés à la requête utilisateur
+  const topGrad = ctx.createLinearGradient(0, 0, 0, 150);
+  topGrad.addColorStop(0, 'rgba(0,0,0,0.68)');
   topGrad.addColorStop(1, 'transparent');
   ctx.fillStyle = topGrad;
-  ctx.fillRect(0, 0, width, 160);
+  ctx.fillRect(0, 0, width, 150);
 
-  const bottomGrad = ctx.createLinearGradient(0, height - 200, 0, height);
+  const bottomGrad = ctx.createLinearGradient(0, height - 220, 0, height);
   bottomGrad.addColorStop(0, 'transparent');
-  bottomGrad.addColorStop(1, 'rgba(0,0,0,0.8)');
+  bottomGrad.addColorStop(1, 'rgba(0,0,0,0.84)');
   ctx.fillStyle = bottomGrad;
-  ctx.fillRect(0, height - 200, width, 200);
+  ctx.fillRect(0, height - 220, width, 220);
 
-  // Engine & Camera metadata badge
-  ctx.font = '600 20px "Plus Jakarta Sans", sans-serif';
+  ctx.font = '700 19px "Plus Jakarta Sans", sans-serif';
   ctx.fillStyle = '#ffffff';
-  ctx.shadowBlur = 4;
-  ctx.shadowColor = 'rgba(0,0,0,0.9)';
-  ctx.fillText('ANDREA STUDIO · 9:16', 36, 60);
+  ctx.fillText(`ANDREA STUDIO · ${theme.toUpperCase()}`, 34, 54);
 
   if (cameraMovement) {
-    ctx.font = '500 16px "JetBrains Mono", monospace';
+    ctx.font = '600 15px "JetBrains Mono", monospace';
     ctx.fillStyle = '#38bdf8';
-    ctx.fillText(`CAM: ${cameraMovement.name.toUpperCase()}`, 36, 92);
+    ctx.fillText(`CAM: ${cameraMovement.name.toUpperCase()}`, 34, 84);
   }
 
-  // Bottom prompt summary
-  ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
-  ctx.fillStyle = '#e2e8f0';
-  const cleanPrompt = prompt.length > 55 ? prompt.slice(0, 52) + '...' : prompt;
-  ctx.fillText(`“${cleanPrompt}”`, 36, height - 60);
+  ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
+  ctx.fillStyle = '#f8fafc';
+  const words = prompt.trim().split(/\s+/);
+  let l1 = '';
+  let l2 = '';
+  for (const w of words) {
+    if ((l1 + ' ' + w).trim().length <= 34) l1 = (l1 + ' ' + w).trim();
+    else if ((l2 + ' ' + w).trim().length <= 34) l2 = (l2 + ' ' + w).trim();
+  }
+  ctx.fillText(l1 || 'Création Vidéo Andrea', 34, height - 86);
+  if (l2) ctx.fillText(l2, 34, height - 54);
 }
 
 /**
@@ -399,7 +515,6 @@ export async function generateVideo(
 ): Promise<VideoGenerationResult> {
   const cacheKey = `${options.prompt}_${options.cameraMovement || 'none'}_${options.aspectRatio || '9:16'}`;
 
-  // 1. Check local cache
   const cached = freeQueueCache.get(cacheKey);
   if (cached) {
     if (onQueueUpdate) onQueueUpdate('Récupéré depuis le cache rapide.');
@@ -408,113 +523,53 @@ export async function generateVideo(
 
   await freeQueueCache.acquireQueueSlot();
 
-  const camera = CAMERA_MOVEMENTS.find(m => m.id === options.cameraMovement) || CAMERA_MOVEMENTS[3];
+  const camera = CAMERA_MOVEMENTS.find((m) => m.id === options.cameraMovement) || CAMERA_MOVEMENTS[3];
   const enhancedPrompt = translateCameraMovementToPrompt(options.prompt, options.cameraMovement);
-  const hfToken = getStoredHfToken();
-
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  if (hfToken) {
-    headers['Authorization'] = `Bearer ${hfToken}`;
-  }
 
   try {
     if (onQueueUpdate) onQueueUpdate('Connexion au moteur vidéo Andrea...');
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
-
-    let hfSuccessUrl: string | null = null;
-    let providerName: 'Wan 2.1 (HF Space)' | 'CogVideoX-5B (HF)' | 'AnimateDiff SD1.5' | 'Client Synthesis Fallback' = 'Wan 2.1 (HF Space)';
+    let serverVideoUrl: string | null = null;
+    let providerName:
+      | 'Wan 2.1 (HF Space)'
+      | 'CogVideoX-5B (HF)'
+      | 'AnimateDiff SD1.5'
+      | 'Client Synthesis Fallback' = 'Wan 2.1 (HF Space)';
 
     try {
-      const wanResponse = await fetch('https://api-inference.huggingface.co/models/Wan-AI/Wan2.1-T2V-14B', {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 14000);
+      const srvRes = await fetch('/api/andrea/video', {
         method: 'POST',
-        headers,
+        credentials: 'include',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
-          inputs: enhancedPrompt,
-          parameters: {
-            num_frames: 49,
-            guidance_scale: 6.0,
-            aspect_ratio: options.aspectRatio === '9:16' ? '720:1280' : '1280:720',
-          },
+          prompt: enhancedPrompt,
+          aspectRatio: options.aspectRatio || '9:16',
+          mode: 'video',
         }),
         signal: controller.signal,
       });
-
       clearTimeout(timeoutId);
 
-      if (wanResponse.ok) {
-        const blob = await wanResponse.blob();
-        if (blob.type.includes('video') || blob.size > 50000) {
-          hfSuccessUrl = URL.createObjectURL(blob);
-          providerName = 'Wan 2.1 (HF Space)';
+      if (srvRes.ok) {
+        const data = await srvRes.json().catch(() => null);
+        if (data?.videoDataUrl) {
+          serverVideoUrl = String(data.videoDataUrl);
+          if (data.providerUsed === 'CogVideoX-5B (HF)' || data.providerUsed === 'AnimateDiff SD1.5') {
+            providerName = data.providerUsed;
+          }
         }
       }
     } catch {
-      // Continue to fallback 1
+      // Fallback procédural distinctif basé sur le prompt
     }
 
-    if (!hfSuccessUrl) {
-      if (onQueueUpdate) onQueueUpdate('Moteur principal occupé. Bascule sur le moteur secondaire...');
-      try {
-        const cogController = new AbortController();
-        const cogTimeout = setTimeout(() => cogController.abort(), 5000);
-
-        const cogResponse = await fetch('https://api-inference.huggingface.co/models/THUDM/CogVideoX-5b', {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ inputs: enhancedPrompt }),
-          signal: cogController.signal,
-        });
-
-        clearTimeout(cogTimeout);
-
-        if (cogResponse.ok) {
-          const blob = await cogResponse.blob();
-          if (blob.type.includes('video') || blob.size > 50000) {
-            hfSuccessUrl = URL.createObjectURL(blob);
-            providerName = 'CogVideoX-5B (HF)';
-          }
-        }
-      } catch {
-        // Continue to fallback 2
-      }
-    }
-
-    if (!hfSuccessUrl) {
-      if (onQueueUpdate) onQueueUpdate('Activation du moteur de secours...');
-      try {
-        const adController = new AbortController();
-        const adTimeout = setTimeout(() => adController.abort(), 4000);
-
-        const adResponse = await fetch('https://api-inference.huggingface.co/models/guoyww/animatediff-motion-lora-zoom-in', {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ inputs: enhancedPrompt }),
-          signal: adController.signal,
-        });
-
-        clearTimeout(adTimeout);
-
-        if (adResponse.ok) {
-          const blob = await adResponse.blob();
-          if (blob.type.includes('video') || blob.size > 30000) {
-            hfSuccessUrl = URL.createObjectURL(blob);
-            providerName = 'AnimateDiff SD1.5';
-          }
-        }
-      } catch {
-        // Fallback to client synthesis
-      }
-    }
-
-    let finalVideoUrl = hfSuccessUrl;
+    let finalVideoUrl = serverVideoUrl;
     if (!finalVideoUrl) {
-      const busyNotice = "file d'attente gratuite saturée réessaye dans deux minutes avec un fallback";
-      if (onQueueUpdate) onQueueUpdate(busyNotice);
-
+      if (onQueueUpdate) {
+        onQueueUpdate('Création vidéo sur-mesure en cours...');
+      }
       providerName = 'Client Synthesis Fallback';
       finalVideoUrl = await generateCanvasProceduralVideo(
         options.prompt,
@@ -537,7 +592,6 @@ export async function generateVideo(
       createdAt: Date.now(),
     };
 
-    // Save in Supabase queue cache
     freeQueueCache.set(cacheKey, result);
     return result;
   } finally {
@@ -547,10 +601,9 @@ export async function generateVideo(
 
 export const HF_IMAGE_MODEL = 'Tongyi-MAI/Z-Image-Turbo';
 
-export function getStoredHfToken(override?: string): string {
-  if (override && override.trim()) return override.trim();
-  const envToken = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_HF_TOKEN : '';
-  return typeof envToken === 'string' ? envToken.trim() : '';
+export function getStoredHfToken(_override?: string): string {
+  // Les jetons Hugging Face sont gérés exclusivement côté serveur (/api/andrea/*)
+  return '';
 }
 
 export interface ZImageResult {
@@ -631,13 +684,14 @@ function buildHighResStudioImageFallback(prompt: string): string {
  */
 export async function generateImageZImageTurbo(
   prompt: string,
-  hfTokenOverride?: string
+  _hfTokenOverride?: string
 ): Promise<ZImageResult> {
-  // 1. Proxy serveur sécurisé (utilise HF_TOKEN interne côté serveur)
+  // Exclusivement via le proxy serveur sécurisé (/api/andrea/image -> Tongyi-MAI/Z-Image-Turbo -> FLUX.1-schnell)
   try {
     const srvRes = await fetch('/api/andrea/image', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ prompt, width: 1024, height: 1024 }),
     });
     if (srvRes.ok) {
@@ -650,64 +704,9 @@ export async function generateImageZImageTurbo(
       }
     }
   } catch {
-    // Continue vers tentative directe
+    // Repli local haute définition
   }
 
-  // 2. Appel direct Hugging Face (Z-Image-Turbo puis FLUX.1-schnell)
-  const hfToken = getStoredHfToken(hfTokenOverride);
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    Accept: 'image/png',
-  };
-  if (hfToken) {
-    headers['Authorization'] = `Bearer ${hfToken}`;
-  }
-
-  const attempts = [
-    {
-      url: `https://router.huggingface.co/hf-inference/models/${HF_IMAGE_MODEL}`,
-      body: { inputs: prompt, parameters: { num_inference_steps: 9, guidance_scale: 0.0 } },
-      model: HF_IMAGE_MODEL,
-    },
-    {
-      url: `https://router.huggingface.co/hf-inference/models/${HF_IMAGE_MODEL}`,
-      body: { inputs: prompt },
-      model: HF_IMAGE_MODEL,
-    },
-    {
-      url: 'https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell',
-      body: { inputs: prompt },
-      model: 'black-forest-labs/FLUX.1-schnell',
-    },
-  ];
-
-  for (const attempt of attempts) {
-    try {
-      const controller = new AbortController();
-      const t = setTimeout(() => controller.abort(), 14000);
-      const res = await fetch(attempt.url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(attempt.body),
-        signal: controller.signal,
-      });
-      clearTimeout(t);
-
-      if (res.ok) {
-        const blob = await res.blob();
-        if (blob.type.startsWith('image/') || blob.size > 2000) {
-          return {
-            imageUrl: URL.createObjectURL(blob),
-            modelUsed: attempt.model,
-          };
-        }
-      }
-    } catch {
-      // Try next
-    }
-  }
-
-  // 3. Repli local haute définition (jamais bloqué)
   return {
     imageUrl: buildHighResStudioImageFallback(prompt),
     modelUsed: 'Andrea Studio HD',
@@ -723,74 +722,39 @@ export async function generateImageFlux(prompt: string, hfTokenOverride?: string
 }
 
 /**
- * Générateur Avatar Parlant (LivePortrait en principal -> SadTalker en fallback -> Rendu procédural)
+ * Générateur Avatar Parlant via proxy serveur /api/andrea/video -> Rendu procédural
  */
 export async function generateTalkingAvatar(
   text: string,
-  imageInput?: string
+  _imageInput?: string
 ): Promise<{ videoUrl: string; provider: string }> {
-  const hfToken = getStoredHfToken();
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (hfToken) headers['Authorization'] = `Bearer ${hfToken}`;
-
-  // 1. LivePortrait sur Hugging Face
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4500);
-    const lpRes = await fetch('https://api-inference.huggingface.co/models/KwaiVGI/LivePortrait', {
+    const timer = setTimeout(() => controller.abort(), 9000);
+    const srvRes = await fetch('/api/andrea/video', {
       method: 'POST',
-      headers,
+      credentials: 'include',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
-        inputs: {
-          text,
-          source_image: imageInput || 'default_avatar',
-        },
+        prompt: `Avatar studio parlant: ${text}`,
+        aspectRatio: '9:16',
+        mode: 'avatar',
       }),
       signal: controller.signal,
     });
     clearTimeout(timer);
 
-    if (lpRes.ok) {
-      const blob = await lpRes.blob();
-      if (blob.type.includes('video') || blob.size > 15000) {
+    if (srvRes.ok) {
+      const data = await srvRes.json().catch(() => null);
+      if (data?.videoDataUrl) {
         return {
-          videoUrl: URL.createObjectURL(blob),
-          provider: 'LivePortrait (HF Space)',
+          videoUrl: String(data.videoDataUrl),
+          provider: String(data.providerUsed || 'Avatar Studio Server'),
         };
       }
     }
   } catch {
-    // Fallback SadTalker
-  }
-
-  // 2. SadTalker sur Hugging Face
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4500);
-    const res = await fetch('https://api-inference.huggingface.co/models/vinthony/SadTalker', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        inputs: {
-          text,
-          source_image: imageInput || 'default_avatar',
-        },
-      }),
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-
-    if (res.ok) {
-      const blob = await res.blob();
-      if (blob.type.includes('video') || blob.size > 15000) {
-        return {
-          videoUrl: URL.createObjectURL(blob),
-          provider: 'SadTalker (HF Space)',
-        };
-      }
-    }
-  } catch {
-    // Fallback local avatar
+    // Fallback avatar procédural
   }
 
   const proceduralUrl = await generateCanvasProceduralVideo(

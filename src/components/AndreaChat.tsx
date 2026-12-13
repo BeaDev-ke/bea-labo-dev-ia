@@ -25,19 +25,21 @@ import {
   Plus,
   Check,
   ChevronRight,
+  Globe,
+  ExternalLink,
+  Clapperboard,
+  Music,
+  Layers,
+  Wand2,
 } from 'lucide-react';
-import { ChatMessage, CameraMovementId, VideoGenerationResult, OpuscarStyleId, AppLanguage } from '../types';
+import { AspectRatio, ChatMessage, OpuscarStyleId, AppLanguage, ClipTransitionType, VideoMusicAnalysisResult } from '../types';
 import {
-  generateVideo,
   generateImageZImageTurbo,
   generateTalkingAvatar,
 } from '../services/videoService';
 import { generateVoice, generateWhisperSubtitles } from '../services/voiceService';
-import { runOpuscarSkill, runReplicaSkill, generateAppCodeFromPrompt } from '../services/andreaSkillsService';
-import {
-  sendOpenRouterChat,
-  generateHookWithOpenRouter,
-} from '../services/openRouterService';
+import { runOpuscarSkill, runReplicaSkill, generateAppCodeFromPrompt, runResearchSkill } from '../services/andreaSkillsService';
+import { sendOpenRouterChat } from '../services/openRouterService';
 import {
   AndreaConversationStyle,
   buildProfessorResponse,
@@ -47,6 +49,18 @@ import {
   enhanceImageQualityHD,
   removeImageBackgroundAI,
 } from '../services/videoCompositorService';
+import {
+  CHAT_MONTAGE_TEMPLATES,
+  ChatMontageTemplate,
+  OrderedChatMediaItem,
+  StagedAudioCue,
+  StagedTimedEffect,
+  assembleDraggedFilesVideo,
+  buildInteractiveAnimatedVisual,
+  createVideoFromScratchWithZImage,
+} from '../services/chatMontageDirector';
+import { runVideoMusicReverseEngineering } from '../services/videoMusicAnalyzerService';
+import { searchOnlineMusic } from '../services/musicSearchService';
 import {
   STUDENT_COGNITIVE_METHODS,
   StudyCourseInput,
@@ -61,7 +75,21 @@ import {
 } from '../services/andreaHintsService';
 import { andreaVoice } from '../utils/speech';
 import { VideoPlayer916 } from './VideoPlayer916';
+import { AnimatedVisualCard } from './AnimatedVisualCard';
+import { VideoMusicAnalysisCard } from './VideoMusicAnalysisCard';
+import { ChatCreativeDrawer } from './ChatCreativeDrawer';
 import { ActiveCodeProject } from './CodeWorkspacePage';
+import {
+  WorkspaceConfig,
+  interpretChameleonWorkspaceCommand,
+} from '../services/workspaceConfigService';
+import {
+  PluginsState,
+  findMatchingRoutineToRun,
+  getAspectRatioForExportKit,
+  parseCustomRoutineCommand,
+  runMontageAccessibilityAudit,
+} from '../services/pluginsService';
 
 interface AndreaChatProps {
   userProfile?: string;
@@ -72,6 +100,14 @@ interface AndreaChatProps {
   initialMessages?: ChatMessage[];
   onLiveSaveMessages?: (messages: ChatMessage[]) => void;
   onOpenCodeBuilder?: (project: ActiveCodeProject) => void;
+  workspaceConfig?: WorkspaceConfig;
+  onUpdateWorkspaceConfig?: (next: WorkspaceConfig) => void;
+  pluginsState?: PluginsState;
+  onUpdatePluginsState?: (next: PluginsState) => void;
+  onOpenPlugins?: () => void;
+  onOpenCustomizer?: () => void;
+  initialAtelierOpen?: boolean;
+  onAtelierOpenChange?: (isOpen: boolean) => void;
 }
 
 export const STARTER_CARDS: Record<string, string[]> = {
@@ -131,11 +167,16 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
   initialMessages = [],
   onLiveSaveMessages,
   onOpenCodeBuilder,
+  workspaceConfig,
+  onUpdateWorkspaceConfig,
+  pluginsState,
+  onUpdatePluginsState,
+  initialAtelierOpen = false,
+  onAtelierOpenChange,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [inputPrompt, setInputPrompt] = useState('');
   const [modelChoice, setModelChoice] = useState<'rapide' | 'puissant'>('puissant');
-  const [selectedMovement] = useState<CameraMovementId>('orbit');
   const [conversationStyle, setConversationStyle] = useState<AndreaConversationStyle>('professeur');
   const [isGenerating, setIsGenerating] = useState(false);
   const [liveQueueStatus, setLiveQueueStatus] = useState<string | null>(null);
@@ -148,6 +189,93 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Atelier Créatif & Montage déplacé à gauche lorsqu'il est ouvert
+  const [isAtelierOpen, setIsAtelierOpen] = useState(initialAtelierOpen);
+  const [orderedFiles, setOrderedFiles] = useState<OrderedChatMediaItem[]>([]);
+  const [selectedTemplate, setSelectedTemplate] = useState<ChatMontageTemplate | null>(null);
+  const [selectedBiasId, setSelectedBiasId] = useState<string>('curiosite');
+  const [atelierAspectRatio, setAtelierAspectRatio] = useState<AspectRatio>('9:16');
+  const [stagedAudioCues, setStagedAudioCues] = useState<StagedAudioCue[]>([]);
+  const [stagedTimedEffects, setStagedTimedEffects] = useState<StagedTimedEffect[]>([]);
+  const [isComposerDragOver, setIsComposerDragOver] = useState(false);
+  const rawMediaFilesRef = useRef<Record<string, File>>({});
+
+  const handleAddOrderedFiles = (fileList: FileList | File[]) => {
+    const incoming = Array.from(fileList);
+    const mediaOnly = incoming.filter((f) => f.type.startsWith('image/') || f.type.startsWith('video/'));
+    const audioFiles = incoming.filter((f) => f.type.startsWith('audio/'));
+    const otherDocs = incoming.filter(
+      (f) => !f.type.startsWith('image/') && !f.type.startsWith('video/') && !f.type.startsWith('audio/')
+    );
+    if (audioFiles[0]) {
+      setAttachedFile(audioFiles[0]);
+      setStagedAudioCues((prev) => [
+        ...prev,
+        {
+          id: `aud_up_${Date.now()}`,
+          track: {
+            id: `up_${Date.now()}`,
+            title: audioFiles[0].name,
+            artist: 'Fichier importé',
+            category: 'Musiques',
+            duration: 15,
+            previewUrl: URL.createObjectURL(audioFiles[0]),
+            freq: 260,
+          },
+          startTime: 0,
+          endTime: 15,
+          isSfx: false,
+        },
+      ]);
+    } else if (otherDocs[0]) {
+      setAttachedFile(otherDocs[0]);
+    }
+    if (mediaOnly.length === 0) return;
+
+    setOrderedFiles((prev) => {
+      const baseLen = prev.length;
+      const defaultTrans: ClipTransitionType = selectedTemplate?.transitionPattern[0] || 'fade';
+      const created: OrderedChatMediaItem[] = mediaOnly.map((file, idx) => {
+        const id = `ord_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`;
+        rawMediaFilesRef.current[id] = file;
+        return {
+          id,
+          orderIndex: baseLen + idx + 1,
+          name: file.name,
+          kind: file.type.startsWith('video/') ? 'video' : 'image',
+          mediaUrl: URL.createObjectURL(file),
+          duration: selectedTemplate?.defaultDurationPerClip || (file.type.startsWith('video/') ? 3.0 : 2.2),
+          transitionToNext: defaultTrans,
+        };
+      });
+      return [...prev, ...created];
+    });
+    setIsAtelierOpen(true);
+  };
+
+  const handleUpdateOrderedFile = (id: string, patch: Partial<OrderedChatMediaItem>) => {
+    setOrderedFiles((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  };
+
+  const handleMoveOrderedFile = (id: string, dir: -1 | 1) => {
+    setOrderedFiles((prev) => {
+      const idx = prev.findIndex((i) => i.id === id);
+      if (idx < 0) return prev;
+      const target = idx + dir;
+      if (target < 0 || target >= prev.length) return prev;
+      const copy = [...prev];
+      const [moved] = copy.splice(idx, 1);
+      copy.splice(target, 0, moved);
+      return copy.map((it, i) => ({ ...it, orderIndex: i + 1 }));
+    });
+  };
+
+  const handleRemoveOrderedFile = (id: string) => {
+    setOrderedFiles((prev) =>
+      prev.filter((i) => i.id !== id).map((it, i) => ({ ...it, orderIndex: i + 1 }))
+    );
+  };
 
   // Case Indice (Lampe) + Planning de révisions éditable pour Étudiants
   const [showHintBanner, setShowHintBanner] = useState(true);
@@ -171,6 +299,10 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length, isGenerating]);
+
+  useEffect(() => {
+    onAtelierOpenChange?.(isAtelierOpen);
+  }, [isAtelierOpen, onAtelierOpenChange]);
 
   // Sauvegarde automatique en direct de la discussion lorsqu'un projet / échange démarre
   useEffect(() => {
@@ -227,48 +359,105 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
       ? EN_STARTERS[profileKey]
       : STARTER_CARDS[profileKey];
 
-  const generateHookWithLLM = (prompt: string): string => {
-    const p = prompt.toLowerCase();
-    if (p.includes('cosmétique') || p.includes('beaute') || p.includes('crème')) {
-      return '90% des personnes font cette erreur le matin. Voici ce qui change tout.';
-    }
-    if (p.includes('luxe') || p.includes('immo') || p.includes('villa') || p.includes('maison')) {
-      return "Cette villa secrète n'a jamais été montrée en vidéo. Regardez jusqu'à la fin.";
-    }
-    if (p.includes('tech') || p.includes('ia') || p.includes('code') || p.includes('app')) {
-      return 'Voici comment concevoir une application complète en quelques secondes.';
-    }
-    if (p.includes('sport') || p.includes('sneaker') || p.includes('mode')) {
-      return 'Ce design a marqué tous les esprits. Découvrez pourquoi.';
-    }
-    return `L'essentiel à comprendre sur ${prompt.slice(0, 38)}...`;
-  };
-
   const appendMessagesAndFocusLast = (newMsgs: ChatMessage[]) => {
     setMessages((prev) => [...prev, ...newMsgs]);
   };
 
-  const handleSendMessage = async (customPrompt?: string) => {
-    const textToSend = customPrompt || inputPrompt;
-    if (!textToSend.trim() || isGenerating) return;
+  const handleSendMessage = async (
+    customPrompt?: string,
+    overrideMode?: 'video_or_assemble' | 'animated_visual'
+  ) => {
+    const rawText = (customPrompt ?? inputPrompt).trim();
+    const hasStagedCreation =
+      orderedFiles.length > 0 ||
+      stagedAudioCues.length > 0 ||
+      stagedTimedEffects.length > 0 ||
+      Boolean(overrideMode);
+
+    if ((!rawText && !hasStagedCreation) || isGenerating) return;
+
+    const textToSend =
+      rawText ||
+      (overrideMode === 'animated_visual'
+        ? `Crée un visuel animé interactif captivant${selectedTemplate ? ` dans le style ${selectedTemplate.name}` : ''}`
+        : orderedFiles.length > 0
+        ? `Assemble mes ${orderedFiles.length} fichiers dans leur ordre exact${selectedTemplate ? ` avec le modèle ${selectedTemplate.name}` : ''}`
+        : selectedTemplate?.autoPromptTemplate ||
+          'Crée une vidéo complète de zéro avec Z-Image et un biais d’attention comportemental');
+
+    const matchedRoutine =
+      pluginsState && !overrideMode ? findMatchingRoutineToRun(textToSend, pluginsState) : null;
+    const effectiveText = matchedRoutine ? `${matchedRoutine.stepsCommand} (${textToSend})` : textToSend;
 
     const currentFile = attachedFile;
+    const summaryLabel =
+      orderedFiles.length > 0
+        ? `${orderedFiles.length} média(s) ordonné(s)`
+        : currentFile?.name;
+
     const userMsg: ChatMessage = {
       id: `usr_${Date.now()}`,
       sender: 'user',
       text: textToSend,
       timestamp: Date.now(),
-      attachmentName: currentFile?.name,
+      attachmentName: summaryLabel,
     };
 
     const historySnapshot = [...messages, userMsg];
     appendMessagesAndFocusLast([userMsg]);
-    setInputPrompt('');
+    if (!customPrompt) setInputPrompt('');
     setAttachedFile(null);
     setShowPlusPopover(false);
+
+    // 1. Création directe d'une compétence / routine sur-mesure via message
+    const parsedRoutine = parseCustomRoutineCommand(textToSend);
+    if (parsedRoutine.isCreateCommand && parsedRoutine.name && parsedRoutine.stepsCommand && pluginsState && onUpdatePluginsState) {
+      const createdRoutine = {
+        id: `routine_${Date.now()}`,
+        name: parsedRoutine.name,
+        description: parsedRoutine.stepsCommand.slice(0, 90),
+        stepsCommand: parsedRoutine.stepsCommand,
+        enabled: true,
+        createdAt: Date.now(),
+      };
+      onUpdatePluginsState({
+        ...pluginsState,
+        customRoutines: [createdRoutine, ...pluginsState.customRoutines],
+      });
+      appendMessagesAndFocusLast([
+        {
+          id: `andrea_routine_${Date.now()}`,
+          sender: 'andrea',
+          text: `Nouvelle compétence sur-mesure enregistrée : **${createdRoutine.name}**.\nTu peux maintenant l’exécuter en un clic depuis le menu **Plug-ins** ou en écrivant simplement « Lance la routine ${createdRoutine.name} ».`,
+          timestamp: Date.now(),
+        },
+      ]);
+      return;
+    }
+
+    // 2. Mode Caméléon : Andrea adapte en direct la disposition de l'espace de travail
+    if (workspaceConfig && onUpdateWorkspaceConfig && !overrideMode && orderedFiles.length === 0) {
+      const chameleon = interpretChameleonWorkspaceCommand(textToSend, workspaceConfig);
+      if (chameleon.matched) {
+        onUpdateWorkspaceConfig(chameleon.nextConfig);
+        if (chameleon.suggestedAspectRatio) {
+          setAtelierAspectRatio(chameleon.suggestedAspectRatio);
+        }
+        appendMessagesAndFocusLast([
+          {
+            id: `andrea_cam_${Date.now()}`,
+            sender: 'andrea',
+            text: chameleon.summary,
+            timestamp: Date.now(),
+          },
+        ]);
+        return;
+      }
+    }
+
     setIsGenerating(true);
 
-    const lower = textToSend.toLowerCase();
+    const lower = effectiveText.toLowerCase();
 
     const isSiteOrAppRequest =
       lower.includes('créer un site') ||
@@ -365,13 +554,88 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
         lower.includes('créer un visuel') ||
         lower.includes('z-image'));
 
+    const hasVideoOrAudioContext =
+      Boolean(currentFile && (currentFile.type.startsWith('video/') || currentFile.type.startsWith('audio/'))) ||
+      orderedFiles.some((f) => f.kind === 'video') ||
+      stagedAudioCues.length > 0;
+
+    const mentionsVideoOrMusic =
+      /(vidéo|video|clip|musique|son\b|chanson|morceau|audio|beat|instrum|track|rythme|drop|montage)/.test(lower);
+
+    const asksToAnalyzeMedia =
+      (/\b(analyse|analyser|décortique|decortique|décompose|decompose|rétro-ingénierie|retro-ingenierie|reverse engineer)\b/.test(
+        lower
+      ) &&
+        (mentionsVideoOrMusic || hasVideoOrAudioContext)) ||
+      lower.includes('ce qui a marché') ||
+      lower.includes('ce qui a marche') ||
+      lower.includes('pourquoi ça marche') ||
+      lower.includes('pourquoi ca marche') ||
+      lower.includes('pourquoi cette vidéo') ||
+      lower.includes('pourquoi cette video') ||
+      lower.includes('pourquoi ce clip') ||
+      lower.includes('pourquoi cette musique') ||
+      lower.includes('mêmes méthodes') ||
+      lower.includes('memes methodes') ||
+      lower.includes('réutiliser cette méthode') ||
+      lower.includes('reutiliser cette methode');
+
+    const isReverseEngineerRequest = !isSiteOrAppRequest && asksToAnalyzeMedia;
+
+    const isAnimatedVisualRequest =
+      overrideMode === 'animated_visual' ||
+      (!isSiteOrAppRequest &&
+        !isExplainIntent &&
+        !isReverseEngineerRequest &&
+        (lower.includes('visuel animé') ||
+          lower.includes('visuel anime') ||
+          lower.includes('visuel interactif') ||
+          lower.includes('infographie animée') ||
+          lower.includes('infographie animee') ||
+          lower.includes('présentation animée') ||
+          lower.includes('presentation animee') ||
+          lower.includes('attire le regard') ||
+          (selectedTemplate?.id === 'visuel_anime_interactif' && orderedFiles.length === 0)));
+
+    const hasMediaAssemblyCue =
+      orderedFiles.length > 0 &&
+      !isReverseEngineerRequest &&
+      (overrideMode === 'video_or_assemble' ||
+        asksToMake('vidéo|video|montage|clip|visuel|assemblage|séquence') ||
+        lower.includes('assemble') ||
+        lower.includes('dans l’ordre') ||
+        lower.includes("dans l'ordre") ||
+        lower.includes('monte') ||
+        stagedAudioCues.length > 0 ||
+        stagedTimedEffects.length > 0);
+
     const isVideoRequest =
+      overrideMode === 'video_or_assemble' ||
+      hasMediaAssemblyCue ||
+      (!isSiteOrAppRequest &&
+        !isIllustrateRequest &&
+        !isAvatarRequest &&
+        !isExplainIntent &&
+        !isReverseEngineerRequest &&
+        !isAnimatedVisualRequest &&
+        (asksToMake('vidéo|video|vidéos|videos|clip|reel|short|montage') ||
+          lower.includes('de zéro') ||
+          lower.includes('de zero') ||
+          /(mouvement de caméra|mouvement de camera|travelling|plan orbital)/.test(lower)));
+
+    const isResearchRequest =
       !isSiteOrAppRequest &&
+      !isRemoveBgRequest &&
+      !isEnhanceQualityRequest &&
+      !isPhotoTextSkillRequest &&
+      !isImageRequest &&
+      !isVideoRequest &&
+      !isReverseEngineerRequest &&
+      !isAnimatedVisualRequest &&
       !isIllustrateRequest &&
-      !isAvatarRequest &&
-      !isExplainIntent &&
-      (asksToMake('vidéo|video|vidéos|videos|clip|reel|short') ||
-        /(mouvement de caméra|mouvement de camera|travelling|plan orbital)/.test(lower));
+      /(recherche sur le web|cherche sur internet|cherche en ligne|fais une recherche|sources vérifiées|sources fiables|actualit[ée]s?|tendances? (du|actuel|202[4-9])|comparatif|statistiques|chiffres récents|sources sur)/i.test(
+        lower
+      );
 
     try {
       if (isSiteOrAppRequest) {
@@ -553,44 +817,169 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
             timestamp: Date.now(),
           },
         ]);
-      } else if (isVideoRequest) {
-        setLiveQueueStatus("Andrea rédige l'accroche de la séquence...");
-        const hookText =
-          (await generateHookWithOpenRouter(textToSend)) ||
-          generateHookWithLLM(textToSend);
+      } else if (isReverseEngineerRequest) {
+        const videoOrd = orderedFiles.find((f) => f.kind === 'video');
+        const sourceFile =
+          (currentFile && (currentFile.type.startsWith('video/') || currentFile.type.startsWith('audio/'))
+            ? currentFile
+            : null) ||
+          (videoOrd ? rawMediaFilesRef.current[videoOrd.id] : null);
+        const sourceTrack = stagedAudioCues[0]?.track || null;
 
-        const videoResult: VideoGenerationResult = await generateVideo(
+        const analysisRes = await runVideoMusicReverseEngineering(
           {
-            prompt: textToSend,
-            cameraMovement: selectedMovement,
-            aspectRatio: '9:16',
-            durationSeconds: 4,
+            file: sourceFile,
+            track: sourceTrack,
+            query: textToSend,
+            clientProjectGoal: textToSend,
+            language,
           },
-          (status) => setLiveQueueStatus(status)
+          (st) => setLiveQueueStatus(st)
         );
+        setLiveQueueStatus(null);
+        appendMessagesAndFocusLast([
+          {
+            id: `andrea_rev_${Date.now()}`,
+            sender: 'andrea',
+            text: `Voici la rétro-ingénierie complète pour **« ${analysisRes.sourceName} »** : j'ai extrait les mécanismes visuels, sonores et comportementaux pour que vous puissiez réutiliser exactement ces méthodes.`,
+            mediaAnalysis: analysisRes,
+            timestamp: Date.now(),
+          },
+        ]);
+      } else if (isAnimatedVisualRequest) {
+        const brandPrefix = pluginsState?.brandKit.enabled && pluginsState.brandKit.brandName
+          ? `[Marque ${pluginsState.brandKit.brandName}, couleurs ${pluginsState.brandKit.primaryColor}/${pluginsState.brandKit.secondaryColor}] `
+          : '';
+        const ratioToUse =
+          pluginsState?.exportKits.enabled
+            ? getAspectRatioForExportKit(pluginsState.exportKits.selectedKit)
+            : atelierAspectRatio;
+        const visualProject = await buildInteractiveAnimatedVisual(
+          `${brandPrefix}${effectiveText}`,
+          {
+            biasId: selectedBiasId,
+            aspectRatio: ratioToUse,
+            customImageUrl: orderedFiles.find((f) => f.kind === 'image')?.mediaUrl,
+          },
+          (st) => setLiveQueueStatus(st)
+        );
+        setLiveQueueStatus(null);
+        const auditNote =
+          pluginsState?.accessibilityAudit.enabled
+            ? `\n\n${runMontageAccessibilityAudit({
+                config: pluginsState.accessibilityAudit,
+                aspectRatio: ratioToUse,
+                hasAudioOrVoice: false,
+                hasTextOverlay: true,
+                subtitlePreset: pluginsState.voiceSubtitlesPro.subtitlePreset,
+              }).summary}`
+            : '';
 
-        setLiveQueueStatus('Synthèse de la voix off naturelle...');
-        const voiceResult = await generateVoice({ text: hookText }, (status) => setLiveQueueStatus(status));
+        appendMessagesAndFocusLast([
+          {
+            id: `andrea_animvis_${Date.now()}`,
+            sender: 'andrea',
+            text: `Voici votre **visuel animé interactif** conçu avec le levier **${visualProject.biasUsed}**. Cliquez sur chaque repère animé pour révéler les détails ou l'exporter en HTML interactif.${auditNote}`,
+            hook: visualProject.hook,
+            animatedVisual: visualProject,
+            timestamp: Date.now(),
+          },
+        ]);
+      } else if (isVideoRequest) {
+        const ratioToUse =
+          pluginsState?.exportKits.enabled
+            ? getAspectRatioForExportKit(pluginsState.exportKits.selectedKit)
+            : atelierAspectRatio;
+        const brandNotes =
+          pluginsState?.brandKit.enabled && pluginsState.brandKit.brandName
+            ? ` (style marque ${pluginsState.brandKit.brandName})`
+            : '';
 
-        setLiveQueueStatus('Synchronisation automatique des sous-titres...');
-        const { cues, srtContent } = await generateWhisperSubtitles(hookText, videoResult.duration || 4);
+        // Application automatique du Détecteur de silences & rythme si activé
+        const syncedFiles =
+          pluginsState?.silenceRhythmDetector.enabled && orderedFiles.length > 0
+            ? orderedFiles.map((f) => ({
+                ...f,
+                duration:
+                  pluginsState.silenceRhythmDetector.beatSnapSensitivity === 'ultra'
+                    ? Math.max(0.7, Math.min(1.8, Number((f.duration * 0.72).toFixed(2))))
+                    : pluginsState.silenceRhythmDetector.beatSnapSensitivity === 'precis'
+                    ? Math.max(0.85, Number((f.duration * 0.85).toFixed(2)))
+                    : f.duration,
+              }))
+            : orderedFiles;
 
-        const fullResult: VideoGenerationResult = {
-          ...videoResult,
-          hookText,
-          audioUrl: voiceResult.audioUrl,
-          subtitles: cues,
-          srtContent,
-        };
+        const result =
+          syncedFiles.length > 0
+            ? await assembleDraggedFilesVideo(
+                {
+                  prompt: `${effectiveText}${brandNotes}`,
+                  orderedFiles: syncedFiles,
+                  template: selectedTemplate,
+                  biasId: selectedBiasId,
+                  audioCues: stagedAudioCues,
+                  timedEffects: stagedTimedEffects,
+                  aspectRatio: ratioToUse,
+                },
+                (status) => setLiveQueueStatus(status)
+              )
+            : await createVideoFromScratchWithZImage(
+                {
+                  prompt: `${effectiveText}${brandNotes}`,
+                  template: selectedTemplate,
+                  biasId: selectedBiasId,
+                  audioCues: stagedAudioCues,
+                  timedEffects: stagedTimedEffects,
+                  aspectRatio: ratioToUse,
+                },
+                (status) => setLiveQueueStatus(status)
+              );
+
+        const auditNote =
+          pluginsState?.accessibilityAudit.enabled
+            ? `\n\n${runMontageAccessibilityAudit({
+                config: pluginsState.accessibilityAudit,
+                aspectRatio: ratioToUse,
+                hasAudioOrVoice: Boolean(result.video.audioUrl || stagedAudioCues.length > 0),
+                hasTextOverlay: Boolean(result.video.subtitles && result.video.subtitles.length > 0),
+                subtitlePreset: pluginsState.voiceSubtitlesPro.subtitlePreset,
+              }).summary}`
+            : '';
 
         setLiveQueueStatus(null);
         appendMessagesAndFocusLast([
           {
             id: `andrea_${Date.now()}`,
             sender: 'andrea',
-            text: `Voici votre vidéo 9:16 avec mouvement **${videoResult.cameraMovement?.name || selectedMovement}**, voix off et sous-titres synchronisés.`,
-            hook: hookText,
-            video: fullResult,
+            text: `${result.summaryText}${auditNote}`,
+            hook: result.video.hookText,
+            video: result.video,
+            montageSummary: {
+              clipsCount: syncedFiles.length || 3,
+              templateName: selectedTemplate?.name,
+              timedEffects: result.timedEffectsLabels,
+              musicLabels: result.musicLabels,
+              biasUsed: result.biasUsed,
+            },
+            timestamp: Date.now(),
+          },
+        ]);
+      } else if (isResearchRequest) {
+        setLiveQueueStatus('Andrea effectue une recherche web sourcée en direct...');
+        const res = await runResearchSkill(textToSend, language);
+        setLiveQueueStatus(null);
+        if (handsFreeMode) {
+          andreaVoice.speak(res.answer, undefined, {
+            lang: language,
+            rate: pluginsState?.voiceSubtitlesPro.enabled ? pluginsState.voiceSubtitlesPro.voiceRate : undefined,
+          });
+        }
+        appendMessagesAndFocusLast([
+          {
+            id: `andrea_res_${Date.now()}`,
+            sender: 'andrea',
+            text: res.answer,
+            researchSources: res.sources,
             timestamp: Date.now(),
           },
         ]);
@@ -620,7 +1009,10 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
         }
 
         if (handsFreeMode) {
-          andreaVoice.speak(finalReplyText, undefined, { lang: language });
+          andreaVoice.speak(finalReplyText, undefined, {
+            lang: language,
+            rate: pluginsState?.voiceSubtitlesPro.enabled ? pluginsState.voiceSubtitlesPro.voiceRate : undefined,
+          });
         }
 
         appendMessagesAndFocusLast([
@@ -654,6 +1046,59 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
       setIsGenerating(false);
       setLiveQueueStatus(null);
     }
+  };
+
+  const applyAnalysisBlueprintToState = async (analysis: VideoMusicAnalysisResult) => {
+    const tpl =
+      CHAT_MONTAGE_TEMPLATES.find((t) => t.id === analysis.recommendedTemplateId) ||
+      CHAT_MONTAGE_TEMPLATES[0];
+    setSelectedTemplate(tpl);
+    setSelectedBiasId(analysis.recommendedBiasId || 'curiosite');
+    setAtelierAspectRatio(analysis.recommendedAspectRatio || '9:16');
+    setStagedTimedEffects(
+      analysis.recommendedEffects.map((ef, idx) => ({
+        id: `rev_ef_${Date.now()}_${idx}`,
+        effectId: ef.effectId,
+        label: ef.label,
+        atSecond: ef.atSecond,
+      }))
+    );
+    try {
+      const tracks = await searchOnlineMusic(analysis.recommendedMusicQuery || 'dynamique');
+      if (tracks[0]) {
+        setStagedAudioCues([
+          {
+            id: `rev_aud_${Date.now()}`,
+            track: tracks[0],
+            startTime: 0,
+            endTime: Math.max(8, Math.round(analysis.durationSec || 12)),
+            isSfx: false,
+          },
+        ]);
+      }
+    } catch {
+      // ignore offline audio catalog lookup
+    }
+    setInputPrompt(analysis.suggestedProjectPrompt);
+    setIsAtelierOpen(true);
+    return tpl;
+  };
+
+  const handleApplyAnalysisBlueprint = async (analysis: VideoMusicAnalysisResult) => {
+    await applyAnalysisBlueprintToState(analysis);
+  };
+
+  const handleCreateVideoFromAnalysis = async (analysis: VideoMusicAnalysisResult) => {
+    if (isGenerating) return;
+    const tpl = await applyAnalysisBlueprintToState(analysis);
+    const enrichedPrompt = `${analysis.suggestedProjectPrompt}. Scènes : ${analysis.zImageScenePrompts.join(' | ')}`;
+    await handleSendMessage(enrichedPrompt || tpl.autoPromptTemplate, 'video_or_assemble');
+  };
+
+  const handleCreateVisualFromAnalysis = async (analysis: VideoMusicAnalysisResult) => {
+    if (isGenerating) return;
+    await applyAnalysisBlueprintToState(analysis);
+    await handleSendMessage(analysis.suggestedProjectPrompt, 'animated_visual');
   };
 
   const speakMessage = (text: string) => {
@@ -756,73 +1201,132 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full min-h-0 max-w-[960px] mx-auto w-full px-1.5 sm:px-6 select-text overflow-hidden">
-      {/* Top Sub-Bar */}
-      <div className="shrink-0 flex items-center justify-between gap-2 py-2.5 border-b border-[#5A33FF33] mb-2 text-xs">
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <span className="inline-flex items-center gap-1.5 text-[#c4b5fd] font-bold truncate">
-            <span className="truncate">Andrea · {displayName}</span>
-          </span>
-          <span className="text-slate-400 hidden sm:inline">·</span>
-          <span className="text-slate-300 font-medium hidden sm:inline">
-            {conversationStyle === 'jeu_creatif'
-              ? 'Idées de Jeu'
-              : conversationStyle === 'ludique'
-              ? 'Mode Ludique'
-              : conversationStyle === 'concis'
-              ? 'Mode Concis'
-              : conversationStyle === 'socratique'
-              ? 'Méthode Interactive'
-              : language === 'en'
-              ? 'Active session'
-              : 'Discussion active'}
-          </span>
-          {isLoggedIn && messages.length > 0 && (
-            <>
-              <span className="text-slate-500 hidden md:inline">·</span>
-              <span className="text-[11px] text-emerald-400 font-mono tabular-nums hidden md:inline whitespace-nowrap">
-                {language === 'en' ? 'Live saved' : 'Enregistré en direct'}
-              </span>
-            </>
-          )}
-        </div>
+    <div
+      className={`flex h-full min-h-0 mx-auto w-full px-1.5 sm:px-4 gap-3 select-text overflow-hidden transition-all ${
+        isAtelierOpen ? 'max-w-[1520px]' : 'max-w-[960px] sm:px-6'
+      }`}
+    >
+      {/* Fenêtre Montage & Modèles déplacée à GAUCHE lorsqu'on clique sur Montage */}
+      {isAtelierOpen && (
+        <ChatCreativeDrawer
+          onClose={() => setIsAtelierOpen(false)}
+          orderedFiles={orderedFiles}
+          onAddFiles={handleAddOrderedFiles}
+          onAddGeneratedScene={(item) => setOrderedFiles((prev) => [...prev, item])}
+          onUpdateOrderedFile={handleUpdateOrderedFile}
+          onMoveOrderedFile={handleMoveOrderedFile}
+          onRemoveOrderedFile={handleRemoveOrderedFile}
+          selectedTemplate={selectedTemplate}
+          onSelectTemplate={setSelectedTemplate}
+          selectedBiasId={selectedBiasId}
+          onSelectBiasId={setSelectedBiasId}
+          aspectRatio={atelierAspectRatio}
+          onChangeAspectRatio={setAtelierAspectRatio}
+          audioCues={stagedAudioCues}
+          onAddAudioCue={(cue) => setStagedAudioCues((prev) => [...prev, cue])}
+          onRemoveAudioCue={(id) => setStagedAudioCues((prev) => prev.filter((c) => c.id !== id))}
+          timedEffects={stagedTimedEffects}
+          onAddTimedEffect={(ef) => setStagedTimedEffects((prev) => [...prev, ef])}
+          onRemoveTimedEffect={(id) => setStagedTimedEffects((prev) => prev.filter((e) => e.id !== id))}
+          onInjectPromptText={(txt) => setInputPrompt(txt)}
+          onTriggerExecute={(mode) => void handleSendMessage(undefined, mode)}
+          isGenerating={isGenerating}
+        />
+      )}
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setShowHintBanner((v) => !v)}
-            className={`flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap px-2.5 py-1.5 rounded-xl border transition-colors ${
-              showHintBanner
-                ? 'bg-[#2a2057] border-amber-400/60 text-amber-300'
-                : 'bg-[#231a4a] hover:bg-[#2a2057] border-[#5A33FF55] text-slate-200'
-            }`}
-            title={isStudentRole ? 'Biais cognitifs & planning de révisions' : 'Indice psychologie du jour'}
-          >
-            <Lightbulb className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-            <span>{language === 'en' ? 'Hint' : 'Indice'}</span>
-          </button>
+      {/* Colonne Discussion principale (à droite quand Montage est ouvert à gauche) */}
+      <div
+        className={`flex-1 min-w-0 flex flex-col h-full min-h-0 overflow-hidden ${
+          isAtelierOpen ? 'hidden lg:flex' : 'flex'
+        }`}
+      >
+        {/* Top Sub-Bar */}
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 py-2.5 border-b border-[#5A33FF33] mb-2 text-xs">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-[#c4b5fd] font-bold truncate">
+              <span className="truncate">Andrea · {displayName}</span>
+            </span>
+            <span className="text-slate-400 hidden sm:inline">·</span>
+            <span className="text-slate-300 font-medium hidden sm:inline whitespace-nowrap">
+              {conversationStyle === 'jeu_creatif'
+                ? 'Idées de Jeu'
+                : conversationStyle === 'ludique'
+                ? 'Mode Ludique'
+                : conversationStyle === 'concis'
+                ? 'Mode Concis'
+                : conversationStyle === 'socratique'
+                ? 'Méthode Interactive'
+                : language === 'en'
+                ? 'Active session'
+                : 'Discussion active'}
+            </span>
+            {isLoggedIn && messages.length > 0 && (
+              <>
+                <span className="text-slate-500 hidden md:inline">·</span>
+                <span className="text-[11px] text-emerald-400 font-mono tabular-nums hidden md:inline whitespace-nowrap">
+                  {language === 'en' ? 'Live saved' : 'Enregistré en direct'}
+                </span>
+              </>
+            )}
+          </div>
 
-          {isStudentRole && (
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setIsRevisionPlannerOpen(true)}
-              className="hidden sm:flex items-center gap-1.5 text-xs font-bold cursor-pointer whitespace-nowrap px-3 py-1.5 rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white transition-colors"
+              onClick={() => setShowHintBanner((v) => !v)}
+              className={`flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 px-2.5 py-1.5 rounded-xl border transition-colors ${
+                showHintBanner
+                  ? 'bg-[#2a2057] border-amber-400/60 text-amber-300'
+                  : 'bg-[#231a4a] hover:bg-[#2a2057] border-[#5A33FF55] text-slate-200'
+              }`}
+              title={isStudentRole ? 'Biais cognitifs & planning de révisions' : 'Indice psychologie du jour'}
             >
-              <Calendar className="w-3.5 h-3.5 shrink-0" />
-              <span>Organiser mes révisions avec Andrea</span>
+              <Lightbulb className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+              <span>{language === 'en' ? 'Hint' : 'Indice'}</span>
             </button>
-          )}
 
-          <button
-            onClick={exportConversation}
-            aria-label="Partager la discussion"
-            className="text-slate-200 hover:text-white flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl bg-[#231a4a] hover:bg-[#2a2057] border border-[#5A33FF55] transition-colors"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{language === 'en' ? 'Share' : 'Partager'}</span>
-          </button>
+            {isStudentRole && (
+              <button
+                type="button"
+                onClick={() => setIsRevisionPlannerOpen(true)}
+                className="flex items-center gap-1.5 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white transition-colors"
+              >
+                <Calendar className="w-3.5 h-3.5 shrink-0" />
+                <span>Organiser mes révisions avec Andrea</span>
+              </button>
+            )}
+
+            <button
+              onClick={exportConversation}
+              aria-label="Partager la discussion"
+              className="text-slate-200 hover:text-white flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 px-2.5 py-1.5 rounded-xl bg-[#231a4a] hover:bg-[#2a2057] border border-[#5A33FF55] transition-colors"
+            >
+              <Share2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">{language === 'en' ? 'Share' : 'Partager'}</span>
+            </button>
+
+            {/* Bouton épuré Montage : logo clapper/film + placeholder discret "Montage" */}
+            <button
+              type="button"
+              onClick={() => setIsAtelierOpen((v) => !v)}
+              aria-label="Montage"
+              title="Montage"
+              className={`flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 px-2.5 py-1.5 rounded-xl border transition-colors ${
+                isAtelierOpen
+                  ? 'bg-[#2563eb] border-sky-300 text-white'
+                  : 'bg-[#141b3d] hover:bg-[#1c2654] border-[#273473] text-slate-300 hover:text-white'
+              }`}
+            >
+              <Clapperboard className="w-4 h-4 shrink-0 text-sky-400" />
+              <span className="text-[11px] text-slate-300/90">
+                {language === 'en' ? 'Montage' : 'Montage'}
+                {orderedFiles.length + stagedAudioCues.length + stagedTimedEffects.length > 0
+                  ? ` (${orderedFiles.length + stagedAudioCues.length + stagedTimedEffects.length})`
+                  : ''}
+              </span>
+            </button>
+          </div>
         </div>
-      </div>
 
       {/* Case Indice avec Lampe (Rôle Étudiant : Biais cognitifs + Planning éditable | Autres rôles : Conseil psy quotidien) */}
       {showHintBanner && (
@@ -1104,6 +1608,79 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                           <VideoPlayer916 video={m.video} />
                         </div>
                       )}
+
+                      {m.animatedVisual && (
+                        <div className="pt-1 shrink-0">
+                          <AnimatedVisualCard
+                            visual={m.animatedVisual}
+                            onAskAndreaToRefine={(instr) => handleSendMessage(instr, 'video_or_assemble')}
+                          />
+                        </div>
+                      )}
+
+                      {m.mediaAnalysis && (
+                        <div className="pt-1 shrink-0">
+                          <VideoMusicAnalysisCard
+                            analysis={m.mediaAnalysis}
+                            disabled={isGenerating}
+                            onApplyBlueprintToAtelier={(an) => void handleApplyAnalysisBlueprint(an)}
+                            onCreateVideoFromAnalysis={(an) => void handleCreateVideoFromAnalysis(an)}
+                            onCreateVisualFromAnalysis={(an) => void handleCreateVisualFromAnalysis(an)}
+                          />
+                        </div>
+                      )}
+
+                      {m.montageSummary && (
+                        <div className="text-[11px] text-slate-300 pt-1.5 border-t border-[#5A33FF33] flex flex-wrap items-center gap-x-2 gap-y-1 font-mono tabular-nums">
+                          <span>{m.montageSummary.clipsCount} plan(s)</span>
+                          {m.montageSummary.templateName && (
+                            <>
+                              <span>·</span>
+                              <span className="text-sky-300">{m.montageSummary.templateName}</span>
+                            </>
+                          )}
+                          {m.montageSummary.biasUsed && (
+                            <>
+                              <span>·</span>
+                              <span className="text-amber-300">{m.montageSummary.biasUsed}</span>
+                            </>
+                          )}
+                        </div>
+                      )}
+
+                      {m.researchSources && m.researchSources.length > 0 && (
+                        <div className="pt-2 border-t border-[#5A33FF33] space-y-1.5">
+                          <div className="text-[11px] font-bold text-sky-300 flex items-center gap-1.5">
+                            <Globe className="w-3.5 h-3.5" />
+                            <span>Sources vérifiées en direct</span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            {m.researchSources
+                              .filter((src) => /^https?:\/\//i.test(src.url))
+                              .map((src, idx) => (
+                                <a
+                                  key={idx}
+                                  href={src.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="p-2 rounded-xl bg-[#161233] hover:bg-[#1f1947] border border-[#5A33FF44] text-left transition-colors flex items-start justify-between gap-2"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="text-[11px] font-semibold text-white truncate">
+                                      {src.title}
+                                    </div>
+                                    {src.snippet && (
+                                      <div className="text-[10px] text-slate-400 line-clamp-2 mt-0.5">
+                                        {src.snippet}
+                                      </div>
+                                    )}
+                                  </div>
+                                  <ExternalLink className="w-3 h-3 text-sky-400 shrink-0 mt-0.5" />
+                                </a>
+                              ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     <div className="mt-3 pt-2 border-t border-[#5A33FF33] flex items-center justify-between text-xs text-slate-400 shrink-0">
@@ -1179,21 +1756,119 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
         </div>
       )}
 
-      {/* Zone de saisie : toujours visible en bas, boutons dans le flux (jamais coupés) */}
-      <div className="shrink-0 w-full pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] z-30">
-        <div className="relative w-full bg-[#1A1930] border border-[#5A33FF55] focus-within:border-[#8B70FF] focus-within:shadow-[0_0_0_3px_rgba(90,51,255,0.18)] rounded-3xl shadow-2xl p-2.5 transition-all">
-          {attachedFile && (
-            <div className="mb-1.5 ml-1 inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#231a4a] border border-[#5A33FF55] text-[11px] text-emerald-300">
-              <Paperclip className="w-3 h-3 shrink-0" />
-              <span className="truncate max-w-[200px]">{attachedFile.name}</span>
-              <button
-                type="button"
-                onClick={() => setAttachedFile(null)}
-                aria-label="Retirer le fichier joint"
-                className="p-0.5 rounded-full hover:bg-white/10 cursor-pointer shrink-0"
-              >
-                <X className="w-3 h-3" />
-              </button>
+      {/* Zone de saisie : toujours visible en bas + support direct du glisser-déposer ordonné */}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsComposerDragOver(true);
+        }}
+        onDragLeave={() => setIsComposerDragOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsComposerDragOver(false);
+          if (e.dataTransfer.files?.length) {
+            handleAddOrderedFiles(e.dataTransfer.files);
+          }
+        }}
+        className="shrink-0 w-full pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] z-30"
+      >
+        <div
+          className={`relative w-full bg-[#1A1930] border rounded-3xl shadow-2xl p-2.5 transition-all ${
+            isComposerDragOver
+              ? 'border-[#38bdf8] shadow-[0_0_0_4px_rgba(56,189,248,0.22)]'
+              : 'border-[#5A33FF55] focus-within:border-[#8B70FF] focus-within:shadow-[0_0_0_3px_rgba(90,51,255,0.18)]'
+          }`}
+        >
+          {/* Éléments préparés dans le message (modèle, fichiers dans l'ordre, musiques, effets) */}
+          {(attachedFile ||
+            selectedTemplate ||
+            orderedFiles.length > 0 ||
+            stagedAudioCues.length > 0 ||
+            stagedTimedEffects.length > 0) && (
+            <div className="mb-2 flex flex-wrap items-center gap-1.5 px-1 text-[11px]">
+              {selectedTemplate && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#172152] border border-[#3b82f6] text-sky-200 font-semibold">
+                  <Clapperboard className="w-3 h-3" />
+                  <span>{selectedTemplate.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTemplate(null)}
+                    className="hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+
+              {orderedFiles.map((f, idx) => (
+                <span
+                  key={f.id}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#201844] border border-[#5A33FF66] text-slate-200"
+                >
+                  <span className="font-mono font-bold text-sky-300">#{idx + 1}</span>
+                  <span className="truncate max-w-[110px]">{f.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveOrderedFile(f.id)}
+                    className="hover:text-rose-300 cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+
+              {stagedAudioCues.map((ac) => (
+                <span
+                  key={ac.id}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#0d2438] border border-emerald-500/50 text-emerald-200"
+                >
+                  <Music className="w-3 h-3" />
+                  <span className="truncate max-w-[120px]">{ac.track.title}</span>
+                  <span className="font-mono text-[10px] tabular-nums">
+                    {ac.startTime}s–{ac.endTime}s
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setStagedAudioCues((prev) => prev.filter((x) => x.id !== ac.id))}
+                    className="hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+
+              {stagedTimedEffects.map((ef) => (
+                <span
+                  key={ef.id}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#271b45] border border-amber-400/50 text-amber-200"
+                >
+                  <Wand2 className="w-3 h-3" />
+                  <span>{ef.label}</span>
+                  <span className="font-mono text-[10px] tabular-nums">@{ef.atSecond}s</span>
+                  <button
+                    type="button"
+                    onClick={() => setStagedTimedEffects((prev) => prev.filter((x) => x.id !== ef.id))}
+                    className="hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+
+              {attachedFile && (
+                <span className="inline-flex max-w-full items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-[#231a4a] border border-[#5A33FF55] text-emerald-300">
+                  <Paperclip className="w-3 h-3 shrink-0" />
+                  <span className="truncate max-w-[180px]">{attachedFile.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAttachedFile(null)}
+                    aria-label="Retirer le fichier joint"
+                    className="p-0.5 hover:bg-white/10 cursor-pointer shrink-0"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
             </div>
           )}
 
@@ -1206,13 +1881,13 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                 handleSendMessage();
               }
             }}
-            placeholder={`Envoyer un message à Andrea (${displayName})...`}
+            placeholder={`Glissez vos images/vidéos ici ou écrivez à Andrea (ex : assemble dans l'ordre avec flash à 3s)...`}
             className="w-full bg-transparent text-white placeholder-slate-400 text-sm outline-none resize-none px-2 pt-1 leading-relaxed min-h-[44px] max-h-36"
             rows={2}
           />
 
-          <div className="flex items-center justify-between gap-2 pt-1.5">
-            <div className="relative flex items-center gap-2 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5">
+            <div className="relative flex flex-wrap items-center gap-2 min-w-0">
               <button
                 type="button"
                 onClick={() => setShowPlusPopover(!showPlusPopover)}
@@ -1272,11 +1947,13 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                       <input
                         ref={fileInputRef}
                         type="file"
+                        multiple
                         className="hidden"
                         onChange={(e) => {
-                          if (e.target.files?.[0]) {
-                            setAttachedFile(e.target.files[0]);
+                          if (e.target.files?.length) {
+                            handleAddOrderedFiles(e.target.files);
                             setShowPlusPopover(false);
+                            e.target.value = '';
                           }
                         }}
                       />
@@ -1285,13 +1962,51 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                         className="w-full py-1.5 px-3 bg-[#201844] hover:bg-[#2a2057] text-[#c4b5fd] rounded-xl border border-[#5A33FF44] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Paperclip className="w-3.5 h-3.5" />
-                        <span>Joindre un fichier</span>
+                        <span>Joindre / glisser des médias dans l’ordre</span>
                       </button>
                     </div>
 
                     <div className="h-px bg-[#5A33FF22]" />
 
                     <div className="space-y-1.5">
+                      <button
+                        onClick={() => {
+                          setShowPlusPopover(false);
+                          setIsAtelierOpen(true);
+                        }}
+                        className="w-full py-1.5 px-2.5 bg-[#172152] hover:bg-[#203075] text-left text-sky-200 rounded-lg font-semibold flex items-center gap-2 cursor-pointer"
+                      >
+                        <Clapperboard className="w-3.5 h-3.5 text-sky-400" />
+                        <span>Ouvrir Atelier Modèles &amp; Musiques</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowPlusPopover(false);
+                          const base = inputPrompt.trim();
+                          handleSendMessage(
+                            base ? `Crée un visuel animé interactif sur : ${base}` : undefined,
+                            'animated_visual'
+                          );
+                        }}
+                        className="w-full py-1.5 px-2.5 bg-[#201844] hover:bg-[#2a2057] text-left text-slate-200 rounded-lg font-medium flex items-center gap-2 cursor-pointer"
+                      >
+                        <Layers className="w-3.5 h-3.5 text-amber-300" />
+                        <span>Créer un visuel animé interactif</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowPlusPopover(false);
+                          const base = inputPrompt.trim();
+                          handleSendMessage(
+                            base ? `Crée une vidéo de zéro avec Z-Image sur : ${base}` : undefined,
+                            'video_or_assemble'
+                          );
+                        }}
+                        className="w-full py-1.5 px-2.5 bg-[#201844] hover:bg-[#2a2057] text-left text-slate-200 rounded-lg font-medium flex items-center gap-2 cursor-pointer"
+                      >
+                        <Film className="w-3.5 h-3.5 text-purple-400" />
+                        <span>Créer une vidéo Z-Image de zéro</span>
+                      </button>
                       <button
                         onClick={() => {
                           setShowPlusPopover(false);
@@ -1324,8 +2039,23 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                         }}
                         className="w-full py-1.5 px-2.5 bg-[#201844] hover:bg-[#2a2057] text-left text-slate-200 rounded-lg font-medium flex items-center gap-2 cursor-pointer"
                       >
-                        <Film className="w-3.5 h-3.5 text-purple-400" />
+                        <Sparkles className="w-3.5 h-3.5 text-purple-400" />
                         <span>Illustrer votre texte</span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowPlusPopover(false);
+                          const base = inputPrompt.trim();
+                          if (base) {
+                            handleSendMessage(`Fais une recherche sur le web avec sources : ${base}`);
+                          } else {
+                            setInputPrompt('Fais une recherche sur le web avec sources : ');
+                          }
+                        }}
+                        className="w-full py-1.5 px-2.5 bg-[#201844] hover:bg-[#2a2057] text-left text-slate-200 rounded-lg font-medium flex items-center gap-2 cursor-pointer"
+                      >
+                        <Globe className="w-3.5 h-3.5 text-cyan-400" />
+                        <span>Recherche web sourcée</span>
                       </button>
                     </div>
                   </div>
@@ -1366,7 +2096,13 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               <button
                 type="button"
                 onClick={() => handleSendMessage()}
-                disabled={!inputPrompt.trim() || isGenerating}
+                disabled={
+                  (!inputPrompt.trim() &&
+                    orderedFiles.length === 0 &&
+                    stagedAudioCues.length === 0 &&
+                    stagedTimedEffects.length === 0) ||
+                  isGenerating
+                }
                 className="bea-send-btn w-9 h-9 rounded-full disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer"
                 title="Envoyer"
                 aria-label="Envoyer le message"
@@ -1710,6 +2446,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

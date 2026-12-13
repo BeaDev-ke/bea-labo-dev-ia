@@ -462,6 +462,7 @@ export const CodeWorkspacePage: React.FC<CodeWorkspacePageProps> = ({
               <iframe
                 title={project.title}
                 srcDoc={project.html}
+                sandbox="allow-scripts"
                 className={`h-full bg-white rounded-xl border border-slate-700 transition-all ${
                   deviceMode === 'mobile'
                     ? 'w-[375px] max-w-full'

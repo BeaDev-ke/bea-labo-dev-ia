@@ -7,11 +7,60 @@ import {
   ReplicaBlueprint,
 } from '../types';
 import { generateVoice, generateWhisperSubtitles } from './voiceService';
+import { getAuthHeaders } from './authClient';
 import {
   architectAppCode,
   GeneratedAppResult,
   GeneratedCodeFiles,
 } from './andreaCodeArchitect';
+
+export interface ResearchSourceItem {
+  title: string;
+  url: string;
+  snippet?: string;
+}
+
+/**
+ * Compétence interne de recherche web en direct avec citations vérifiées (/api/andrea/research)
+ */
+export async function runResearchSkill(
+  query: string,
+  language: string = 'fr'
+): Promise<{ answer: string; sources: ResearchSourceItem[] }> {
+  try {
+    const res = await fetch('/api/andrea/research', {
+      method: 'POST',
+      credentials: 'include',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ query: query.slice(0, 600), language }),
+    });
+    if (!res.ok) {
+      return {
+        answer: 'La recherche web en direct est temporairement indisponible.',
+        sources: [],
+      };
+    }
+    const data = (await res.json()) as { answer?: string; sources?: ResearchSourceItem[] };
+    const safeSources = Array.isArray(data.sources)
+      ? data.sources.filter(
+          (s) =>
+            s &&
+            typeof s.url === 'string' &&
+            /^https?:\/\//i.test(s.url) &&
+            typeof s.title === 'string'
+        )
+      : [];
+    return {
+      answer: data.answer || 'Voici les résultats trouvés sur le web :',
+      sources: safeSources,
+    };
+  } catch {
+    return {
+      answer: 'Impossible de joindre le moteur de recherche en direct.',
+      sources: [],
+    };
+  }
+}
 
 export const ILLUSTRATION_STYLES: Array<{
   id: OpuscarStyleId;

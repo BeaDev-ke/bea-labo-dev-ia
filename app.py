@@ -1,6 +1,7 @@
 import ast
 import base64
 import difflib
+import hmac
 import html
 import io
 import json
@@ -82,9 +83,9 @@ if HAS_I18N:
         pass
 AVATAR = LOGO or "🧠"
 
-STRIPE_ANDREA_9 = "https://buy.stripe.com/test_8x27sMei58IC6Rg3OM3wQ01"
-STRIPE_PRO_1490 = "https://buy.stripe.com/test_cNieVea1P0c62B08523wQ00"
-STRIPE_ABO_16 = "https://buy.stripe.com/test_8x27sMei58IC6Rg3OM3wQ01"
+STRIPE_ANDREA_9 = st.secrets.get("STRIPE_ANDREA_9", "")
+STRIPE_PRO_1490 = st.secrets.get("STRIPE_PRO_1490", "")
+STRIPE_ABO_16 = st.secrets.get("STRIPE_ABO_16", "")
 
 try:
     GROQ_KEY = st.secrets["GROQ_API_KEY"]
@@ -93,7 +94,7 @@ try:
     if not SUPA_KEY:
         raise KeyError("SUPABASE_ANON_KEY")
     DEV_ACCESS_KEY = st.secrets.get("DEV_ACCESS_KEY", "")
-    DEV_EMAIL = st.secrets.get("DEV_EMAIL", "saydoukebe31@gmail.com")
+    DEV_EMAIL = st.secrets.get("DEV_EMAIL", "")
 except Exception:
     st.error("Configuration manquante : GROQ_API_KEY, SUPABASE_URL et SUPABASE_ANON_KEY doivent être définis dans les secrets.")
     st.stop()
@@ -475,41 +476,16 @@ def new_client():
 
 
 def persist_auth_session(session):
-    access_token = getattr(session, "access_token", "")
-    refresh_token = getattr(session, "refresh_token", "")
-    if not access_token or not refresh_token:
-        return
-    payload = base64.urlsafe_b64encode(json.dumps({"access": access_token, "refresh": refresh_token}).encode()).decode()
-    components.html(f"""
-    <script>
-    window.parent.document.cookie = {json.dumps(f"bea_auth={payload}; Max-Age=2592000; Path=/; SameSite=Lax")};
-    </script>
-    """, height=0)
+    # Kept strictly server-side in st.session_state (never written to document.cookie via JS)
+    st.session_state["_auth_access_present"] = bool(getattr(session, "access_token", ""))
 
 
 def clear_auth_session():
-    components.html("<script>window.parent.document.cookie = 'bea_auth=; Max-Age=0; Path=/; SameSite=Lax';</script>", height=0)
+    st.session_state.pop("_auth_access_present", None)
 
 
 def restore_auth_session():
-    try:
-        context = getattr(st, "context", None)
-        cookies = getattr(context, "cookies", {}) if context else {}
-        raw = cookies.get("bea_auth", "")
-        if not raw:
-            return False
-        data = json.loads(base64.urlsafe_b64decode(raw.encode()).decode())
-        client = new_client()
-        result = client.auth.set_session(data["access"], data["refresh"])
-        session = getattr(result, "session", None)
-        user = getattr(session, "user", None) if session else None
-        if not user:
-            return False
-        st.session_state.sb, st.session_state.user = client, user
-        load_account()
-        return True
-    except Exception:
-        return False
+    return False
 
 
 def sb():
@@ -546,8 +522,8 @@ def check_admin():
     if st.session_state.user:
         try:
             email_lower = st.session_state.user.email.lower().strip()
-            dev_email_lower = DEV_EMAIL.lower().strip() if DEV_EMAIL else "saydoukebe31@gmail.com"
-            is_email_admin = email_lower == "saydoukebe31@gmail.com" or email_lower == dev_email_lower
+            dev_email_lower = DEV_EMAIL.lower().strip() if DEV_EMAIL else ""
+            is_email_admin = bool(dev_email_lower and email_lower == dev_email_lower)
         except Exception:
             is_email_admin = False
     is_key_admin = st.session_state.get("dev_key_ok", False) is True
@@ -637,14 +613,18 @@ def db_error(e=None):
 def get_convs():
     if st.session_state.convs is None:
         try:
-            st.session_state.convs = sb().table("conversations").select("id,title,updated_at").order("updated_at", desc=True).limit(50).execute().data or []
+            st.session_state.convs = sb().table("conversations").select("id,title,updated_at").eq("user_id", uid()).order("updated_at", desc=True).limit(50).execute().data or []
         except Exception:
             st.session_state.convs = []
     return st.session_state.convs
 
 def open_conv(cid):
     try:
-        rows = sb().table("messages").select("id,role,content,attachment_name,attachment_text").eq("conversation_id", cid).order("id").execute().data or []
+        owner = sb().table("conversations").select("id").eq("id", cid).eq("user_id", uid()).execute().data
+        if not owner:
+            st.error("Discussion introuvable ou accès refusé.")
+            return
+        rows = sb().table("messages").select("id,role,content,attachment_name,attachment_text").eq("conversation_id", cid).eq("user_id", uid()).order("id").execute().data or []
     except Exception as e:
         db_error(e)
         return
@@ -658,7 +638,7 @@ def new_chat():
 
 def delete_conv(cid):
     try:
-        sb().table("conversations").delete().eq("id", cid).execute()
+        sb().table("conversations").delete().eq("id", cid).eq("user_id", uid()).execute()
     except Exception as e:
         db_error(e)
         return
@@ -668,7 +648,7 @@ def delete_conv(cid):
 
 def rename_conv(cid, new_title):
     try:
-        sb().table("conversations").update({"title": clean_text(new_title, 60), "updated_at": now_iso()}).eq("id", cid).execute()
+        sb().table("conversations").update({"title": clean_text(new_title, 60), "updated_at": now_iso()}).eq("id", cid).eq("user_id", uid()).execute()
         st.session_state.convs = None
         st.toast("Titre modifié")
     except Exception:
@@ -728,7 +708,7 @@ def render_message(m, idx):
                 with c1:
                     if st.button("✅ Sauver", key=f"save_edit_{idx}", use_container_width=True):
                         try:
-                            sb().table("messages").update({"content": clean_text(new_text,4000)}).eq("id", m["id"]).execute()
+                            sb().table("messages").update({"content": clean_text(new_text,4000)}).eq("id", m["id"]).eq("user_id", uid()).execute()
                             m["content"] = clean_text(new_text,4000)
                             st.session_state.editing_msg_id = None
                             st.rerun()
@@ -1244,12 +1224,9 @@ RÈGLES D'OR :
                         st.session_state["dev_pending_code"] = final_code
 
                         if apply_mode.startswith("1-Clic"):
-                            with open(__file__, 'w', encoding='utf-8') as f:
-                                f.write(final_code)
                             quota_consume("code")
-                            st.success(f"✅ MODIFICATION NIVEAU {level_key} APPLIQUÉE AVEC SUCCÈS ! (Syntaxe validée)")
-                            time.sleep(1.5)
-                            st.rerun()
+                            st.info("L'écriture automatique directe sur app.py est désactivée pour protéger le runtime. Télécharge la version générée ci-dessous.")
+                            st.download_button("⬇️ Télécharger app_modifie.py", final_code, file_name="app_modifie.py", key="dl_safe_mod_1clic", use_container_width=True)
                         else:
                             st.success("✅ Code généré et syntaxe validée ! Passe à l'onglet 'Diff & Aperçu' pour valider.")
                 except Exception as e:
@@ -1262,14 +1239,8 @@ RÈGLES D'OR :
         if diff_text:
             st.code(diff_text[:12000], language="diff")
             if pending_code:
-                if st.button("✅ CONFIRMER ET ÉCRIRE LE CODE SUR LE DISQUE", key="apply_pending_code", type="primary", use_container_width=True):
-                    with open(__file__, 'w', encoding='utf-8') as f:
-                        f.write(pending_code)
-                    quota_consume("code")
-                    st.success("✅ MODIFICATION APPLIQUÉE !")
-                    st.session_state["dev_pending_code"] = None
-                    time.sleep(1.5)
-                    st.rerun()
+                quota_consume("code")
+                st.download_button("✅ TÉLÉCHARGER LE CODE VALIDÉ (.py)", pending_code, file_name="app_modifie.py", key="apply_pending_code", type="primary", use_container_width=True)
         else:
             st.info("Aucune modification en attente. Lance une modification dans le premier onglet.")
 
@@ -1277,7 +1248,7 @@ RÈGLES D'OR :
         st.markdown("#### 💾 Sauvegardes & Restauration (Rollback)")
         st.caption("Chaque modification sauvegarde automatiquement une version complète du site.")
         try:
-            projs = sb().table("code_projects").select("id,name,updated_at,content").order("updated_at", desc=True).limit(10).execute().data or []
+            projs = sb().table("code_projects").select("id,name,updated_at,content").eq("user_id", uid()).order("updated_at", desc=True).limit(10).execute().data or []
             if projs:
                 for p in projs:
                     col_b1, col_b2, col_b3 = st.columns([2, 1, 1])
@@ -1287,12 +1258,7 @@ RÈGLES D'OR :
                     with col_b2:
                         st.download_button("Télécharger", p.get("content", ""), file_name=f"{p['name']}.py", key=f"dl_bk_{p['id']}", use_container_width=True)
                     with col_b3:
-                        if st.button("Restaurer", key=f"restore_bk_{p['id']}", use_container_width=True, help="Remplace app.py par cette sauvegarde"):
-                            with open(__file__, 'w', encoding='utf-8') as f:
-                                f.write(p.get("content", ""))
-                            st.success(f"Version {p['name']} restaurée !")
-                            time.sleep(1.5)
-                            st.rerun()
+                        st.download_button("Exporter backup", p.get("content", ""), file_name=f"backup_{p['name']}.py", key=f"restore_bk_{p['id']}", use_container_width=True, help="Télécharge cette sauvegarde de façon sécurisée")
             else:
                 st.info("Aucune sauvegarde trouvée dans la base.")
         except Exception as e:
@@ -1573,23 +1539,33 @@ def render_sidebar():
         except:
             current_email = ""
         
-        is_you = current_email == "saydoukebe31@gmail.com" or (DEV_EMAIL and current_email == DEV_EMAIL.lower().strip())
+        is_you = bool(DEV_EMAIL and current_email == DEV_EMAIL.lower().strip())
         
         if is_you:
             st.divider()
             st.markdown('<div style="font-size:10px; color:#a855f7; font-weight:800; margin-bottom:8px;">ZONE DEV PRIVÉE - TOI SEUL</div>', unsafe_allow_html=True)
             if not st.session_state.is_admin and DEV_ACCESS_KEY:
+                dev_fails = int(st.session_state.get("dev_key_fails", 0))
+                dev_lock_until = float(st.session_state.get("dev_key_lock_until", 0.0))
                 with st.expander("🔒 Entrer clé dev (1 fois)", expanded=True):
                     with st.form("dev_key_sidebar_final"):
                         k = st.text_input("Clé dev", type="password", key="dev_key_sidebar_final_input", placeholder="64 caractères")
                         go_dev = st.form_submit_button("Déverrouiller accès", use_container_width=True, type="primary")
                     if go_dev:
-                        if k.strip() == DEV_ACCESS_KEY.strip():
+                        now_ts = time.time()
+                        if now_ts < dev_lock_until:
+                            st.error(f"Trop d'essais : réessaie dans {int(dev_lock_until - now_ts) + 1}s")
+                        elif hmac.compare_digest(k.strip().encode(), DEV_ACCESS_KEY.strip().encode()):
+                            st.session_state.dev_key_fails = 0
                             st.session_state.dev_key_ok = True
                             check_admin()
                             st.toast("Accès déverrouillé")
                             st.rerun()
                         else:
+                            dev_fails += 1
+                            st.session_state.dev_key_fails = dev_fails
+                            if dev_fails >= 5:
+                                st.session_state.dev_key_lock_until = now_ts + 300
                             st.error("Clé incorrecte")
             
             if st.session_state.is_admin:
@@ -1917,7 +1893,7 @@ def page_chat():
                 if last["role"] == "assistant":
                     if last.get("id"):
                         try:
-                            sb().table("messages").delete().eq("id", last["id"]).execute()
+                            sb().table("messages").delete().eq("id", last["id"]).eq("user_id", uid()).execute()
                         except Exception as e:
                             db_error(e)
                     st.session_state.messages.pop()
@@ -2123,7 +2099,7 @@ def page_chat():
 def get_projects():
     if st.session_state.projects is None:
         try:
-            st.session_state.projects = sb().table("code_projects").select("id,name,language,content,updated_at").order("updated_at", desc=True).limit(50).execute().data or []
+            st.session_state.projects = sb().table("code_projects").select("id,name,language,content,updated_at").eq("user_id", uid()).order("updated_at", desc=True).limit(50).execute().data or []
         except Exception:
             st.session_state.projects = []
     return st.session_state.projects
@@ -2131,7 +2107,7 @@ def get_projects():
 def save_project(name, lang, content):
     try:
         if st.session_state.code_project_id:
-            sb().table("code_projects").update({"name": name, "language": lang, "content": content, "updated_at": now_iso()}).eq("id", st.session_state.code_project_id).execute()
+            sb().table("code_projects").update({"name": name, "language": lang, "content": content, "updated_at": now_iso()}).eq("id", st.session_state.code_project_id).eq("user_id", uid()).execute()
         else:
             row = sb().table("code_projects").insert({"user_id": uid(), "name": name, "language": lang, "content": content}).execute().data[0]
             st.session_state.code_project_id = row["id"]
@@ -2233,7 +2209,7 @@ def page_projets():
             with c:
                 if st.button("Supprimer", key=f"delp_{p['id']}", use_container_width=True):
                     try:
-                        sb().table("code_projects").delete().eq("id", p["id"]).execute()
+                        sb().table("code_projects").delete().eq("id", p["id"]).eq("user_id", uid()).execute()
                         st.session_state.projects = None
                         if st.session_state.code_project_id == p["id"]:
                             st.session_state.code_project_id = None
@@ -2263,7 +2239,7 @@ def page_memoire():
                 st.caption(m.get("created_at","")[:19])
                 if st.button("Supprimer ce souvenir", key=f"del_mem_{m['id']}", use_container_width=True):
                     try:
-                        sb().table("memories").delete().eq("id", m["id"]).execute()
+                        sb().table("memories").delete().eq("id", m["id"]).eq("user_id", uid()).execute()
                         load_account()
                         st.rerun()
                     except Exception:
@@ -2522,15 +2498,28 @@ def page_studio():
         studio_step_card(1, "Importer ton média", "Ajoute ta vidéo, audio ou image. Tu pourras ensuite l'utiliser dans les autres étapes du studio.")
         up = st.file_uploader("Choisis un fichier", type=["mp4","mp3","wav","png","jpg","jpeg","webm","mov","m4a","ogg"], key="media_up")
         if up:
-            st.success(f"✅ {up.name} importé — {up.size/1024/1024:.2f} Mo")
-            if up.type.startswith("video"):
-                st.video(up)
-            elif up.type.startswith("image"):
-                st.image(up)
-            elif up.type.startswith("audio"):
-                st.audio(up)
-            st.session_state["current_media"] = up
-            st.info("Ton média est prêt. Choisis une autre action dans le menu de gauche pour le modifier.")
+            raw_bytes = up.getvalue()
+            if len(raw_bytes) > MAX_AUDIO_BYTES:
+                st.error("Fichier trop lourd : 25 Mo maximum.")
+            else:
+                valid_media = True
+                if up.type.startswith("image"):
+                    try:
+                        with Image.open(io.BytesIO(raw_bytes)) as img_probe:
+                            img_probe.verify()
+                    except Exception:
+                        valid_media = False
+                        st.error("Fichier image invalide ou corrompu.")
+                if valid_media:
+                    st.success(f"✅ {up.name} importé — {up.size/1024/1024:.2f} Mo")
+                    if up.type.startswith("video"):
+                        st.video(up)
+                    elif up.type.startswith("image"):
+                        st.image(up)
+                    elif up.type.startswith("audio"):
+                        st.audio(up)
+                    st.session_state["current_media"] = up
+                    st.info("Ton média est prêt. Choisis une autre action dans le menu de gauche pour le modifier.")
         else:
             st.info("Aucun média importé pour le moment.")
 
@@ -2579,9 +2568,17 @@ def page_studio():
         bg = st.file_uploader("Image de fond (optionnel)", type=["png", "jpg", "jpeg", "webp"], key="th_bg")
         if st.button("Générer la miniature", key="th_go", use_container_width=True, type="primary"):
             try:
-                st.session_state.thumb_png = image_to_png_bytes(make_thumbnail(title, subtitle, style, bg.getvalue() if bg else None))
-            except Exception:
-                st.error("Impossible de générer la miniature.")
+                bg_bytes = None
+                if bg:
+                    raw_bg = bg.getvalue()
+                    if len(raw_bg) > 10 * 1024 * 1024:
+                        raise ValueError("Image trop lourde (10 Mo max).")
+                    with Image.open(io.BytesIO(raw_bg)) as probe_bg:
+                        probe_bg.verify()
+                    bg_bytes = raw_bg
+                st.session_state.thumb_png = image_to_png_bytes(make_thumbnail(title, subtitle, style, bg_bytes))
+            except Exception as err:
+                st.error(f"Impossible de générer la miniature : {err}")
         if st.session_state.thumb_png:
             st.image(st.session_state.thumb_png)
             st.download_button("⬇️ Télécharger (PNG 1280×720)", st.session_state.thumb_png, file_name="miniature.png", mime="image/png", key="th_dl", use_container_width=True)
@@ -2645,7 +2642,18 @@ def page_studio():
 
     elif menu == "autocollants":
         studio_step_card(1, "Autocollants", "Ajoute des emojis ou des images par-dessus ta vidéo.")
-        st.file_uploader("Image autocollant (PNG recommandé)", type=["png","jpg","webp"], key="sticker_up")
+        st_up = st.file_uploader("Image autocollant (PNG recommandé)", type=["png","jpg","webp"], key="sticker_up")
+        if st_up:
+            raw_st = st_up.getvalue()
+            if len(raw_st) > 10 * 1024 * 1024:
+                st.error("Autocollant trop volumineux (10 Mo max).")
+            else:
+                try:
+                    with Image.open(io.BytesIO(raw_st)) as probe_st:
+                        probe_st.verify()
+                    st.image(raw_st)
+                except Exception:
+                    st.error("Image autocollant invalide.")
 
     elif menu == "modeles":
         studio_step_card(1, "Formats prédéfinis", "Choisis un format selon la plateforme de destination.")

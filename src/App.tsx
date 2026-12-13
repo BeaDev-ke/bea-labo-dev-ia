@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { AndreaHeader } from './components/AndreaHeader';
 import { AndreaSidebar, MainNavTab } from './components/AndreaSidebar';
 import { AndreaChat } from './components/AndreaChat';
-import { MontageStudio } from './components/MontageStudio';
 import { CodeWorkspacePage, ActiveCodeProject } from './components/CodeWorkspacePage';
 import { LiveProjectsWorkspace } from './components/LiveProjectsWorkspace';
 import { AccountPage } from './components/AccountPage';
@@ -12,14 +11,33 @@ import { OnboardingModal } from './components/OnboardingModal';
 import { VitrinePage } from './components/VitrinePage';
 import { UserPreferences, PlanType, AIParameters, AppTheme, AppLanguage, ChatMessage } from './types';
 import { detectDefaultLanguage, isSupportedAppLanguage } from './utils/languageDetection';
+import { apiFetchMe, apiLogout, apiUpdateProfile } from './services/authClient';
 import {
   LiveProjectRecord,
-  MontageProjectSnapshot,
   deleteUserProject,
   duplicateUserProject,
   loadUserProjects,
   upsertLiveProject,
 } from './services/projectStorageService';
+
+import { WorkspaceCustomizerDrawer } from './components/WorkspaceCustomizerDrawer';
+import {
+  DEFAULT_WORKSPACE_CONFIG,
+  WorkspaceConfig,
+  applyWorkspaceCssVariables,
+  loadWorkspaceConfig,
+  saveWorkspaceConfig,
+} from './services/workspaceConfigService';
+import {
+  PluginsState,
+  loadPluginsState,
+  savePluginsState,
+} from './services/pluginsService';
+
+export type HeaderItemId = 'security' | 'theme' | 'logout';
+
+const DEFAULT_HEADER_ORDER: HeaderItemId[] = ['security', 'theme', 'logout'];
+const DEFAULT_SIDEBAR_ORDER: MainNavTab[] = ['discussion', 'projets', 'tarifs', 'memoire', 'parametres'];
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
@@ -119,7 +137,6 @@ export default function App() {
   });
 
   const [activeTab, setActiveTab] = useState<MainNavTab>('discussion');
-  const [isVisualStudioOpen, setIsVisualStudioOpen] = useState(false);
   const [activeCodeProject, setActiveCodeProject] = useState<ActiveCodeProject | null>(null);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
 
@@ -133,15 +150,87 @@ export default function App() {
   const [chatKey, setChatKey] = useState(1);
   const [activeDiscussionId, setActiveDiscussionId] = useState<string>(() => `disc_${Date.now()}`);
   const [activeDiscussionInitialMessages, setActiveDiscussionInitialMessages] = useState<ChatMessage[]>([]);
+  const [openAtelierOnLaunch, setOpenAtelierOnLaunch] = useState(false);
+  const [isMontageDrawerOpen, setIsMontageDrawerOpen] = useState(false);
 
-  const [montageSessionKey, setMontageSessionKey] = useState(1);
-  const [activeMontageId, setActiveMontageId] = useState<string>(() => `mont_${Date.now()}`);
-  const [activeMontageSnapshot, setActiveMontageSnapshot] = useState<MontageProjectSnapshot | undefined>(
-    undefined
-  );
+  const [isLayoutEditMode, setIsLayoutEditMode] = useState(false);
+  const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
+
+  const [workspaceConfig, setWorkspaceConfig] = useState<WorkspaceConfig>(() => loadWorkspaceConfig());
+  const [pluginsState, setPluginsState] = useState<PluginsState>(() => loadPluginsState());
+
+  const [headerOrder, setHeaderOrder] = useState<HeaderItemId[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('andrea_header_order_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw) as HeaderItemId[];
+          if (Array.isArray(parsed)) {
+            const valid = parsed.filter((id) => DEFAULT_HEADER_ORDER.includes(id));
+            const missing = DEFAULT_HEADER_ORDER.filter((id) => !valid.includes(id));
+            return [...valid, ...missing];
+          }
+        }
+      } catch {}
+    }
+    return DEFAULT_HEADER_ORDER;
+  });
+  const [sidebarOrder, setSidebarOrder] = useState<MainNavTab[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('andrea_sidebar_order_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw) as MainNavTab[];
+          if (Array.isArray(parsed)) {
+            const valid = parsed.filter((id) => DEFAULT_SIDEBAR_ORDER.includes(id));
+            const missing = DEFAULT_SIDEBAR_ORDER.filter((id) => !valid.includes(id));
+            return [...valid, ...missing];
+          }
+        }
+      } catch {}
+    }
+    return DEFAULT_SIDEBAR_ORDER;
+  });
 
   const activeLanguage: AppLanguage = aiParams.language || preferences.language || detectDefaultLanguage();
-  const sidebarCollapsed = activeTab === 'montage' && isVisualStudioOpen;
+
+  // Vérification autoritaire de session côté serveur (cookie HttpOnly) au chargement
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const me = await apiFetchMe();
+      if (!active) return;
+      if (me.ok && me.user) {
+        setIsLoggedIn(true);
+        setUserEmail(me.user.email);
+        setPlan(me.user.plan || 'free');
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('andrea_user_email', me.user.email);
+          localStorage.setItem('andrea_plan', me.user.plan || 'free');
+          localStorage.setItem('andrea_logged_in', 'true');
+        }
+        if (me.user.prefs?.displayName) {
+          setPreferences((prev) => ({
+            ...prev,
+            displayName: me.user?.prefs?.displayName || prev.displayName,
+            profile: (me.user?.prefs?.profileType as UserPreferences['profile']) || prev.profile,
+          }));
+        }
+      } else {
+        setIsLoggedIn(false);
+        setUserEmail('');
+        setPlan('free');
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('andrea_logged_in', 'false');
+          localStorage.setItem('andrea_plan', 'free');
+          localStorage.removeItem('andrea_user_email');
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -156,6 +245,10 @@ export default function App() {
       document.documentElement.lang = activeLanguage;
     }
   }, [activeLanguage]);
+
+  useEffect(() => {
+    applyWorkspaceCssVariables(workspaceConfig);
+  }, [workspaceConfig]);
 
   useEffect(() => {
     if (isLoggedIn) {
@@ -184,6 +277,36 @@ export default function App() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
+  const handleReorderHeader = (next: HeaderItemId[]) => {
+    setHeaderOrder(next);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('andrea_header_order_v1', JSON.stringify(next));
+    }
+  };
+
+  const handleReorderSidebar = (next: MainNavTab[]) => {
+    setSidebarOrder(next);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('andrea_sidebar_order_v1', JSON.stringify(next));
+    }
+  };
+
+  const handleUpdateWorkspaceConfig = useCallback((next: WorkspaceConfig) => {
+    const saved = saveWorkspaceConfig(next);
+    setWorkspaceConfig(saved);
+  }, []);
+
+  const handleUpdatePluginsState = useCallback((next: PluginsState) => {
+    const saved = savePluginsState(next);
+    setPluginsState(saved);
+  }, []);
+
+  const handleResetLayout = () => {
+    handleReorderHeader(DEFAULT_HEADER_ORDER);
+    handleReorderSidebar(DEFAULT_SIDEBAR_ORDER);
+    handleUpdateWorkspaceConfig(DEFAULT_WORKSPACE_CONFIG);
+  };
+
   const navigateTo = (path: string, tab?: MainNavTab) => {
     if (typeof window !== 'undefined') {
       window.history.pushState({}, '', path);
@@ -191,23 +314,27 @@ export default function App() {
     setCurrentPath(path);
     if (tab) {
       setActiveCodeProject(null);
-      setIsVisualStudioOpen(false);
       setActiveTab(tab);
     }
   };
 
-  const handleSavePreferences = (email: string, newPrefs: UserPreferences, newPlan: PlanType) => {
+  const handleSavePreferences = (email: string, newPrefs: UserPreferences, serverVerifiedPlan: PlanType) => {
     setUserEmail(email);
     setPreferences(newPrefs);
-    setPlan(newPlan);
+    setPlan(serverVerifiedPlan);
     setIsLoggedIn(true);
     if (typeof window !== 'undefined') {
       localStorage.setItem('andrea_user_email', email);
       localStorage.setItem('andrea_preferences', JSON.stringify(newPrefs));
-      localStorage.setItem('andrea_plan', newPlan);
+      localStorage.setItem('andrea_plan', serverVerifiedPlan);
       localStorage.setItem('andrea_logged_in', 'true');
       localStorage.setItem('andrea_has_visited', 'true');
     }
+    void apiUpdateProfile({
+      displayName: newPrefs.displayName,
+      profileType: newPrefs.profile,
+      language: newPrefs.language,
+    });
     setProjects(loadUserProjects(email));
   };
 
@@ -225,20 +352,38 @@ export default function App() {
       if (typeof window !== 'undefined') {
         localStorage.setItem('andrea_preferences', JSON.stringify(updated));
       }
+      void apiUpdateProfile({ language: params.language });
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await apiLogout();
     setIsLoggedIn(false);
+    setUserEmail('');
+    setPlan('free');
+    setPreferences({
+      displayName: '',
+      profile: 'createur',
+      tone: 'expert',
+      objective: 'Avancer concrètement chaque jour sur mes projets',
+      language: activeLanguage,
+    });
     if (typeof window !== 'undefined') {
       localStorage.setItem('andrea_logged_in', 'false');
+      localStorage.setItem('andrea_plan', 'free');
+      localStorage.removeItem('andrea_user_email');
+      localStorage.removeItem('andrea_preferences');
+      if (localStorage.getItem('andrea_remember_me') !== 'true') {
+        localStorage.removeItem('andrea_remembered_email');
+      }
     }
     navigateTo('/');
   };
 
   const handleNewChat = () => {
     setActiveCodeProject(null);
-    setIsVisualStudioOpen(false);
+    setOpenAtelierOnLaunch(false);
+    setIsMontageDrawerOpen(false);
     setActiveDiscussionId(`disc_${Date.now()}`);
     setActiveDiscussionInitialMessages([]);
     setChatKey((prev) => prev + 1);
@@ -247,10 +392,12 @@ export default function App() {
 
   const handleNewMontage = () => {
     setActiveCodeProject(null);
-    setActiveMontageId(`mont_${Date.now()}`);
-    setActiveMontageSnapshot(undefined);
-    setMontageSessionKey((prev) => prev + 1);
-    setActiveTab('montage');
+    setOpenAtelierOnLaunch(true);
+    setIsMontageDrawerOpen(true);
+    setActiveDiscussionId(`disc_${Date.now()}`);
+    setActiveDiscussionInitialMessages([]);
+    setChatKey((prev) => prev + 1);
+    setActiveTab('discussion');
   };
 
   const handleChangeLanguage = (lang: AppLanguage) => {
@@ -284,32 +431,6 @@ export default function App() {
     [isLoggedIn, userEmail, activeDiscussionId]
   );
 
-  // Sauvegarde en direct : Montage & Visuels
-  const handleLiveSaveMontage = useCallback(
-    (snapshot: MontageProjectSnapshot) => {
-      if (!isLoggedIn) return;
-      const activeSl = snapshot.slides.find((s) => s.id === snapshot.activeSlideId) || snapshot.slides[0];
-      const firstText = activeSl?.texts?.[0]?.text?.trim();
-      const mediaCount = snapshot.scenes.filter((s) => Boolean(s.mediaUrl)).length;
-      const title =
-        firstText && firstText !== 'Titre de votre création'
-          ? firstText.slice(0, 48)
-          : mediaCount > 0
-          ? `Montage ${snapshot.aspectRatio} · ${mediaCount} média(s)`
-          : `Montage ${snapshot.aspectRatio} · ${snapshot.slides.length} page(s)`;
-
-      const updated = upsertLiveProject(userEmail, {
-        id: activeMontageId,
-        type: 'montage',
-        title,
-        previewText: `${snapshot.slides.length} page(s) · ${snapshot.scenes.length} scène(s) · Format ${snapshot.aspectRatio}`,
-        montageSnapshot: snapshot,
-      });
-      setProjects(updated);
-    },
-    [isLoggedIn, userEmail, activeMontageId]
-  );
-
   // Sauvegarde en direct : Code & Sites Web
   const handleLiveSaveCodeProject = useCallback(
     (codeProj: ActiveCodeProject) => {
@@ -328,12 +449,14 @@ export default function App() {
   );
 
   const handleOpenSavedProject = (project: LiveProjectRecord) => {
-    if (project.type === 'montage' && project.montageSnapshot) {
+    if (project.type === 'montage') {
       setActiveCodeProject(null);
-      setActiveMontageId(project.id);
-      setActiveMontageSnapshot(project.montageSnapshot);
-      setMontageSessionKey((prev) => prev + 1);
-      setActiveTab('montage');
+      setOpenAtelierOnLaunch(true);
+      setIsMontageDrawerOpen(true);
+      setActiveDiscussionId(project.id);
+      setActiveDiscussionInitialMessages(project.discussionMessages || []);
+      setChatKey((prev) => prev + 1);
+      setActiveTab('discussion');
       return;
     }
     if (project.type === 'code' && project.codeProject) {
@@ -342,6 +465,8 @@ export default function App() {
     }
     if (project.type === 'discussion') {
       setActiveCodeProject(null);
+      setOpenAtelierOnLaunch(false);
+      setIsMontageDrawerOpen(false);
       setActiveDiscussionId(project.id);
       setActiveDiscussionInitialMessages(project.discussionMessages || []);
       setChatKey((prev) => prev + 1);
@@ -352,15 +477,12 @@ export default function App() {
   // PAGE 1: Vitrine uniquement pour la première visite / connexion
   if (currentPath === '/') {
     return (
-      <div className="min-h-screen lg:h-screen overflow-y-auto lg:overflow-hidden overflow-x-hidden bg-[#0d091e] text-slate-100 font-sans antialiased selection:bg-[#5A33FF] selection:text-white">
+      <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#0d091e] text-slate-100 font-sans antialiased selection:bg-[#5A33FF] selection:text-white">
         <VitrinePage
           onLogin={(email, newPrefs, newPlan) => {
             handleSavePreferences(email, newPrefs || preferences, newPlan || plan);
             navigateTo('/portail-dev', 'discussion');
           }}
-          savedPreferences={preferences}
-          savedEmail={userEmail}
-          isLoggedIn={isLoggedIn}
           selectedLanguage={activeLanguage}
           onSelectLanguage={handleChangeLanguage}
         />
@@ -380,12 +502,17 @@ export default function App() {
   return (
     <div className="h-[100dvh] overflow-hidden bg-[#0F0E1E] text-slate-100 flex flex-col font-sans antialiased selection:bg-[#5A33FF] selection:text-white">
       <AndreaHeader
-        onOpenProfile={() => setIsOnboardingOpen(true)}
-        onLogout={handleLogout}
+        onLogout={() => void handleLogout()}
         isLoggedIn={isLoggedIn}
         userEmail={userEmail}
         theme={theme}
         onToggleTheme={toggleTheme}
+        isEditMode={isLayoutEditMode}
+        onToggleEditMode={() => setIsLayoutEditMode((v) => !v)}
+        onResetLayout={handleResetLayout}
+        itemOrder={headerOrder}
+        onReorderItems={handleReorderHeader}
+        onOpenCustomizer={() => setIsCustomizerOpen(true)}
       />
 
       <div className="flex-1 min-h-0 flex overflow-hidden">
@@ -393,15 +520,19 @@ export default function App() {
           activeTab={activeTab}
           onSelectTab={(tab) => {
             setActiveCodeProject(null);
-            if (tab !== 'montage') setIsVisualStudioOpen(false);
+            if (tab !== 'discussion') setIsMontageDrawerOpen(false);
             setActiveTab(tab);
           }}
           onNewChat={handleNewChat}
+          onOpenProfile={() => setIsOnboardingOpen(true)}
           displayName={preferences.displayName}
           plan={plan}
-          collapsed={sidebarCollapsed}
+          autoHideOnDesktop={activeTab === 'discussion' && isMontageDrawerOpen && !activeCodeProject}
           isLoggedIn={isLoggedIn}
           projectCount={projects.length}
+          isEditMode={isLayoutEditMode}
+          navOrder={sidebarOrder}
+          onReorderNav={handleReorderSidebar}
         />
 
         <main className="flex-1 min-w-0 min-h-0 overflow-y-auto md:overflow-hidden overflow-x-hidden p-2 sm:p-4 bg-[#0F0E1E] flex flex-col">
@@ -427,16 +558,13 @@ export default function App() {
                   initialMessages={activeDiscussionInitialMessages}
                   onLiveSaveMessages={handleLiveSaveDiscussion}
                   onOpenCodeBuilder={handleLiveSaveCodeProject}
-                />
-              )}
-
-              {activeTab === 'montage' && (
-                <MontageStudio
-                  key={montageSessionKey}
-                  isLoggedIn={isLoggedIn}
-                  initialSnapshot={activeMontageSnapshot}
-                  onLiveSave={handleLiveSaveMontage}
-                  onViewModeChange={(mode) => setIsVisualStudioOpen(mode === 'fullscreen_studio')}
+                  workspaceConfig={workspaceConfig}
+                  onUpdateWorkspaceConfig={handleUpdateWorkspaceConfig}
+                  pluginsState={pluginsState}
+                  onUpdatePluginsState={handleUpdatePluginsState}
+                  onOpenCustomizer={() => setIsCustomizerOpen(true)}
+                  initialAtelierOpen={openAtelierOnLaunch}
+                  onAtelierOpenChange={setIsMontageDrawerOpen}
                 />
               )}
 
@@ -470,7 +598,6 @@ export default function App() {
               {activeTab === 'tarifs' && (
                 <AccountPage
                   currentPlan={plan}
-                  onUpgrade={(newPlan) => setPlan(newPlan)}
                   chatUsed={42}
                   chatLimit={1000}
                   codeUsed={18}
@@ -494,12 +621,25 @@ export default function App() {
                 <AIParametersPage
                   parameters={{ ...aiParams, language: activeLanguage }}
                   onSaveParameters={handleSaveAIParameters}
+                  pluginsState={pluginsState}
+                  onUpdatePluginsState={handleUpdatePluginsState}
+                  workspaceConfig={workspaceConfig}
+                  onUpdateWorkspaceConfig={handleUpdateWorkspaceConfig}
+                  userEmail={userEmail}
                 />
               )}
             </>
           )}
         </main>
       </div>
+
+      <WorkspaceCustomizerDrawer
+        isOpen={isCustomizerOpen}
+        onClose={() => setIsCustomizerOpen(false)}
+        config={workspaceConfig}
+        onChangeConfig={handleUpdateWorkspaceConfig}
+        onResetAllLayout={handleResetLayout}
+      />
 
       <OnboardingModal
         isOpen={isOnboardingOpen}

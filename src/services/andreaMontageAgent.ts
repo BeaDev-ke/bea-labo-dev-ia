@@ -3,12 +3,15 @@ import {
   ClipTransitionType,
   LumetriConfig,
   PhototextEraseBox,
+  VideoMusicAnalysisResult,
   VideoScene,
 } from '../types';
 import { runOpuscarSkill } from './andreaSkillsService';
 import { generateWhisperSubtitles } from './voiceService';
 import { searchOnlineMusic, OnlineMusicTrack } from './musicSearchService';
 import { fetchLiveGifKeyboard, LiveGifItem } from './gifSearchService';
+import { generateImageZImageTurbo } from './videoService';
+import { runVideoMusicReverseEngineering } from './videoMusicAnalyzerService';
 import {
   LUMETRI_PRESETS,
   enhanceImageQualityHD,
@@ -80,7 +83,9 @@ export interface AndreaStudioMutation {
   nextActiveSlideId?: string;
   nextAspectRatio?: AspectRatio;
   nextMusicTrack?: OnlineMusicTrack;
+  nextAudioClip?: { track: OnlineMusicTrack; startTime: number; endTime: number };
   nextSubtitles?: Array<{ id: number; startTime: number; endTime: number; text: string }>;
+  mediaAnalysis?: VideoMusicAnalysisResult;
   previewTransitionAtSec?: number;
   triggerPlay?: boolean;
 }
@@ -124,9 +129,78 @@ export async function executeAndreaMontageInstruction(
   let nextActiveSlideId = state.activeSlideId;
   let nextAspectRatio = state.aspectRatio;
   let nextMusicTrack: OnlineMusicTrack | undefined;
+  let nextAudioClip: { track: OnlineMusicTrack; startTime: number; endTime: number } | undefined;
   let nextSubtitles: Array<{ id: number; startTime: number; endTime: number; text: string }> | undefined;
+  let mediaAnalysis: VideoMusicAnalysisResult | undefined;
   let previewTransitionAtSec: number | undefined;
   let triggerPlay = false;
+
+  // 0. RÉTRO-INGÉNIERIE VIDÉO & MUSIQUE (compétence interne sans bouton : ce qui a marché, pourquoi & application directe)
+  const wantsMediaReverseEngineering =
+    p.includes('analyse') ||
+    p.includes('analyser') ||
+    p.includes('décortique') ||
+    p.includes('decortique') ||
+    p.includes('rétro-ingénierie') ||
+    p.includes('retro-ingenierie') ||
+    p.includes('reverse engineer') ||
+    p.includes('ce qui a marché') ||
+    p.includes('ce qui a marche') ||
+    p.includes('pourquoi ça marche') ||
+    p.includes('pourquoi ca marche') ||
+    p.includes('mêmes méthodes') ||
+    p.includes('memes methodes');
+
+  if (wantsMediaReverseEngineering) {
+    mediaAnalysis = await runVideoMusicReverseEngineering({
+      track: state.musicTrack,
+      query: prompt,
+      clientProjectGoal: state.scenes[0]?.description || prompt,
+    });
+
+    const pacing = Math.max(1.4, Math.min(3.2, mediaAnalysis.cutPacingSec || 2.1));
+    let cursor = 0;
+    nextScenes = nextScenes.map((sc, idx) => {
+      const start = Number(cursor.toFixed(1));
+      const end = Number((cursor + pacing).toFixed(1));
+      cursor = end;
+      return {
+        ...sc,
+        startTime: start,
+        endTime: end,
+        duration: pacing,
+        transitionToNext:
+          idx < nextScenes.length - 1
+            ? idx === 0
+              ? 'white_flash'
+              : 'zoom_in'
+            : sc.transitionToNext,
+        transitionDuration: 0.45,
+      };
+    });
+
+    if (!state.musicTrack && mediaAnalysis.recommendedMusicQuery) {
+      const suggestedTracks = await searchOnlineMusic(mediaAnalysis.recommendedMusicQuery);
+      if (suggestedTracks[0]) {
+        nextMusicTrack = suggestedTracks[0];
+        nextAudioClip = {
+          track: suggestedTracks[0],
+          startTime: 0,
+          endTime: Math.max(6, Math.round(cursor)),
+        };
+      }
+    }
+
+    actionsDone.push(
+      `Rétro-ingénierie terminée (${mediaAnalysis.estimatedBpm} BPM · pic ${mediaAnalysis.peakMomentSec}s · coupes ~${mediaAnalysis.cutPacingSec}s)`
+    );
+    actionsDone.push(
+      `Pourquoi ça marche : ${mediaAnalysis.whyItWorked[0] || mediaAnalysis.hookAnalysis}`
+    );
+    actionsDone.push(
+      `Méthode appliquée directement sur votre timeline (${pacing}s/plan et transitions calibrées)`
+    );
+  }
 
   // 1. ILLUSTRATION DE TEXTE / DIAPORAMA LOGIQUE (compétence interne de segmentation & narration visuelle)
   const wantsTextIllustration =
@@ -548,20 +622,105 @@ export async function executeAndreaMontageInstruction(
     }
   }
 
-  // 9. MUSIQUE / BANDE SON EN LIGNE
+  // 9. MUSIQUE / BANDE SON EN LIGNE (avec intervalle temporel optionnel, ex. "de 10 à 32s")
   if (p.includes('musique') || p.includes('son ') || p.includes('audio') || p.includes('beat')) {
+    const cleanMusQuery = prompt
+      .replace(/.*?\b(musique|son|audio|piste)\b\s*(de|d'|du|avec)?\s*/i, '')
+      .replace(/de\s+\d+\s*(?:à|a|-)\s*\d+\s*s?/gi, '')
+      .trim();
     const musQuery = p.includes('lofi')
       ? 'lofi chill'
       : p.includes('épique') || p.includes('epique') || p.includes('cinéma')
       ? 'epic trailer'
       : p.includes('trap') || p.includes('rap')
       ? 'trap beat'
+      : cleanMusQuery.length >= 2
+      ? cleanMusQuery
       : 'instrumental';
     const tracks = await searchOnlineMusic(musQuery);
     if (tracks[0]) {
+      const rangeMatch = prompt.match(/(?:de|entre)\s+(\d+(?:[.,]\d+)?)\s*s?\s*(?:à|a|et|-)\s*(\d+(?:[.,]\d+)?)\s*s?/i);
+      const startTime = rangeMatch ? Math.max(0, parseFloat(rangeMatch[1].replace(',', '.'))) : 0;
+      const endTime = rangeMatch
+        ? Math.max(startTime + 1, parseFloat(rangeMatch[2].replace(',', '.')))
+        : Math.max(4, Number((tracks[0].duration || 15).toFixed(1)));
       nextMusicTrack = tracks[0];
-      actionsDone.push(`Piste audio « ${tracks[0].title} » (${tracks[0].artist}) placée sur la piste A1`);
+      nextAudioClip = { track: tracks[0], startTime, endTime };
+      actionsDone.push(
+        `Piste audio « ${tracks[0].title} » (${tracks[0].artist}) placée sur sa propre piste (${startTime}s → ${endTime}s)`
+      );
     }
+  }
+
+  // 9B. GÉNÉRATION D'IMAGE SUR MESURE (Z-Image-Turbo)
+  if (
+    (p.includes('génère une image') ||
+      p.includes('genere une image') ||
+      p.includes('crée une image') ||
+      p.includes('cree une image') ||
+      p.includes('image de ') ||
+      p.includes('visuel de ')) &&
+    !p.includes('arrière-plan') &&
+    !p.includes('qualité')
+  ) {
+    const gen = await generateImageZImageTurbo(prompt);
+    if (gen.imageUrl) {
+      nextSlides = nextSlides.map((sl) =>
+        sl.id === nextActiveSlideId
+          ? {
+              ...sl,
+              elements: [
+                ...sl.elements,
+                {
+                  uid: `img_gen_${Date.now()}`,
+                  elementId: `zimg_${Date.now()}`,
+                  name: 'Visuel généré',
+                  kind: 'image',
+                  src: gen.imageUrl!,
+                  x: 50,
+                  y: 50,
+                  size: 56,
+                  rotation: 0,
+                },
+              ],
+            }
+          : sl
+      );
+      actionsDone.push('Visuel généré haute définition ajouté directement sur votre scène active');
+    }
+  }
+
+  // 9C. INVERSER / FIGER / MASQUE / CHROMA KEY
+  if (p.includes('invers') || p.includes('reverse')) {
+    nextScenes = nextScenes.map((sc) =>
+      sc.id === nextSelectedSceneId ? { ...sc, isReversed: !sc.isReversed } : sc
+    );
+    actionsDone.push('Sens de lecture inversé sur le plan sélectionné');
+  }
+  if (p.includes('fige') || p.includes('freeze') || p.includes('arrêt sur image')) {
+    nextScenes = nextScenes.map((sc) =>
+      sc.id === nextSelectedSceneId ? { ...sc, isFrozen: !sc.isFrozen } : sc
+    );
+    actionsDone.push('Arrêt sur image appliqué sur le plan sélectionné');
+  }
+  if (p.includes('masque cercle') || p.includes('masque rond') || p.includes('circulaire')) {
+    nextScenes = nextScenes.map((sc) =>
+      sc.id === nextSelectedSceneId
+        ? { ...sc, mask: { type: 'circle', feather: 10, scale: 78, x: 50, y: 50 } }
+        : sc
+    );
+    actionsDone.push('Masque circulaire appliqué au plan actif');
+  }
+  if (p.includes('fond vert') || p.includes('chroma')) {
+    nextScenes = nextScenes.map((sc) =>
+      sc.id === nextSelectedSceneId
+        ? {
+            ...sc,
+            chromaKey: { enabled: true, keyColor: '#22c55e', tolerance: 35, edgeFeather: 6 },
+          }
+        : sc
+    );
+    actionsDone.push('Incrustation Chroma Key activée sur le plan actif');
   }
 
   // 10. SUPPRIMER L'ARRIÈRE-PLAN D'UN VISUEL / ÉLÉMENT
@@ -757,7 +916,9 @@ export async function executeAndreaMontageInstruction(
     nextActiveSlideId,
     nextAspectRatio,
     nextMusicTrack,
+    nextAudioClip,
     nextSubtitles,
+    mediaAnalysis,
     previewTransitionAtSec,
     triggerPlay,
   };

@@ -701,7 +701,16 @@ export const MusicStudioReels: React.FC<MusicStudioReelsProps> = ({
           </button>
 
           <button
-            onClick={() => alert("Vidéo exportée avec succès avec la signature 'made with Andrea AI' et écran de fin !")}
+            onClick={(e) => {
+              const span = e.currentTarget.querySelector('span');
+              if (span) {
+                const orig = span.textContent;
+                span.textContent = 'Export prêt ✓';
+                setTimeout(() => {
+                  if (span && orig) span.textContent = orig;
+                }, 2200);
+              }
+            }}
             className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1E1B8C] to-[#5A33FF] hover:opacity-95 text-white text-xs font-extrabold shadow-md flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />

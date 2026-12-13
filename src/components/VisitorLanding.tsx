@@ -24,6 +24,7 @@ import {
 import { UserProfile, ProfileType, UseCaseType } from '../types/bea';
 import { SALES_PLANS } from '../data/profilesData';
 import { generateAndreaVerificationEmail, syncProfileToSupabase, VerificationEmailInfo } from '../utils/supabase';
+import { apiCreateCheckout, apiLogin, apiRegister } from '../services/authClient';
 
 interface VisitorLandingProps {
   onEnterApp: (user?: UserProfile) => void;
@@ -78,63 +79,49 @@ export const VisitorLanding: React.FC<VisitorLandingProps> = ({
     }
   };
 
-  // Handle Login
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  // Handle Login strictly via server authentication
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
+    setAuthSuccess(null);
 
     if (!email.trim() || !password.trim()) {
       setAuthError('Veuillez renseigner votre email et mot de passe.');
       return;
     }
 
-    try {
-      const storedUsersRaw = localStorage.getItem('andrea_users_db');
-      const users: Record<string, UserProfile & { passwordHash?: string }> = storedUsersRaw ? JSON.parse(storedUsersRaw) : {};
-      
-      const foundUser = users[email.trim().toLowerCase()];
-      if (foundUser) {
-        setAuthSuccess(`Bienvenue de retour, ${foundUser.preferredCallName || foundUser.displayName} !`);
-        localStorage.setItem('andrea_active_session', JSON.stringify(foundUser));
-        localStorage.setItem('andrea_user_profile_secure', JSON.stringify(foundUser));
-        setTimeout(() => {
-          onEnterApp(foundUser);
-        }, 500);
-        return;
-      }
+    const res = await apiLogin({
+      email: email.trim().toLowerCase(),
+      password,
+    });
 
-      // If user doesn't exist yet, automatically create an instant profile
-      const derivedName = email.split('@')[0].replace(/[._-]/g, ' ');
-      const capitalized = derivedName.charAt(0).toUpperCase() + derivedName.slice(1);
-      
-      const newUser: UserProfile = {
-        id: `usr-${Date.now()}`,
-        displayName: capitalized || 'Membre Andrea',
-        preferredCallName: capitalized || 'Membre Andrea',
-        email: email.trim().toLowerCase(),
-        profileType: 'createur',
-        useCase: 'contenu',
-        goal: 'Créer du contenu percutant et structurer mes projets.',
-        biggestChallenge: 'Vaincre la procrastination et passer à l\'action.',
-        preferredStyle: 'expert',
-        plan: 'basique',
-        lastActive: 'À l\'instant',
-        streakDays: 1,
-        momentumPoints: 50,
-      };
-
-      users[newUser.email] = newUser;
-      localStorage.setItem('andrea_users_db', JSON.stringify(users));
-      localStorage.setItem('andrea_active_session', JSON.stringify(newUser));
-      localStorage.setItem('andrea_user_profile_secure', JSON.stringify(newUser));
-
-      setAuthSuccess(`Compte créé avec succès ! Bienvenue, ${newUser.preferredCallName}.`);
-      setTimeout(() => {
-        onEnterApp(newUser);
-      }, 500);
-    } catch {
-      onEnterApp();
+    if (!res.ok || !res.user) {
+      setAuthError(res.error || 'Email ou mot de passe incorrect.');
+      return;
     }
+
+    const verifiedPlan =
+      res.user.plan === 'pro' ? 'pro' : res.user.plan === 'abo' ? 'ultra' : 'basique';
+    const loggedUser: UserProfile = {
+      id: res.user.id,
+      displayName: res.user.prefs?.displayName || res.user.email.split('@')[0],
+      preferredCallName: res.user.prefs?.displayName || res.user.email.split('@')[0],
+      email: res.user.email,
+      profileType: (res.user.prefs?.profileType as ProfileType) || 'createur',
+      useCase: 'contenu',
+      goal: 'Créer du contenu percutant et structurer mes projets.',
+      biggestChallenge: 'Avancer concrètement.',
+      preferredStyle: 'expert',
+      plan: verifiedPlan,
+      lastActive: "À l'instant",
+      streakDays: 1,
+      momentumPoints: 50,
+    };
+
+    setAuthSuccess(`Bienvenue de retour, ${loggedUser.preferredCallName} !`);
+    setTimeout(() => {
+      onEnterApp(loggedUser);
+    }, 300);
   };
 
   // Handle Register Initiation
@@ -147,15 +134,42 @@ export const VisitorLanding: React.FC<VisitorLandingProps> = ({
       return;
     }
 
-    // Propose payment modal for selected plan, while allowing free immediate access inside modal
     setShowPaymentModal(true);
   };
 
-  // Finalize Registration (With or without card payment)
-  const finalizeAccountCreation = (plan: 'basique' | 'pro' | 'ultra', paid: boolean) => {
+  // Finalize Registration strictly server-side (plan 'free' unless verified Stripe checkout completes)
+  const finalizeAccountCreation = async (plan: 'basique' | 'pro' | 'ultra', requestPaidCheckout: boolean) => {
     const cleanName = fullName.trim();
     const cleanCallName = preferredCallName.trim() || cleanName.split(' ')[0] || cleanName;
     const cleanEmail = email.trim().toLowerCase();
+
+    const regRes = await apiRegister({
+      email: cleanEmail,
+      password,
+      displayName: cleanCallName,
+      profileType: selectedRole,
+      style: preferredStyle === 'bienveillant' ? 'Doux' : preferredStyle === 'synthetique' ? 'Direct' : 'Expert comportemental',
+      language: 'fr',
+    });
+
+    if (!regRes.ok || !regRes.user) {
+      setAuthError(regRes.error || 'Inscription impossible.');
+      setShowPaymentModal(false);
+      return;
+    }
+
+    if (requestPaidCheckout) {
+      const targetPlanId = plan === 'pro' ? 'pro' : plan === 'ultra' ? 'abo' : 'bea';
+      const checkout = await apiCreateCheckout(targetPlanId);
+      if (checkout.ok && checkout.checkoutUrl) {
+        window.location.href = checkout.checkoutUrl;
+        return;
+      }
+      setAuthError(
+        checkout.error ||
+          'Paiement Stripe indisponible côté serveur. Votre compte démarre en formule gratuite vérifiée.'
+      );
+    }
 
     const roleToUseCase: Record<ProfileType, UseCaseType> = {
       createur: 'contenu',
@@ -167,38 +181,26 @@ export const VisitorLanding: React.FC<VisitorLandingProps> = ({
       recherche_emploi: 'general',
       parent: 'scolaire',
       enseignant: 'scolaire',
-      autre: 'general'
+      autre: 'general',
     };
 
     const newUser: UserProfile = {
-      id: `usr-${Date.now()}`,
+      id: regRes.user.id,
       displayName: cleanName,
       preferredCallName: cleanCallName,
-      email: cleanEmail,
+      email: regRes.user.email,
       profileType: selectedRole,
       useCase: roleToUseCase[selectedRole] || 'general',
       goal: selectedGoal || 'Concrétiser mes projets et avancer sans blocage.',
       biggestChallenge: biggestChallenge || 'Démarrer et maintenir un bon rythme.',
       preferredStyle: preferredStyle || 'expert',
-      plan: plan,
-      lastActive: 'À l\'instant',
+      plan: 'basique',
+      lastActive: "À l'instant",
       streakDays: 1,
-      momentumPoints: paid ? 150 : 60,
+      momentumPoints: 60,
     };
 
-    try {
-      const storedUsersRaw = localStorage.getItem('andrea_users_db');
-      const users: Record<string, UserProfile> = storedUsersRaw ? JSON.parse(storedUsersRaw) : {};
-      users[cleanEmail] = newUser;
-      localStorage.setItem('andrea_users_db', JSON.stringify(users));
-      localStorage.setItem('andrea_active_session', JSON.stringify(newUser));
-      localStorage.setItem('andrea_user_profile_secure', JSON.stringify(newUser));
-    } catch {}
-
-    // Synchronisation avec la table profiles de Supabase
     syncProfileToSupabase(newUser);
-
-    // Génération du modèle d'email de vérification avec le nom Andrea AI
     const emailInfo = generateAndreaVerificationEmail(cleanEmail, cleanCallName);
     setSupabaseVerificationInfo(emailInfo);
     setPendingNewUser(newUser);
@@ -876,31 +878,30 @@ export const VisitorLanding: React.FC<VisitorLandingProps> = ({
             <div className="space-y-2 pt-2">
               <button
                 disabled={isProcessingPayment}
-                onClick={() => {
+                onClick={async () => {
                   setIsProcessingPayment(true);
-                  setTimeout(() => {
-                    finalizeAccountCreation(selectedPlan, true);
-                    setIsProcessingPayment(false);
-                  }, 800);
+                  await finalizeAccountCreation(selectedPlan, true);
+                  setIsProcessingPayment(false);
                 }}
                 className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#1E1B8C] to-[#5A33FF] hover:from-[#2a24bf] hover:to-[#7048ff] text-white font-bold text-xs transition shadow-lg flex items-center justify-center gap-2"
               >
                 {isProcessingPayment ? (
-                  <span>Validation sécurisée en cours...</span>
+                  <span>Redirection sécurisée Stripe...</span>
                 ) : (
                   <>
                     <Shield className="w-4 h-4 text-emerald-400" />
-                    <span>Confirmer et Activer ({getPlanPriceLabel(selectedPlan)})</span>
+                    <span>Passer au paiement Stripe ({getPlanPriceLabel(selectedPlan)})</span>
                   </>
                 )}
               </button>
 
               <button
                 type="button"
+                disabled={isProcessingPayment}
                 onClick={() => finalizeAccountCreation(selectedPlan, false)}
                 className="w-full py-2 rounded-xl bg-transparent hover:bg-[#201844] text-[#c4b5fd] hover:text-white text-xs font-medium transition"
               >
-                Ou activer en mode découverte sans payer maintenant
+                Ou activer en mode gratuit sans payer maintenant
               </button>
             </div>
           </div>
@@ -959,8 +960,18 @@ export const VisitorLanding: React.FC<VisitorLandingProps> = ({
               </button>
 
               {showEmailTemplatePreview && (
-                <div className="mt-3 p-3 bg-[#0d091a] border border-[#5A33FF33] rounded-2xl max-h-60 overflow-y-auto text-left text-xs">
-                  <div dangerouslySetInnerHTML={{ __html: supabaseVerificationInfo.htmlTemplate }} />
+                <div className="mt-3 p-4 bg-[#0d091a] border border-[#5A33FF33] rounded-2xl max-h-60 overflow-y-auto text-left text-xs space-y-2.5 text-slate-200">
+                  <div className="font-bold text-white text-sm">
+                    Bienvenue sur Andrea AI, {supabaseVerificationInfo.userName} !
+                  </div>
+                  <p className="text-slate-300 leading-relaxed">
+                    Merci de vous être inscrit(e) avec <strong>{supabaseVerificationInfo.toEmail}</strong>. Confirmez votre adresse email pour activer votre espace personnel.
+                  </p>
+                  <div className="pt-1">
+                    <span className="inline-block px-3 py-1.5 rounded-lg bg-[#2563eb] text-white font-semibold">
+                      Lien officiel : {supabaseVerificationInfo.confirmationLink}
+                    </span>
+                  </div>
                 </div>
               )}
             </div>

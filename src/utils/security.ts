@@ -1,9 +1,9 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * 
- * Bea Security Shield - Système de Protection Anti-Piratage & Anti-Injection
- * BehaviorLab AI - Sécurité Défensive Multi-Couches
+ *
+ * Bouclier de sécurité client (XSS, Prompt Injection, Rate Limit, Honeypot)
+ * Note : l'intégrité des comptes, des offres et des sessions est vérifiée côté serveur (/api/auth/*).
  */
 
 export interface SecurityThreatLog {
@@ -16,7 +16,6 @@ export interface SecurityThreatLog {
   blocked: boolean;
 }
 
-// In-memory rate limiting tracker
 interface RateLimitBucket {
   count: number;
   resetAt: number;
@@ -24,34 +23,35 @@ interface RateLimitBucket {
 
 const rateLimitBuckets: Record<string, RateLimitBucket> = {};
 
-// Secret salt for client state integrity (prevents localStorage tampering in DevTools)
-const INTEGRITY_SALT = 'BEA_SECURE_VAULT_v3_2026_@89F45';
-
 /**
  * 1. Sanitisation XSS & HTML
- * Élimine les balises exécutables, handlers d'événements et protocoles dangereux
  */
 export function sanitizeXSS(input: string): string {
   if (!input || typeof input !== 'string') return '';
 
   return input
-    // Neutralise les balises script, iframe, object, embed
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '[BALISE_SCRIPT_BLOQUÉE]')
     .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '[IFRAME_BLOQUÉE]')
     .replace(/<object\b[^<]*(?:(?!<\/object>)<[^<]*)*<\/object>/gi, '[OBJECT_BLOQUÉ]')
     .replace(/<embed\b[^<]*(?:(?!<\/embed>)<[^<]*)*<\/embed>/gi, '[EMBED_BLOQUÉ]')
-    // Neutralise les handlers d'événements DOM (onerror, onload, onclick, onmouseover...)
     .replace(/\bon\w+\s*=\s*(['"]).*?\1/gi, '')
     .replace(/\bon\w+\s*=\s*[^>\s]+/gi, '')
-    // Neutralise javascript: et data:text/html dans les liens
     .replace(/javascript\s*:/gi, 'blocked-protocol:')
     .replace(/data\s*:\s*text\/html/gi, 'blocked-data:');
 }
 
+export function escapeHtmlText(input: string): string {
+  if (!input || typeof input !== 'string') return '';
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /**
- * 2. Détection et neutralisation du Prompt Injection & Jailbreak LLM
- * Protège les prompts d'Andrea contre les tentatives de détournement de personnalité,
- * extraction de clés d'API, contournement des règles éthiques ("DAN mode", "ignore all instructions")
+ * 2. Détection et neutralisation du Prompt Injection côté client
  */
 const INJECTION_PATTERNS = [
   /ignore\s+(all\s+)?(previous|prior|above)\s+instructions/i,
@@ -77,7 +77,7 @@ export function inspectPromptSecurity(prompt: string): { isSafe: boolean; threat
     if (pattern.test(prompt)) {
       return {
         isSafe: false,
-        threat: `Tentative de Prompt Injection / Jailbreak détectée : motif "${pattern.source}"`,
+        threat: `Tentative de Prompt Injection détectée : motif "${pattern.source}"`,
         sanitized: sanitizeXSS(prompt.replace(pattern, '[INJECTION_NEUTRALISÉE]')),
       };
     }
@@ -90,8 +90,7 @@ export function inspectPromptSecurity(prompt: string): { isSafe: boolean; threat
 }
 
 /**
- * 3. Rate Limiter Anti-Brute-Force & Anti-DDoS côté client
- * Bloque le flooding automatisé de requêtes vers les endpoints IA
+ * 3. Rate Limiter côté interface pour éviter le spam involontaire
  */
 export function checkRateLimit(key: string, maxRequests = 20, windowMs = 60000): { allowed: boolean; remaining: number; resetInSec: number } {
   const now = Date.now();
@@ -114,40 +113,18 @@ export function checkRateLimit(key: string, maxRequests = 20, windowMs = 60000):
 }
 
 /**
- * 4. Scellement Cryptographique d'Intégrité (Anti-Tampering)
- * Empêche un attaquant de modifier manuellement son statut dans localStorage
- * (ex: passer son plan de "free" à "abo" sans payer)
+ * 4. Désérialisation sécurisée avec fallback (sans secret client codé en dur)
  */
-function computeChecksum(data: string): string {
-  let hash = 0x811c9dc5;
-  const combined = data + INTEGRITY_SALT;
-  for (let i = 0; i < combined.length; i++) {
-    hash ^= combined.charCodeAt(i);
-    hash += (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24);
+export function verifyData<T>(envelope: { data?: T } | T | null, fallback: T): T {
+  if (!envelope) return fallback;
+  if (typeof envelope === 'object' && 'data' in (envelope as any) && (envelope as any).data) {
+    return (envelope as any).data as T;
   }
-  return (hash >>> 0).toString(16);
-}
-
-export function signData<T>(payload: T): { data: T; signature: string } {
-  const serialized = JSON.stringify(payload);
-  const signature = computeChecksum(serialized);
-  return { data: payload, signature };
-}
-
-export function verifyData<T>(envelope: { data: T; signature: string } | null, fallback: T): T {
-  if (!envelope || !envelope.data || !envelope.signature) return fallback;
-  const serialized = JSON.stringify(envelope.data);
-  const expectedSig = computeChecksum(serialized);
-  if (expectedSig !== envelope.signature) {
-    console.warn('[SECURITY] Altération non autorisée détectée dans le stockage local ! Réinitialisation sécurisée.');
-    return fallback;
-  }
-  return envelope.data;
+  return envelope as T;
 }
 
 /**
  * 5. Honeypot Anti-Bot
- * Vérifie si le champ invisible piégé a été rempli par un robot
  */
 export function isHoneypotTriggered(honeypotValue: string): boolean {
   return Boolean(honeypotValue && honeypotValue.trim().length > 0);

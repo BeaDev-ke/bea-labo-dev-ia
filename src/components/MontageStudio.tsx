@@ -38,6 +38,7 @@ import {
   Pipette,
   Play,
   Plus,
+  Puzzle,
   Redo2,
   RefreshCw,
   RotateCcw,
@@ -45,6 +46,8 @@ import {
   Search,
   Send,
   Shapes,
+  Slash,
+  Sliders,
   Smile,
   Snowflake,
   Sparkles,
@@ -53,6 +56,7 @@ import {
   Type,
   Underline,
   Undo2,
+  Upload,
   Volume2,
   VolumeX,
   Wand2,
@@ -61,10 +65,12 @@ import {
 } from 'lucide-react';
 import {
   AspectRatio,
+  AudioTrackClip,
   ClipTransitionType,
   LumetriConfig,
   PhototextEraseBox,
   SubtitleCue,
+  VideoMusicAnalysisResult,
   VideoScene,
 } from '../types';
 import { generateWhisperSubtitles } from '../services/voiceService';
@@ -78,31 +84,18 @@ import {
 } from '../services/musicSearchService';
 import {
   SLIDE_BACKGROUNDS,
-  VISUAL_ELEMENTS,
   VISUAL_FRAMES,
-  VisualLibraryElement,
 } from '../services/visualElementsLibrary';
-import {
-  GifKeyboardCategory,
-  LiveGifItem,
-  fetchLiveGifKeyboard,
-  getRecentGifs,
-  loadMoreLiveGifs,
-  saveRecentGif,
-} from '../services/gifSearchService';
 import {
   DEFAULT_CHROMA_KEY,
   DEFAULT_LUMETRI,
   DEFAULT_TRANSFORM,
-  LUMETRI_PRESETS,
   buildGradientFromHex,
   buildLumetriCssFilter,
   computeDualClipTransitionCss,
-  enhanceImageQualityHD,
   exportCompositedMontageVideo,
   extractVideoSceneGallery,
   getDimensionsForRatio,
-  removeImageBackgroundAI,
 } from '../services/videoCompositorService';
 import {
   StudioSlidePage,
@@ -112,6 +105,20 @@ import {
 import { MONTAGE_ATTENTION_HINTS } from '../services/andreaHintsService';
 import { MontageProjectSnapshot } from '../services/projectStorageService';
 import { GradientColorGaugePicker } from './GradientColorGaugePicker';
+import {
+  DEFAULT_WORKSPACE_CONFIG,
+  SHORTCUT_DEFINITIONS,
+  WorkspaceConfig,
+  interpretChameleonWorkspaceCommand,
+} from '../services/workspaceConfigService';
+import {
+  PluginsState,
+  findMatchingRoutineToRun,
+  getAspectRatioForExportKit,
+  getSubtitleStyleFromPlugin,
+  parseCustomRoutineCommand,
+  triggerExportWebhooks,
+} from '../services/pluginsService';
 
 type TopWriterPanelId =
   | null
@@ -121,32 +128,12 @@ type TopWriterPanelId =
   | 'fonds_cadres'
   | 'couleurs';
 
-type InspectorTabId =
-  | 'montage_pro'
-  | 'rythme_retention'
-  | 'effets_lumetri'
-  | 'transitions'
-  | 'audio'
-  | 'texte'
-  | 'elements'
-  | 'gifs';
-
-type StudioToolId =
-  | 'select'
-  | 'razor'
-  | 'ripple'
-  | 'slip'
-  | 'pen_mask'
-  | 'text'
-  | 'shapes'
-  | 'eraser'
-  | 'eyedropper';
-
 interface StudioChatMessage {
   id: string;
   sender: 'user' | 'andrea';
   text: string;
   timestamp: number;
+  mediaAnalysis?: VideoMusicAnalysisResult;
 }
 
 interface MontageStudioProps {
@@ -155,6 +142,17 @@ interface MontageStudioProps {
   isLoggedIn?: boolean;
   initialSnapshot?: MontageProjectSnapshot;
   onLiveSave?: (snapshot: MontageProjectSnapshot) => void;
+  workspaceConfig?: WorkspaceConfig;
+  onUpdateWorkspaceConfig?: (next: WorkspaceConfig) => void;
+  pluginsState?: PluginsState;
+  onUpdatePluginsState?: (next: PluginsState) => void;
+  onOpenPlugins?: () => void;
+  onOpenCustomizer?: () => void;
+  queuedAction?:
+    | { id: number; kind: 'routine'; command: string; label: string }
+    | { id: number; kind: 'import_url'; url: string; label: string }
+    | null;
+  onConsumeQueuedAction?: () => void;
 }
 
 const FONT_OPTIONS = [
@@ -261,7 +259,16 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
   isLoggedIn = false,
   initialSnapshot,
   onLiveSave,
+  workspaceConfig,
+  onUpdateWorkspaceConfig,
+  pluginsState,
+  onUpdatePluginsState,
+  onOpenPlugins,
+  onOpenCustomizer,
+  queuedAction,
+  onConsumeQueuedAction,
 }) => {
+  const effectiveConfig = workspaceConfig || DEFAULT_WORKSPACE_CONFIG;
   const [isExpandedWorkspace, setIsExpandedWorkspace] = useState(
     initialViewMode === 'fullscreen_studio'
   );
@@ -269,11 +276,11 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     onViewModeChange?.(isExpandedWorkspace ? 'fullscreen_studio' : 'montage');
   }, [isExpandedWorkspace, onViewModeChange]);
 
-  // Barre supérieure d'édition (menus disjoints du panneau de droite !)
+  // Barre supérieure d'édition + panneaux Studio (Gauche: Andrea, Centre: Dropzone & Timeline DAW, Droite: Musiques)
   const [openTopPanel, setOpenTopPanel] = useState<TopWriterPanelId>(null);
-  const [activeInspectorTab, setActiveInspectorTab] = useState<InspectorTabId>('montage_pro');
-  const [activeTool, setActiveTool] = useState<StudioToolId>('select');
-  const [mobilePanel, setMobilePanel] = useState<'canvas' | 'proprietes' | 'andrea'>('canvas');
+  const [mobilePanel, setMobilePanel] = useState<'canvas' | 'musiques' | 'andrea'>('canvas');
+  const [isDragOverStage, setIsDragOverStage] = useState(false);
+  const [isFloatingChatMinimized, setIsFloatingChatMinimized] = useState(false);
 
   // Case Indice (Lampe) & Enregistrement en direct
   const [showMontageHintBox, setShowMontageHintBox] = useState(true);
@@ -397,38 +404,55 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
   const multimediaInputRef = useRef<HTMLInputElement | null>(null);
   const audioInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Audio & Mixage Studio
+  // Audio & Mixage Studio multi-pistes (1 piste par élément audible)
   const [musicQuery, setMusicQuery] = useState('');
   const [musicResults, setMusicResults] = useState<OnlineMusicTrack[]>(BUILTIN_MUSIC_TRACKS);
   const [sfxResults, setSfxResults] = useState<OnlineMusicTrack[]>(BUILTIN_SFX_TRACKS);
   const [activeMusicTrack, setActiveMusicTrack] = useState<OnlineMusicTrack | null>(
     initialSnapshot?.activeMusicTrack || null
   );
-  const [activeSfxTrack, setActiveSfxTrack] = useState<OnlineMusicTrack | null>(null);
+  const [audioTracks, setAudioTracks] = useState<AudioTrackClip[]>(() => {
+    if (initialSnapshot?.audioTracks && initialSnapshot.audioTracks.length > 0) {
+      return initialSnapshot.audioTracks;
+    }
+    if (initialSnapshot?.activeMusicTrack) {
+      const m = initialSnapshot.activeMusicTrack;
+      return [
+        {
+          id: `aud_init_${m.id}`,
+          title: m.title,
+          artist: m.artist,
+          category: m.category === 'Transitions' || m.category === 'Impacts' ? 'sfx' : 'music',
+          startTime: 0,
+          endTime: Math.max(4, Number((m.duration || 15).toFixed(1))),
+          duration: m.duration || 15,
+          audioUrl: m.previewUrl || '',
+          volume: 75,
+          muted: false,
+          solo: false,
+          color: '#2563eb',
+        },
+      ];
+    }
+    return [];
+  });
+  const [trackStartSecInput, setTrackStartSecInput] = useState<number>(0);
+  const [trackEndSecInput, setTrackEndSecInput] = useState<number>(15);
   const [isSearchingAudio, setIsSearchingAudio] = useState(false);
-  const [audioSubTab, setAudioSubTab] = useState<'mixer' | 'musique' | 'bruitages' | 'rythme'>('mixer');
+  const [audioSubTab, setAudioSubTab] = useState<'musique' | 'bruitages' | 'mixer'>('musique');
   const [audioMixer, setAudioMixer] = useState({
     v1Volume: 90,
     v2Volume: 90,
-    musicVolume: 65,
-    sfxVolume: 80,
+    musicVolume: 75,
+    sfxVolume: 85,
     voiceVolume: 100,
     muteV1: false,
     vocalEnhance: true,
     beatMatchEnabled: false,
   });
+  const audioTrackElementsRef = useRef<Record<string, HTMLAudioElement>>({});
 
-  // GIFs Live Clavier (centaines de GIFs existants auto-actualisés)
-  const [gifCategory, setGifCategory] = useState<GifKeyboardCategory>('trending');
-  const [gifQuery, setGifQuery] = useState('');
-  const [liveGifs, setLiveGifs] = useState<LiveGifItem[]>([]);
-  const [recentGifs, setRecentGifs] = useState<LiveGifItem[]>(() => getRecentGifs());
-  const [isLoadingGifs, setIsLoadingGifs] = useState(false);
-  const [isLoadingMoreGifs, setIsLoadingMoreGifs] = useState(false);
-  const [gifVisibleLimit, setGifVisibleLimit] = useState(120);
-  const [gifUpdatedAt, setGifUpdatedAt] = useState<number>(Date.now());
-
-  // Andrea IA — Assistant conversationnel (compétences internes invisibles, zéro bouton de skill)
+  // Andrea IA — Assistant conversationnel à gauche (toutes les compétences sauf Musiques)
   const [andreaInput, setAndreaInput] = useState('');
   const [isAndreaWorking, setIsAndreaWorking] = useState(false);
   const [andreaMessages, setAndreaMessages] = useState<StudioChatMessage[]>(
@@ -438,7 +462,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
           {
             id: 'andrea_welcome_1',
             sender: 'andrea',
-            text: 'Bonjour ! Je suis directement reliée à votre montage et à vos pages visuelles. Demandez-moi d’ajouter une transition entre deux vidéos, d’illustrer un texte en plusieurs pages, d’étalonner les couleurs ou d’ajouter des GIFs et de la musique.',
+            text: 'Bonjour ! Je monte directement vos vidéos et visuels ici. Déposez vos médias au centre, puis demandez-moi des transitions entre deux vidéos, l’étalonnage Lumetri, le détourage, la netteté HD, des GIFs, des sous-titres ou de placer une musique à un moment précis.',
             timestamp: Date.now(),
           },
         ]
@@ -462,6 +486,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
         aspectRatio,
         subtitles,
         activeMusicTrack,
+        audioTracks,
         hasInsertedMultimedia,
         customBgHex,
         andreaMessages: andreaMessages.slice(-20),
@@ -478,6 +503,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     aspectRatio,
     subtitles,
     activeMusicTrack,
+    audioTracks,
     hasInsertedMultimedia,
     customBgHex,
     andreaMessages,
@@ -508,7 +534,10 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     [scenes]
   );
 
-  const showTimeline = hasInsertedMultimedia || Boolean(activeMusicTrack);
+  const timelineSpanSec = useMemo(() => {
+    const maxAudioEnd = audioTracks.reduce((mx, t) => Math.max(mx, t.endTime || 0), 0);
+    return Math.max(totalDuration, maxAudioEnd, 35);
+  }, [totalDuration, audioTracks]);
 
   // Calcul Clip A + Clip B + progression de transition en temps réel
   const playbackFrameState = useMemo(() => {
@@ -544,6 +573,8 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     };
   }, [scenes, playhead]);
 
+  const effectivePlaybackSpan = audioTracks.length > 0 ? Math.max(totalDuration, ...audioTracks.map((t) => t.endTime)) : totalDuration;
+
   // Boucle de lecture fluide
   useEffect(() => {
     if (!isPlaying) return;
@@ -556,7 +587,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       setPlayhead((prev) => {
         const speedMult = playbackFrameState.current?.speed || 1;
         const nextVal = prev + dt * speedMult;
-        if (nextVal >= totalDuration) return 0;
+        if (nextVal >= effectivePlaybackSpan) return 0;
         return Number(nextVal.toFixed(2));
       });
       rafId = requestAnimationFrame(step);
@@ -564,9 +595,9 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
 
     rafId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafId);
-  }, [isPlaying, totalDuration, playbackFrameState.current?.speed]);
+  }, [isPlaying, effectivePlaybackSpan, playbackFrameState.current?.speed]);
 
-  // Synchronisation lecture <video>
+  // Synchronisation lecture <video> et pistes audio multiples (type beatbox DAW)
   useEffect(() => {
     const v1 = primaryVideoRef.current;
     if (v1 && playbackFrameState.current?.mediaType === 'video' && playbackFrameState.current.mediaUrl) {
@@ -594,41 +625,48 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
         v2.pause();
       }
     }
-  }, [isPlaying, playhead, playbackFrameState]);
 
-  // Chargement & actualisation auto des GIFs
-  const loadGifsForCurrentFilter = async (forceRefresh = false) => {
-    setIsLoadingGifs(true);
-    try {
-      const res = await fetchLiveGifKeyboard({
-        category: gifCategory,
-        query: gifQuery,
-        forceRefresh,
-      });
-      setLiveGifs(res.items);
-      setGifUpdatedAt(res.updatedAt);
-      setGifVisibleLimit(120);
-    } finally {
-      setIsLoadingGifs(false);
-    }
-  };
+    // Lecture simultanée de chaque piste audio selon son intervalle [startTime..endTime]
+    const anySolo = audioTracks.some((t) => t.solo);
+    const activeIds = new Set(audioTracks.map((t) => t.id));
+    Object.keys(audioTrackElementsRef.current).forEach((id) => {
+      if (!activeIds.has(id)) {
+        audioTrackElementsRef.current[id]?.pause();
+        delete audioTrackElementsRef.current[id];
+      }
+    });
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      loadGifsForCurrentFilter(false);
-    }, 180);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gifCategory, gifQuery]);
+    audioTracks.forEach((clip) => {
+      if (!clip.audioUrl) return;
+      let el = audioTrackElementsRef.current[clip.id];
+      if (!el) {
+        el = new Audio(clip.audioUrl);
+        audioTrackElementsRef.current[clip.id] = el;
+      } else if (el.src !== clip.audioUrl) {
+        el.src = clip.audioUrl;
+      }
 
-  useEffect(() => {
-    if (activeInspectorTab !== 'gifs') return;
-    const interval = setInterval(() => {
-      loadGifsForCurrentFilter(true);
-    }, 60000);
-    return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeInspectorTab, gifCategory, gifQuery]);
+      const masterScale = clip.category === 'sfx' ? audioMixer.sfxVolume / 100 : audioMixer.musicVolume / 100;
+      const shouldMute = clip.muted || (anySolo && !clip.solo);
+      el.volume = shouldMute ? 0 : Math.max(0, Math.min(1, (clip.volume / 100) * masterScale));
+
+      const inRange = playhead >= clip.startTime && playhead <= clip.endTime;
+      if (isPlaying && inRange && !shouldMute) {
+        const localOffset = Math.max(0, playhead - clip.startTime);
+        const modOffset = el.duration && Number.isFinite(el.duration) && el.duration > 0 ? localOffset % el.duration : localOffset;
+        if (Math.abs(el.currentTime - modOffset) > 0.45) {
+          try {
+            el.currentTime = modOffset;
+          } catch {}
+        }
+        if (el.paused) {
+          el.play().catch(() => {});
+        }
+      } else if (!el.paused) {
+        el.pause();
+      }
+    });
+  }, [isPlaying, playhead, playbackFrameState, audioTracks, audioMixer.musicVolume, audioMixer.sfxVolume]);
 
   useEffect(() => {
     if (andreaScrollRef.current) {
@@ -669,7 +707,77 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     showToast('Action rétablie');
   };
 
-  // Insertion unifiée "+ Fichier multimédia" (vidéos & photos multiples + extraction galerie de scènes)
+  const TRACK_PALETTE = ['#2563eb', '#7c3aed', '#0891b2', '#059669', '#d97706', '#db2777'];
+
+  const handleAddAudioTrackClip = (
+    track: OnlineMusicTrack,
+    isSfx = false,
+    customStart?: number,
+    customEnd?: number
+  ) => {
+    const resolvedUrl: string =
+      track.previewUrl ||
+      createSynthesizedSfxUrl(
+        track.sfxKind || (isSfx ? 'whoosh' : 'bell'),
+        track.freq,
+        Math.min(2.8, track.duration || 2.0)
+      ) ||
+      '';
+
+    const start = Math.max(0, Number((customStart ?? trackStartSecInput ?? 0).toFixed(1)));
+    const defaultSpan = isSfx ? Math.max(1.5, track.duration || 2) : Math.max(5, track.duration || 15);
+    const end = Math.max(
+      start + 0.8,
+      Number((customEnd ?? (trackEndSecInput > start ? trackEndSecInput : start + defaultSpan)).toFixed(1))
+    );
+
+    const newClip: AudioTrackClip = {
+      id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      title: track.title,
+      artist: track.artist,
+      category: isSfx ? 'sfx' : 'music',
+      startTime: start,
+      endTime: end,
+      duration: track.duration || Number((end - start).toFixed(1)),
+      audioUrl: resolvedUrl,
+      volume: isSfx ? 85 : 75,
+      muted: false,
+      solo: false,
+      color: TRACK_PALETTE[audioTracks.length % TRACK_PALETTE.length],
+    };
+
+    setAudioTracks((prev) => [...prev, newClip]);
+    if (!isSfx) setActiveMusicTrack({ ...track, previewUrl: resolvedUrl });
+    setHasInsertedMultimedia(true);
+
+    if (resolvedUrl && audioPlayerRef.current) {
+      audioPlayerRef.current.src = resolvedUrl;
+      audioPlayerRef.current.volume = audioMixer.musicVolume / 100;
+      audioPlayerRef.current.play().catch(() => {});
+    }
+    showToast(`Piste audio ajoutée (${start}s → ${end}s) : ${track.title}`);
+  };
+
+  const handleUpdateAudioTrack = (id: string, patch: Partial<AudioTrackClip>) => {
+    setAudioTracks((prev) =>
+      prev.map((t) => {
+        if (t.id !== id) return t;
+        const next = { ...t, ...patch };
+        if (next.startTime < 0) next.startTime = 0;
+        if (next.endTime <= next.startTime) next.endTime = Number((next.startTime + 0.5).toFixed(1));
+        return next;
+      })
+    );
+  };
+
+  const handleDeleteAudioTrack = (id: string) => {
+    audioTrackElementsRef.current[id]?.pause();
+    delete audioTrackElementsRef.current[id];
+    setAudioTracks((prev) => prev.filter((t) => t.id !== id));
+    showToast('Piste audio retirée');
+  };
+
+  // Insertion unifiée "+ Fichier multimédia" ou Drag & Drop (vidéos, images & fichiers audio multiples)
   const handleInsertMultimediaFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
     pushSnapshot();
@@ -677,11 +785,32 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     setOpenTopPanel(null);
     setHasInsertedMultimedia(true);
 
+    const visualFiles = files.filter((f) => !f.type.startsWith('audio/'));
+    const audioFiles = files.filter((f) => f.type.startsWith('audio/'));
+
+    audioFiles.forEach((audFile) => {
+      const url = URL.createObjectURL(audFile);
+      handleAddAudioTrackClip(
+        {
+          id: `drop_aud_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          title: audFile.name.replace(/\.[^.]+$/, ''),
+          artist: 'Fichier audio local',
+          category: 'Musiques',
+          duration: 20,
+          previewUrl: url,
+          freq: 260,
+        },
+        false
+      );
+    });
+
+    if (visualFiles.length === 0) return;
+
     const baseScenes = scenes.some((s) => Boolean(s.mediaUrl)) ? [...scenes] : [];
     const newClipIds: string[] = [];
 
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
+    for (let i = 0; i < visualFiles.length; i++) {
+      const file = visualFiles[i];
       const url = URL.createObjectURL(file);
       const isImage = file.type.startsWith('image/');
       const clipId = `media_${Date.now()}_${i}`;
@@ -695,7 +824,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
         if (extracted.frames.length > 0) sceneFrames = extracted.frames;
         if (extracted.duration > 0) duration = Math.min(30, Math.max(1.5, extracted.duration));
       } else {
-        // Ajoute aussi la photo sur la page visuelle active si souhaité
         const uid = `img_${Date.now()}_${i}`;
         setSlides((prev) =>
           prev.map((sl) =>
@@ -756,25 +884,25 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
 
     setScenes(normalized);
     if (newClipIds[0]) setSelectedSceneId(newClipIds[0]);
-    showToast(`${files.length} fichier(s) multimédia inséré(s) — galerie des scènes prête`);
+    showToast(`${visualFiles.length} fichier(s) multimédia inséré(s) — galerie des scènes prête`);
   };
 
   const handleImportAudioFile = (file: File | undefined) => {
     if (!file) return;
     const url = URL.createObjectURL(file);
-    const customTrack: OnlineMusicTrack = {
-      id: `local_aud_${Date.now()}`,
-      title: file.name.replace(/\.[^.]+$/, ''),
-      artist: 'Audio Importé',
-      category: 'Musiques',
-      duration: 20,
-      previewUrl: url,
-      freq: 260,
-    };
-    setActiveMusicTrack(customTrack);
-    setHasInsertedMultimedia(true);
+    handleAddAudioTrackClip(
+      {
+        id: `local_aud_${Date.now()}`,
+        title: file.name.replace(/\.[^.]+$/, ''),
+        artist: 'Audio Importé',
+        category: 'Musiques',
+        duration: 20,
+        previewUrl: url,
+        freq: 260,
+      },
+      false
+    );
     setOpenTopPanel(null);
-    showToast(`Audio inséré sur la piste A1 : ${customTrack.title}`);
   };
 
   const updateSelectedScene = (patch: Partial<VideoScene>) => {
@@ -967,6 +1095,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
   const handleInsertText = (preset?: { text: string; x: number; y: number; fontSize: number; color: string; highlightColor: string; style: string }) => {
     pushSnapshot();
     const id = `txt_${Date.now()}`;
+    const brandKitActive = pluginsState?.brandKit.enabled;
     const newTxt: StudioTextItem = {
       id,
       text: preset?.text || 'Nouveau texte',
@@ -976,50 +1105,16 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       x: preset?.x ?? 50,
       y: preset?.y ?? 48,
       fontSize: preset?.fontSize ?? 22,
-      color: preset?.color || '#ffffff',
-      fontFamily: "'Plus Jakarta Sans', sans-serif",
+      color: preset?.color || (brandKitActive ? pluginsState?.brandKit.secondaryColor : undefined) || '#ffffff',
+      fontFamily: (brandKitActive && pluginsState?.brandKit.fontFamily) || "'Plus Jakarta Sans', sans-serif",
       isBold: true,
       textAlign: 'center',
-      highlightColor: preset?.highlightColor || 'transparent',
+      highlightColor: preset?.highlightColor || (brandKitActive ? pluginsState?.brandKit.primaryColor : undefined) || 'transparent',
       inAnimation: 'Fondu doux',
     };
     updateActiveSlide((sl) => ({ ...sl, texts: [...sl.texts, newTxt] }));
     setSelectedTextId(id);
     setOpenTopPanel(null);
-    setActiveInspectorTab('texte');
-  };
-
-  const handleInsertVisualElement = (el: VisualLibraryElement | LiveGifItem) => {
-    pushSnapshot();
-    const uid = `el_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
-    const isGif = el.kind === 'gif' || ('url' in el);
-    const src = 'url' in el ? el.url : el.src;
-
-    if ('url' in el) {
-      const nextRecents = saveRecentGif(el);
-      setRecentGifs(nextRecents);
-    }
-
-    updateActiveSlide((sl) => ({
-      ...sl,
-      elements: [
-        ...sl.elements,
-        {
-          uid,
-          elementId: el.id,
-          name: el.name,
-          kind: isGif ? 'gif' : 'image',
-          src,
-          x: 50,
-          y: 50,
-          size: isGif ? 26 : 24,
-          rotation: 0,
-        },
-      ],
-    }));
-    setSelectedElementUid(uid);
-    setOpenTopPanel(null);
-    showToast(`Ajouté sur la page : ${el.name}`);
   };
 
   const handleAddEraseBox = () => {
@@ -1040,149 +1135,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     showToast('Zone gomme photo ajoutée');
   };
 
-  const [isProcessingAiEffect, setIsProcessingAiEffect] = useState(false);
-  const [abThumbnailMode, setAbThumbnailMode] = useState(false);
-
-  const viralRetentionScore = useMemo(() => {
-    const avgDur = scenes.reduce((acc, s) => acc + s.duration, 0) / Math.max(1, scenes.length);
-    let score = 58;
-    if (avgDur <= 2.6) score += 14;
-    if (scenes.length >= 2) score += 8;
-    if (subtitles.length > 0) score += 10;
-    if (activeMusicTrack || activeSfxTrack) score += 6;
-    if (scenes.some((s) => (s.transform?.scale || 100) > 105)) score += 4;
-    return Math.min(99, score);
-  }, [scenes, subtitles.length, activeMusicTrack, activeSfxTrack]);
-
-  const handleGenerateAutoSubtitles = async () => {
-    const fullScript = scenes.map((s) => s.subtitleSnippet || s.description).join('. ');
-    const { cues } = await generateWhisperSubtitles(fullScript, totalDuration);
-    setSubtitles(cues);
-    showToast(`${cues.length} sous-titres synchronisés`);
-  };
-
-  const handleRunViralAutoCut = async () => {
-    pushSnapshot();
-    const viralPreset = LUMETRI_PRESETS[4];
-    let acc = 0;
-    const updatedScenes: VideoScene[] = scenes.map((sc, idx) => {
-      const dur = Math.max(1.8, Math.min(2.3, sc.duration || 2.1));
-      const st = Number(acc.toFixed(1));
-      const en = Number((acc + dur).toFixed(1));
-      acc = en;
-      return {
-        ...sc,
-        sceneNumber: idx + 1,
-        startTime: st,
-        endTime: en,
-        duration: dur,
-        speed: 1.15,
-        speedCurve: 'montage',
-        transitionToNext: idx < scenes.length - 1 ? (idx % 2 === 0 ? 'white_flash' : 'whip_pan') : sc.transitionToNext,
-        transitionDuration: 0.35,
-        colorGrade: 'Viral CTR Boost',
-        transform: {
-          ...DEFAULT_TRANSFORM,
-          ...(sc.transform || {}),
-          scale: idx % 2 === 0 ? 114 : 100,
-        },
-        lumetri: {
-          ...DEFAULT_LUMETRI,
-          ...viralPreset.lumetri,
-        },
-      };
-    });
-    setScenes(updatedScenes);
-    const fullScript = updatedScenes.map((s) => s.subtitleSnippet || s.description).join('. ');
-    const { cues } = await generateWhisperSubtitles(fullScript, Math.max(2, acc));
-    setSubtitles(cues);
-    updateActiveSlide((sl) => ({
-      ...sl,
-      texts: sl.texts.map((t) => ({
-        ...t,
-        color: '#facc15',
-        isBold: true,
-        fontFamily: 'Impact, Charcoal, sans-serif',
-        inAnimation: 'Rebond Pop',
-      })),
-    }));
-    const sfxUrl = createSynthesizedSfxUrl('whoosh', 360, 0.45);
-    if (sfxUrl && audioPlayerRef.current) {
-      audioPlayerRef.current.src = sfxUrl;
-      audioPlayerRef.current.play().catch(() => {});
-    }
-    setPlayhead(0);
-    setIsPlaying(true);
-    showToast('Rythme Viral activé : coupes rapides, Punch Zoom & sous-titres pop');
-  };
-
-  const handleRemoveElementBgAI = async () => {
-    const targetEl =
-      activeSlide?.elements.find((e) => e.uid === selectedElementUid) ||
-      activeSlide?.elements.find((e) => e.kind === 'image') ||
-      activeSlide?.elements[0];
-    const srcUrl = targetEl?.src || selectedScene.mediaUrl || selectedScene.thumbnailUrl;
-    if (!srcUrl) {
-      showToast('Ajoutez d’abord une image ou un élément sur la page');
-      return;
-    }
-    setIsProcessingAiEffect(true);
-    try {
-      pushSnapshot();
-      const res = await removeImageBackgroundAI(srcUrl);
-      if (targetEl) {
-        updateActiveSlide((sl) => ({
-          ...sl,
-          elements: sl.elements.map((el) =>
-            el.uid === targetEl.uid ? { ...el, src: res.dataUrl, name: `${el.name} (sans fond)` } : el
-          ),
-        }));
-      } else if (selectedScene.mediaType === 'image' || selectedScene.thumbnailUrl) {
-        updateSelectedScene({
-          mediaUrl: res.dataUrl,
-          thumbnailUrl: res.dataUrl,
-        });
-      }
-      showToast(`Arrière-plan supprimé (${res.method})`);
-    } finally {
-      setIsProcessingAiEffect(false);
-    }
-  };
-
-  const handleEnhanceImageHD = async () => {
-    const targetEl =
-      activeSlide?.elements.find((e) => e.uid === selectedElementUid) ||
-      activeSlide?.elements.find((e) => e.kind === 'image') ||
-      activeSlide?.elements[0];
-    const srcUrl = targetEl?.src || selectedScene.mediaUrl || selectedScene.thumbnailUrl;
-    if (!srcUrl) {
-      updateSelectedLumetri({ contrast: 18, vibrance: 26, highlights: 8, shadows: 12 });
-      showToast('Clarté HD Lumetri appliquée à la scène');
-      return;
-    }
-    setIsProcessingAiEffect(true);
-    try {
-      pushSnapshot();
-      const hd = await enhanceImageQualityHD(srcUrl);
-      if (targetEl) {
-        updateActiveSlide((sl) => ({
-          ...sl,
-          elements: sl.elements.map((el) =>
-            el.uid === targetEl.uid ? { ...el, src: hd.dataUrl, name: `${el.name} (HD)` } : el
-          ),
-        }));
-      } else {
-        updateSelectedScene({
-          mediaUrl: hd.dataUrl,
-          thumbnailUrl: hd.dataUrl,
-        });
-      }
-      showToast(`Qualité améliorée en HD (${hd.width}×${hd.height})`);
-    } finally {
-      setIsProcessingAiEffect(false);
-    }
-  };
-
   const handleSearchAudio = async (e?: React.FormEvent) => {
     e?.preventDefault();
     setIsSearchingAudio(true);
@@ -1200,38 +1152,14 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
 
   const handlePlayPreviewTrack = (track: OnlineMusicTrack, isSfx = false) => {
     const url =
-      track.previewUrl || createSynthesizedSfxUrl(track.sfxKind || (isSfx ? 'whoosh' : 'bell'), track.freq, Math.min(2.5, track.duration));
-    if (isSfx) setActiveSfxTrack({ ...track, previewUrl: url });
-    else {
-      setActiveMusicTrack({ ...track, previewUrl: url });
-      setHasInsertedMultimedia(true);
-    }
-
+      track.previewUrl ||
+      createSynthesizedSfxUrl(track.sfxKind || (isSfx ? 'whoosh' : 'bell'), track.freq, Math.min(2.5, track.duration));
     if (url && audioPlayerRef.current) {
       audioPlayerRef.current.src = url;
       audioPlayerRef.current.volume = audioMixer.musicVolume / 100;
       audioPlayerRef.current.play().catch(() => {});
     }
-    showToast(`Piste ${isSfx ? 'bruitage' : 'musique'} ajoutée : ${track.title}`);
-  };
-
-  const handleLoadMoreGifs = async () => {
-    if (gifVisibleLimit < liveGifs.length) {
-      setGifVisibleLimit((prev) => prev + 120);
-      return;
-    }
-    setIsLoadingMoreGifs(true);
-    try {
-      const existing = new Set(liveGifs.map((g) => g.url));
-      const extra = await loadMoreLiveGifs(gifCategory, existing, gifQuery);
-      if (extra.length > 0) {
-        setLiveGifs((prev) => [...prev, ...extra]);
-        setGifVisibleLimit((prev) => prev + extra.length);
-        setGifUpdatedAt(Date.now());
-      }
-    } finally {
-      setIsLoadingMoreGifs(false);
-    }
+    showToast(`Préécoute : ${track.title}`);
   };
 
   const handleExportPng = () => {
@@ -1279,10 +1207,14 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     if (isExportingVideo) return;
     setIsExportingVideo(true);
     setExportProgress(5);
+    const targetRatio =
+      pluginsState?.exportKits.enabled
+        ? getAspectRatioForExportKit(pluginsState.exportKits.selectedKit)
+        : aspectRatio;
     try {
       const blobUrl = await exportCompositedMontageVideo({
         scenes,
-        aspectRatio,
+        aspectRatio: targetRatio,
         filterId: activeSlide?.filterId,
         texts: activeSlide?.texts.map((t) => ({
           text: t.text,
@@ -1311,9 +1243,51 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       if (blobUrl) {
         const a = document.createElement('a');
         a.href = blobUrl;
-        a.download = `andrea_montage_${Date.now()}.webm`;
+        a.download = `andrea_montage_${targetRatio.replace(':', 'x')}_${Date.now()}.webm`;
         a.click();
-        showToast('Vidéo compositée (.webm) téléchargée');
+
+        if (
+          pluginsState?.exportKits.enabled &&
+          pluginsState.exportKits.autoDownloadSrt &&
+          subtitles.length > 0
+        ) {
+          const toSrtTime = (s: number) => {
+            const ms = Math.round((s % 1) * 1000);
+            const totalSec = Math.floor(s);
+            const sec = totalSec % 60;
+            const min = Math.floor(totalSec / 60) % 60;
+            const hr = Math.floor(totalSec / 3600);
+            const pad = (n: number, w = 2) => String(n).padStart(w, '0');
+            return `${pad(hr)}:${pad(min)}:${pad(sec)},${pad(ms, 3)}`;
+          };
+          const srtBody = subtitles
+            .map(
+              (cue, idx) =>
+                `${idx + 1}\n${toSrtTime(cue.startTime)} --> ${toSrtTime(cue.endTime)}\n${cue.text}\n`
+            )
+            .join('\n');
+          const srtBlob = new Blob([srtBody], { type: 'text/plain;charset=utf-8' });
+          const srtUrl = URL.createObjectURL(srtBlob);
+          const srtLink = document.createElement('a');
+          srtLink.href = srtUrl;
+          srtLink.download = `andrea_subtitles_${Date.now()}.srt`;
+          srtLink.click();
+        }
+
+        if (pluginsState?.cloudWebhooks.enabled) {
+          const webhookRes = await triggerExportWebhooks(pluginsState, {
+            title: activeSlide?.title || 'Montage Andrea',
+            aspectRatio: targetRatio,
+            durationSec: scenes.reduce((sum, s) => sum + s.duration, 0),
+            scenesCount: scenes.length,
+          });
+          if (webhookRes.sent > 0) {
+            showToast(`Vidéo exportée · ${webhookRes.sent} webhook(s) notifié(s)`);
+            return;
+          }
+        }
+
+        showToast(`Vidéo compositée (${targetRatio}) téléchargée`);
       }
     } finally {
       setIsExportingVideo(false);
@@ -1329,11 +1303,77 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       ...prev,
       { id: `u_${Date.now()}`, sender: 'user', text: prompt, timestamp: Date.now() },
     ]);
+
+    // 1. Enregistrement direct d'une compétence / routine sur-mesure depuis le chat Montage
+    const parsedRoutine = parseCustomRoutineCommand(prompt);
+    if (
+      parsedRoutine.isCreateCommand &&
+      parsedRoutine.name &&
+      parsedRoutine.stepsCommand &&
+      pluginsState &&
+      onUpdatePluginsState
+    ) {
+      const created = {
+        id: `routine_${Date.now()}`,
+        name: parsedRoutine.name,
+        description: parsedRoutine.stepsCommand.slice(0, 90),
+        stepsCommand: parsedRoutine.stepsCommand,
+        enabled: true,
+        createdAt: Date.now(),
+      };
+      onUpdatePluginsState({
+        ...pluginsState,
+        customRoutines: [created, ...pluginsState.customRoutines],
+      });
+      setAndreaMessages((prev) => [
+        ...prev,
+        {
+          id: `a_routine_${Date.now()}`,
+          sender: 'andrea',
+          text: `Compétence sur-mesure enregistrée : **${created.name}**. Lance-la à tout moment depuis Plug-ins ou en écrivant « Lance la routine ${created.name} ».`,
+          timestamp: Date.now(),
+        },
+      ]);
+      showToast(`Routine « ${created.name} » créée`);
+      return;
+    }
+
+    // 2. Mode Caméléon : Andrea adapte en direct la disposition du studio
+    if (onUpdateWorkspaceConfig) {
+      const chameleon = interpretChameleonWorkspaceCommand(prompt, effectiveConfig);
+      if (chameleon.matched) {
+        onUpdateWorkspaceConfig(chameleon.nextConfig);
+        if (chameleon.suggestedAspectRatio) {
+          setAspectRatio(chameleon.suggestedAspectRatio);
+        }
+        setAndreaMessages((prev) => [
+          ...prev,
+          {
+            id: `a_cam_${Date.now()}`,
+            sender: 'andrea',
+            text: chameleon.summary,
+            timestamp: Date.now(),
+          },
+        ]);
+        showToast('Espace adapté (Mode Caméléon)');
+        return;
+      }
+    }
+
+    const matchedRoutine = pluginsState ? findMatchingRoutineToRun(prompt, pluginsState) : null;
+    const brandHint =
+      pluginsState?.brandKit.enabled && pluginsState.brandKit.brandName
+        ? ` (applique les couleurs de marque ${pluginsState.brandKit.primaryColor}/${pluginsState.brandKit.secondaryColor} et le titre ${pluginsState.brandKit.brandName})`
+        : '';
+    const effectiveInstruction = matchedRoutine
+      ? `${matchedRoutine.stepsCommand}${brandHint}`
+      : `${prompt}${brandHint}`;
+
     setIsAndreaWorking(true);
 
     try {
       pushSnapshot();
-      const mutation = await executeAndreaMontageInstruction(prompt, {
+      const mutation = await executeAndreaMontageInstruction(effectiveInstruction, {
         scenes,
         selectedSceneId,
         slides,
@@ -1349,12 +1389,33 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
         }
       }
       if (mutation.nextSelectedSceneId) setSelectedSceneId(mutation.nextSelectedSceneId);
-      if (mutation.nextSlides) setSlides(mutation.nextSlides);
+      if (mutation.nextSlides) {
+        if (pluginsState?.brandKit.enabled) {
+          const bk = pluginsState.brandKit;
+          setSlides(
+            mutation.nextSlides.map((sl) => ({
+              ...sl,
+              texts: sl.texts.map((t) => ({
+                ...t,
+                fontFamily: bk.fontFamily || t.fontFamily,
+              })),
+            }))
+          );
+        } else {
+          setSlides(mutation.nextSlides);
+        }
+      }
       if (mutation.nextActiveSlideId) setActiveSlideId(mutation.nextActiveSlideId);
       if (mutation.nextAspectRatio) setAspectRatio(mutation.nextAspectRatio);
-      if (mutation.nextMusicTrack) {
-        setActiveMusicTrack(mutation.nextMusicTrack);
-        setHasInsertedMultimedia(true);
+      if (mutation.nextAudioClip) {
+        handleAddAudioTrackClip(
+          mutation.nextAudioClip.track,
+          false,
+          mutation.nextAudioClip.startTime,
+          mutation.nextAudioClip.endTime
+        );
+      } else if (mutation.nextMusicTrack) {
+        handleAddAudioTrackClip(mutation.nextMusicTrack, false);
       }
       if (mutation.nextSubtitles) setSubtitles(mutation.nextSubtitles);
       if (typeof mutation.previewTransitionAtSec === 'number') {
@@ -1364,7 +1425,15 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
 
       setAndreaMessages((prev) => [
         ...prev,
-        { id: `a_${Date.now()}`, sender: 'andrea', text: mutation.reply, timestamp: Date.now() },
+        {
+          id: `a_${Date.now()}`,
+          sender: 'andrea',
+          text: matchedRoutine
+            ? `Routine **${matchedRoutine.name}** exécutée : ${mutation.reply}`
+            : mutation.reply,
+          timestamp: Date.now(),
+          mediaAnalysis: mutation.mediaAnalysis,
+        },
       ]);
       showToast('Montage peaufiné avec Andrea');
     } catch {
@@ -1381,6 +1450,51 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       setIsAndreaWorking(false);
     }
   };
+
+  useEffect(() => {
+    if (!queuedAction) return;
+    if (queuedAction.kind === 'routine') {
+      onConsumeQueuedAction?.();
+      void runAndreaInstruction(queuedAction.command);
+    } else if (queuedAction.kind === 'import_url') {
+      onConsumeQueuedAction?.();
+      const isVid = /\.(mp4|webm|mov)(\?|$)/i.test(queuedAction.url);
+      const newClip: VideoScene = {
+        id: `web_media_${Date.now()}`,
+        sceneNumber: scenes.length + 1,
+        startTime: 0,
+        endTime: 4,
+        duration: 4,
+        thumbnailUrl: isVid ? '' : queuedAction.url,
+        mediaUrl: queuedAction.url,
+        mediaType: isVid ? 'video' : 'image',
+        sceneFrames: isVid ? [] : [queuedAction.url],
+        trackLayer: 1,
+        description: queuedAction.label.slice(0, 30),
+        cameraMovement: isVid ? 'Flux externe' : 'Image web',
+        colorGrade: 'Neutre Rec.709',
+        transitionToNext: 'white_flash',
+        transitionDuration: 0.7,
+        speed: 1,
+        speedCurve: 'normal',
+        lumetri: { ...DEFAULT_LUMETRI },
+        transform: { ...DEFAULT_TRANSFORM },
+        chromaKey: { ...DEFAULT_CHROMA_KEY },
+      };
+      const base = scenes.some((s) => Boolean(s.mediaUrl)) ? [...scenes, newClip] : [newClip];
+      let acc = 0;
+      const normalized = base.map((sc, idx) => {
+        const st = Number(acc.toFixed(1));
+        const en = Number((acc + sc.duration).toFixed(1));
+        acc = en;
+        return { ...sc, sceneNumber: idx + 1, startTime: st, endTime: en };
+      });
+      setScenes(normalized);
+      setSelectedSceneId(newClip.id);
+      setHasInsertedMultimedia(true);
+      showToast(`Média « ${queuedAction.label} » importé depuis Flux Web`);
+    }
+  }, [queuedAction?.id]);
 
   const handleSendAndreaPrompt = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -1451,10 +1565,6 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
     () => subtitles.find((c) => playhead >= c.startTime && playhead <= c.endTime) || null,
     [subtitles, playhead]
   );
-  const displayedGifs = useMemo(() => {
-    const base = gifCategory === 'recent' && !gifQuery.trim() ? recentGifs : liveGifs;
-    return base.slice(0, gifVisibleLimit);
-  }, [gifCategory, gifQuery, recentGifs, liveGifs, gifVisibleLimit]);
 
   const toggleTopPanel = (panel: Exclude<TopWriterPanelId, null>) => {
     setOpenTopPanel((curr) => (curr === panel ? null : panel));
@@ -1466,7 +1576,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       <input
         ref={multimediaInputRef}
         type="file"
-        accept="video/*,image/*"
+        accept="video/*,image/*,audio/*"
         multiple
         className="hidden"
         onChange={(e) => handleInsertMultimediaFiles(e.target.files)}
@@ -1484,9 +1594,9 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
           1. BARRE SUPÉRIEURE D'ÉDITION (Menus uniques sans doublons à droite)
          ======================================================================== */}
       <header className="shrink-0 bg-[#0d122c] border-b border-[#1e2754] relative">
-        {/* Ligne 1 : Menus principaux (Fonds & Cadres en haut à la place de Transitions) */}
-        <div className="px-3 py-1.5 flex items-center justify-between gap-2 border-b border-[#1a2248] overflow-x-auto bea-scroll">
-          <div className="flex items-center gap-1">
+        {/* Ligne 1 : Menus principaux (sans coupure grâce à flex-wrap) */}
+        <div className="px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#1a2248]">
+          <div className="flex flex-wrap items-center gap-1">
             {(
               [
                 { id: 'fichier', label: 'Fichier' },
@@ -1619,8 +1729,8 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
             <button
               type="button"
               onClick={() => {
-                setActiveInspectorTab('audio');
                 setAudioSubTab('musique');
+                setMobilePanel('musiques');
                 setOpenTopPanel(null);
               }}
               className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-xs text-slate-100 flex items-center gap-1.5"
@@ -1636,23 +1746,10 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => {
-                setActiveInspectorTab('gifs');
-                setOpenTopPanel(null);
-              }}
+              onClick={handleAddEraseBox}
               className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-xs text-slate-100 flex items-center gap-1.5"
             >
-              <Smile className="w-3.5 h-3.5 text-yellow-300" /> + GIFs Live
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveInspectorTab('elements');
-                setOpenTopPanel(null);
-              }}
-              className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-xs text-slate-100 flex items-center gap-1.5"
-            >
-              <Shapes className="w-3.5 h-3.5 text-purple-300" /> + Élément
+              <Eraser className="w-3.5 h-3.5 text-amber-300" /> + Gomme texte
             </button>
             <button
               type="button"
@@ -1919,44 +2016,101 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={handleExportPng}
-              className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] font-semibold text-slate-100 flex items-center gap-1.5"
+              className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] font-semibold text-slate-100 flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-sky-300" />
+              <Download className="w-3.5 h-3.5 text-sky-300 shrink-0" />
               <span>Exporter PNG</span>
             </button>
             <button
               type="button"
               onClick={handleExportVideoWebm}
               disabled={isExportingVideo}
-              className="px-2.5 py-1 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-[11px] font-semibold text-white flex items-center gap-1.5 disabled:opacity-60"
+              className="px-2.5 py-1 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-[11px] font-semibold text-white flex items-center gap-1.5 disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
             >
               {isExportingVideo ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                   <span>{exportProgress}%</span>
                 </>
               ) : (
                 <>
-                  <Film className="w-3.5 h-3.5" />
-                  <span>Exporter Vidéo</span>
+                  <Film className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    Exporter Vidéo
+                    {pluginsState?.exportKits.enabled
+                      ? ` (${getAspectRatioForExportKit(pluginsState.exportKits.selectedKit)})`
+                      : ''}
+                  </span>
                 </>
               )}
             </button>
           </div>
         </div>
+
+        {/* Ligne 3 : Dock de Raccourcis Personnalisables & Plug-ins */}
+        {effectiveConfig.visibleModules.shortcuts_dock && (
+          <div className="px-3 py-1.5 border-t border-[#182047] bg-[#0a0f24] flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
+              {SHORTCUT_DEFINITIONS.filter((def) =>
+                effectiveConfig.pinnedShortcuts.includes(def.id)
+              ).map((def) => (
+                <button
+                  key={def.id}
+                  type="button"
+                  disabled={isAndreaWorking || (def.id === 'export_video' && isExportingVideo)}
+                  onClick={() => {
+                    if (def.id === 'export_video') {
+                      void handleExportVideoWebm();
+                    } else {
+                      void runAndreaInstruction(def.andreaInstruction);
+                    }
+                  }}
+                  title={def.description}
+                  className="px-2 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] font-semibold text-slate-200 hover:text-white flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                >
+                  <Sparkles className="w-3 h-3 text-sky-400 shrink-0" />
+                  <span>{def.shortLabel}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              {onOpenCustomizer && (
+                <button
+                  type="button"
+                  onClick={onOpenCustomizer}
+                  className="px-2 py-1 rounded-md bg-[#172152] hover:bg-[#203075] border border-[#2b3c8a] text-[11px] font-semibold text-sky-200 flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Sliders className="w-3 h-3 shrink-0" />
+                  <span>Disposition</span>
+                </button>
+              )}
+              {onOpenPlugins && (
+                <button
+                  type="button"
+                  onClick={onOpenPlugins}
+                  className="px-2 py-1 rounded-md bg-[#172152] hover:bg-[#203075] border border-[#2b3c8a] text-[11px] font-semibold text-sky-200 flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Puzzle className="w-3 h-3 shrink-0" />
+                  <span>Plug-ins</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Sélecteur mobile */}
       <div className="flex lg:hidden border-b border-[#1e2754] bg-[#0c1024] shrink-0">
         {(
           [
-            { id: 'canvas', label: 'Feuille & Scènes' },
-            { id: 'proprietes', label: 'Outils Pro' },
-            { id: 'andrea', label: 'Andrea IA' },
+            { id: 'andrea', label: 'Andrea Monte' },
+            { id: 'canvas', label: 'Média & Timeline' },
+            { id: 'musiques', label: 'Musiques' },
           ] as const
         ).map((m) => (
           <button
@@ -1975,128 +2129,180 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
       </div>
 
       {/* ========================================================================
-          2. CORPS DU STUDIO MULTI-PAGES & MONTAGE VIDÉO
+          2. CORPS DU STUDIO : MODULABLE (GAUCHE/DROITE/FLOTTANT)
          ======================================================================== */}
-      <div className="flex-1 min-h-0 flex overflow-hidden">
-        {/* GAUCHE : Barre outils de montage + Pages de la présentation */}
-        <aside className="hidden md:flex shrink-0 border-r border-[#1e2754] bg-[#0b1024] min-h-0">
-          <div className="w-10 border-r border-[#182047] py-2 flex flex-col items-center gap-1.5 bg-[#090d1f]">
-            {(
-              [
-                { id: 'select', label: 'Sélection (V)', icon: MousePointer },
-                { id: 'razor', label: 'Lame / Diviser (C)', icon: Scissors, action: handleSplitSceneAtPlayhead },
-                { id: 'ripple', label: 'Raccord propagé (B)', icon: ArrowLeftRight, tab: 'transitions' as InspectorTabId },
-                { id: 'slip', label: 'Déplacement dessous (Y)', icon: Move },
-                { id: 'pen_mask', label: 'Plume / Masque (P)', icon: PenTool, tab: 'montage_pro' as InspectorTabId },
-                { id: 'text', label: 'Texte (T)', icon: Type, action: () => handleInsertText() },
-                { id: 'shapes', label: 'Éléments & Formes', icon: Shapes, tab: 'elements' as InspectorTabId },
-                { id: 'eraser', label: 'Gomme Photo', icon: Eraser, action: handleAddEraseBox },
-                { id: 'eyedropper', label: 'Pipette Chroma Key', icon: Pipette, tab: 'montage_pro' as InspectorTabId },
-              ] as const
-            ).map((tool) => {
-              const Icon = tool.icon;
-              return (
-                <button
-                  key={tool.id}
-                  type="button"
-                  title={tool.label}
-                  onClick={() => {
-                    setActiveTool(tool.id);
-                    if ('tab' in tool && tool.tab) setActiveInspectorTab(tool.tab);
-                    if ('action' in tool && tool.action) tool.action();
-                  }}
-                  className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${
-                    activeTool === tool.id
-                      ? 'bg-[#2563eb] text-white'
-                      : 'text-slate-400 hover:text-white hover:bg-[#141b3d]'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="w-36 lg:w-44 flex flex-col min-h-0 p-2.5 gap-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-300">
+      <div
+        className="flex-1 min-h-0 flex overflow-hidden relative"
+        style={
+          {
+            '--left-panel-w': `${effectiveConfig.leftPanelWidth}px`,
+            '--right-panel-w': `${effectiveConfig.rightPanelWidth}px`,
+          } as React.CSSProperties
+        }
+      >
+        {/* DISCUSSION AVEC ANDREA (Gauche, Droite, ou Fenêtre Flottante selon WorkspaceConfig) */}
+        {effectiveConfig.visibleModules.andrea_chat && (
+          <aside
+            className={
+              effectiveConfig.chatPosition === 'floating'
+                ? `fixed bottom-4 right-4 z-40 w-[340px] max-w-[calc(100vw-2rem)] ${
+                    isFloatingChatMinimized ? 'h-12' : 'h-[430px] max-h-[68vh]'
+                  } rounded-2xl border border-[#2b3c8a] bg-[#0a0f24] shadow-2xl flex flex-col overflow-hidden`
+                : `w-full lg:w-[var(--left-panel-w)] shrink-0 ${
+                    effectiveConfig.chatPosition === 'right'
+                      ? 'order-3 border-l border-[#1e2754]'
+                      : 'order-1 border-r border-[#1e2754]'
+                  } bg-[#0a0f24] flex-col min-h-0 ${
+                    mobilePanel === 'andrea' ? 'flex' : 'hidden lg:flex'
+                  }`
+            }
+          >
+          {/* Bande compacte des Pages / Diapos */}
+          <div className="shrink-0 p-2 border-b border-[#182047] bg-[#0d122c] space-y-1.5">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-300">
                 Pages ({slides.length})
               </span>
               <button
                 type="button"
                 onClick={handleAddSlide}
                 title="Ajouter une page"
-                className="p-1 rounded bg-[#172152] hover:bg-[#203075] text-sky-300"
+                className="px-2 py-0.5 rounded bg-[#172152] hover:bg-[#203075] text-sky-300 text-[10px] font-semibold flex items-center gap-1"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-3 h-3" /> Page
               </button>
             </div>
-
-            <div className="flex-1 min-h-0 overflow-y-auto bea-scroll space-y-2 pr-0.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto bea-scroll pb-0.5">
               {slides.map((sl, idx) => (
                 <div
                   key={sl.id}
                   onClick={() => setActiveSlideId(sl.id)}
-                  className={`group rounded-lg p-1.5 border cursor-pointer transition-colors ${
+                  className={`group shrink-0 w-24 rounded-lg p-1 border cursor-pointer transition-colors ${
                     sl.id === activeSlideId
                       ? 'border-[#2563eb] bg-[#141b3d]'
                       : 'border-[#1e2754] bg-[#0e1329] hover:border-[#2e3c82]'
                   }`}
                 >
                   <div
-                    className="w-full h-16 rounded border border-white/10 overflow-hidden relative flex items-center justify-center p-1 studio-artwork-canvas"
+                    className="w-full h-10 rounded border border-white/10 overflow-hidden relative flex items-center justify-center p-1 studio-artwork-canvas"
                     style={{ background: sl.bgCss }}
                   >
-                    <span className="text-[9px] text-white/90 font-semibold text-center line-clamp-2">
+                    <span className="text-[8px] text-white/90 font-semibold text-center line-clamp-1">
                       {sl.texts[0]?.text || sl.title}
                     </span>
-                    <span className="absolute top-1 left-1 text-[9px] font-mono px-1 rounded bg-black/50 text-slate-200">
+                    <span className="absolute top-0.5 left-1 text-[8px] font-mono px-1 rounded bg-black/60 text-slate-200">
                       {idx + 1}
                     </span>
-                  </div>
-                  <div className="mt-1 flex items-center justify-between gap-1">
-                    <span className="text-[10px] text-slate-300 truncate">{sl.title}</span>
-                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveSlideId(sl.id);
-                          handleDuplicateSlide();
-                        }}
-                        title="Dupliquer"
-                        className="p-0.5 text-slate-400 hover:text-white"
-                      >
-                        <Copy className="w-2.5 h-2.5" />
-                      </button>
+                    {slides.length > 1 && (
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleDeleteSlide(sl.id);
                         }}
-                        title="Supprimer"
-                        className="p-0.5 text-slate-400 hover:text-rose-400"
+                        title="Supprimer cette page"
+                        className="absolute top-0.5 right-0.5 opacity-0 group-hover:opacity-100 p-0.5 rounded bg-black/60 text-slate-300 hover:text-rose-400"
                       >
-                        <Trash2 className="w-2.5 h-2.5" />
+                        <X className="w-2.5 h-2.5" />
                       </button>
-                    </div>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
           </div>
-        </aside>
 
-        {/* CENTRE : Feuille de travail aérée + Timeline Studio Audio/Vidéo conditionnelle */}
+          {/* Case Discussion Andrea — Monte directement vos vidéos & visuels */}
+          <div className="flex-1 min-h-0 flex flex-col bg-[#0a0f24]">
+            <div className="px-3 py-2 border-b border-[#182047] flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <Wand2 className="w-4 h-4 text-[#8B70FF] shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold text-white truncate">Discussion avec Andrea</div>
+                  <div className="text-[10px] text-slate-400 truncate">
+                    Transitions, Lumetri, détourage, GIFs, rythme &amp; HD
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="text-[10px] text-emerald-400 font-semibold whitespace-nowrap">En direct</span>
+                {effectiveConfig.chatPosition === 'floating' && (
+                  <button
+                    type="button"
+                    onClick={() => setIsFloatingChatMinimized((v) => !v)}
+                    className="p-1 rounded bg-[#141b3d] text-slate-300 hover:text-white cursor-pointer"
+                    title={isFloatingChatMinimized ? 'Agrandir le chat' : 'Réduire le chat'}
+                  >
+                    {isFloatingChatMinimized ? <Maximize2 className="w-3 h-3" /> : <Minimize2 className="w-3 h-3" />}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div ref={andreaScrollRef} className="flex-1 min-h-0 overflow-y-auto bea-scroll p-3 space-y-2.5">
+              {andreaMessages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`rounded-xl px-3 py-2 text-xs leading-relaxed whitespace-pre-line space-y-2 ${
+                    msg.sender === 'user'
+                      ? 'bg-[#172152] text-white ml-5 border border-[#2b3c8a]'
+                      : 'bg-[#131838] text-slate-200 mr-3 border border-[#232f6b]'
+                  }`}
+                >
+                  <div>{msg.text}</div>
+                  {msg.mediaAnalysis && (
+                    <div className="rounded-lg bg-[#0c1129] border border-[#2b3c8a] p-2.5 text-[11px] space-y-1.5">
+                      <div className="font-bold text-sky-300 font-mono tabular-nums">
+                        {msg.mediaAnalysis.estimatedBpm} BPM · Pic {msg.mediaAnalysis.peakMomentSec}s · Coupes ~{msg.mediaAnalysis.cutPacingSec}s
+                      </div>
+                      <p className="text-slate-200">{msg.mediaAnalysis.hookAnalysis}</p>
+                      <div className="space-y-0.5 text-slate-300">
+                        {msg.mediaAnalysis.replicationSteps.slice(0, 3).map((st, idx) => (
+                          <div key={idx}>• {st}</div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+              {isAndreaWorking && (
+                <div className="rounded-xl px-3 py-2 text-xs bg-[#131838] text-sky-300 border border-[#232f6b] flex items-center gap-2">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Andrea applique les réglages sur le montage...</span>
+                </div>
+              )}
+            </div>
+
+            <form onSubmit={handleSendAndreaPrompt} className="p-2.5 border-t border-[#182047] flex items-center gap-1.5 shrink-0 bg-[#0c1129]">
+              <input
+                type="text"
+                value={andreaInput}
+                onChange={(e) => setAndreaInput(e.target.value)}
+                placeholder="Ex : Transition flash, adapte mon espace, détourage..."
+                className="flex-1 min-w-0 rounded-xl bg-[#11173b] border border-[#273473] px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#3b82f6]"
+              />
+              <button
+                type="submit"
+                disabled={!andreaInput.trim() || isAndreaWorking}
+                className="bea-send-btn p-2.5 rounded-xl disabled:opacity-45 shrink-0 cursor-pointer"
+                aria-label="Envoyer à Andrea"
+              >
+                <Send className="w-3.5 h-3.5" />
+              </button>
+            </form>
+          </div>
+        </aside>
+        )}
+
+        {/* CENTRE : Case Glisser un fichier / une image + Scène + Grosse Timeline DAW multi-pistes */}
         <section
-          className={`flex-1 min-w-0 min-h-0 flex-col bg-[#080c1c] ${
+          className={`flex-1 min-w-0 min-h-0 order-2 flex-col bg-[#080c1c] ${
             mobilePanel === 'canvas' ? 'flex' : 'hidden lg:flex'
           }`}
         >
-          {/* Sous-barre d'outils rapide au-dessus de la feuille */}
-          <div className="shrink-0 px-4 py-2 border-b border-[#182047] flex items-center justify-between gap-2 bg-[#0a0f24]/90">
-            <div className="flex items-center gap-2 min-w-0">
+          {/* Sous-barre d'outils rapide au-dessus de la feuille (avec flex-wrap anti-coupure) */}
+          <div className="shrink-0 px-3 sm:px-4 py-1.5 border-b border-[#182047] flex flex-wrap items-center justify-between gap-2 bg-[#0a0f24]/90">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
               <span className="text-xs font-semibold text-slate-200 truncate">
                 {activeSlide?.title}
               </span>
@@ -2108,7 +2314,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                 <>
                   <span className="text-slate-500">·</span>
                   <span className="text-[11px] text-emerald-300 truncate">
-                    {scenes.filter((s) => Boolean(s.mediaUrl)).length} média(s) actif(s)
+                    {scenes.filter((s) => Boolean(s.mediaUrl)).length} média(s) · {audioTracks.length} piste(s) son
                   </span>
                 </>
               )}
@@ -2116,7 +2322,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                 <>
                   <span className="text-slate-500 hidden sm:inline">·</span>
                   <span className="text-[11px] text-emerald-400 font-mono tabular-nums hidden sm:inline whitespace-nowrap">
-                    Enregistré en direct ·{' '}
+                    Enregistré ·{' '}
                     {new Date(lastLiveSavedAt).toLocaleTimeString('fr-FR', {
                       hour: '2-digit',
                       minute: '2-digit',
@@ -2126,12 +2332,21 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setShowMontageHintBox((v) => !v)}
-                className={`px-2.5 py-1 rounded-md border text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors ${
-                  showMontageHintBox
+                onClick={() => {
+                  const nextVis = !showMontageHintBox;
+                  setShowMontageHintBox(nextVis);
+                  if (onUpdateWorkspaceConfig) {
+                    onUpdateWorkspaceConfig({
+                      ...effectiveConfig,
+                      visibleModules: { ...effectiveConfig.visibleModules, hint_banner: nextVis },
+                    });
+                  }
+                }}
+                className={`px-2.5 py-1 rounded-md border text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                  showMontageHintBox && effectiveConfig.visibleModules.hint_banner
                     ? 'bg-[#172152] border-amber-400/60 text-amber-300'
                     : 'bg-[#141b3d] border-[#273473] text-slate-200 hover:text-amber-300'
                 }`}
@@ -2143,9 +2358,9 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
               <button
                 type="button"
                 onClick={() => multimediaInputRef.current?.click()}
-                className="px-2.5 py-1 rounded-md bg-[#172152] hover:bg-[#203075] border border-[#2b3c8a] text-[11px] font-semibold text-white flex items-center gap-1 whitespace-nowrap"
+                className="px-2.5 py-1 rounded-md bg-[#172152] hover:bg-[#203075] border border-[#2b3c8a] text-[11px] font-semibold text-white flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5 text-sky-300" />
+                <Plus className="w-3.5 h-3.5 text-sky-300 shrink-0" />
                 <span>Fichier multimédia</span>
               </button>
               {scenes.length > 1 && (
@@ -2157,20 +2372,20 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                     setPlayhead(Number(startPreview.toFixed(2)));
                     setIsPlaying(true);
                   }}
-                  className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] font-medium text-sky-300 flex items-center gap-1 whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-md bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] font-medium text-sky-300 flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <ArrowLeftRight className="w-3.5 h-3.5" />
+                  <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
                   <span className="hidden sm:inline">Lire transition</span>
                 </button>
               )}
             </div>
           </div>
 
-          {/* Case Indice avec Lampe (Conseils d'attention & Peaufinage avec Andrea) */}
-          {showMontageHintBox && (() => {
+          {/* Case Indice avec Lampe */}
+          {effectiveConfig.visibleModules.hint_banner && showMontageHintBox && (() => {
             const currentHint = MONTAGE_ATTENTION_HINTS[montageHintIdx % MONTAGE_ATTENTION_HINTS.length];
             return (
-              <div className="shrink-0 mx-3 sm:mx-4 mt-2.5 rounded-xl border border-[#273473] bg-[#11173b] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="shrink-0 mx-3 sm:mx-4 mt-2 rounded-xl border border-[#273473] bg-[#11173b] px-3.5 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-start gap-2.5 min-w-0">
                   <div className="w-7 h-7 rounded-lg bg-[#172152] border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0 mt-0.5">
                     <Lightbulb className="w-4 h-4" />
@@ -2219,8 +2434,40 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
             );
           })()}
 
-          {/* Tapis aéré central */}
-          <div className="flex-1 min-h-0 p-4 sm:p-6 flex items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_center,_#111838_0%,_#070a17_100%)]">
+          {/* Zone centrale : Case Glisser un fichier / une image + Scène */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragOverStage(true);
+            }}
+            onDragLeave={() => setIsDragOverStage(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragOverStage(false);
+              handleInsertMultimediaFiles(e.dataTransfer.files);
+            }}
+            className={`flex-1 min-h-0 p-3 flex flex-col items-center justify-center gap-2.5 overflow-hidden transition-colors ${
+              isDragOverStage
+                ? 'bg-[#172554]/60 ring-2 ring-inset ring-sky-400'
+                : 'bg-[radial-gradient(circle_at_center,_#111838_0%,_#070a17_100%)]'
+            }`}
+          >
+            {/* Case visible au milieu : Glisser un fichier / une image */}
+            <button
+              type="button"
+              onClick={() => multimediaInputRef.current?.click()}
+              className={`shrink-0 w-full max-w-xl px-4 py-2 rounded-xl border border-dashed flex items-center justify-center gap-2.5 text-xs transition-colors cursor-pointer ${
+                isDragOverStage
+                  ? 'border-sky-400 bg-[#172554] text-white'
+                  : 'border-[#3b4fa8] bg-[#0e1533]/85 hover:bg-[#141e47] text-slate-200'
+              }`}
+            >
+              <Upload className="w-4 h-4 text-sky-400 shrink-0" />
+              <span className="font-semibold">
+                Glisser un fichier ou une image ici (vidéo, photo, son) — ou cliquer pour importer
+              </span>
+            </button>
+
             <div
               ref={stageCanvasRef}
               onPointerMove={handleStagePointerMove}
@@ -2230,7 +2477,7 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                 ...stageAspectStyle,
                 background: activeSlide?.bgCss,
               }}
-              className="relative rounded-xl border border-white/15 shadow-[0_24px_64px_rgba(0,0,0,0.65)] overflow-hidden studio-artwork-canvas flex items-center justify-center"
+              className="relative flex-1 min-h-0 rounded-xl border border-white/15 shadow-[0_24px_64px_rgba(0,0,0,0.65)] overflow-hidden studio-artwork-canvas flex items-center justify-center"
             >
               {/* Couche 1 : Média Sortant */}
               {activeClip?.mediaUrl && (
@@ -2430,99 +2677,146 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                 </div>
               ))}
 
-              {/* Sous-titres */}
-              {activeSubtitleCue && (
-                <div className="absolute bottom-5 inset-x-4 flex justify-center pointer-events-none z-30">
-                  <span className="px-3 py-1 rounded-md bg-black/75 text-white text-xs font-bold text-center shadow">
-                    {activeSubtitleCue.text}
-                  </span>
+              {/* Logo & Signature Charte Marque (Plug-in Brand Kit actif) */}
+              {pluginsState?.brandKit.enabled && (pluginsState.brandKit.logoUrl || pluginsState.brandKit.brandName) && (
+                <div className="absolute top-2.5 right-2.5 z-30 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-black/55 border border-white/15 pointer-events-none">
+                  {pluginsState.brandKit.logoUrl && (
+                    <img
+                      src={pluginsState.brandKit.logoUrl}
+                      alt={pluginsState.brandKit.brandName || 'Logo'}
+                      className="w-5 h-5 rounded object-contain"
+                    />
+                  )}
+                  {pluginsState.brandKit.brandName && (
+                    <span
+                      className="text-[10px] font-extrabold tracking-tight"
+                      style={{ color: pluginsState.brandKit.secondaryColor || '#ffffff' }}
+                    >
+                      {pluginsState.brandKit.brandName}
+                    </span>
+                  )}
                 </div>
               )}
+
+              {/* Sous-titres (stylisés par Voix & Sous-titres Pro si activé) */}
+              {activeSubtitleCue && (() => {
+                const subStyle = pluginsState?.voiceSubtitlesPro.enabled
+                  ? getSubtitleStyleFromPlugin(pluginsState.voiceSubtitlesPro.subtitlePreset)
+                  : { bg: 'rgba(0,0,0,0.75)', color: '#ffffff', accent: '#ffffff' };
+                return (
+                  <div className="absolute bottom-5 inset-x-4 flex justify-center pointer-events-none z-30">
+                    <span
+                      style={{ backgroundColor: subStyle.bg, color: subStyle.color }}
+                      className="px-3 py-1 rounded-md text-xs font-extrabold text-center shadow"
+                    >
+                      {activeSubtitleCue.text}
+                    </span>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
           {/* ========================================================================
-              TIMELINE STUDIO DE MUSIQUE (APPARAÎT DÈS QU'UN FICHIER MULTIMÉDIA EST INSÉRÉ)
-              Avec Galerie horizontale des scènes pour chaque vidéo importée !
+              GROSSE TIMELINE DAW MULTI-PISTES EN DESSOUS (HAUTEUR PERSONNALISABLE)
              ======================================================================== */}
-          {showTimeline && (
-            <div className="shrink-0 border-t border-[#1e2754] bg-[#0b1024] px-3 py-2 space-y-2">
-              {/* Contrôles Transport */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPlayhead(0);
-                      setIsPlaying(false);
-                    }}
-                    title="Revenir au début"
-                    className="p-1.5 rounded bg-[#141b3d] hover:bg-[#1c2654] text-slate-300"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsPlaying((p) => !p)}
-                    className="px-3 py-1 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold flex items-center gap-1.5"
-                  >
-                    {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                    <span>{isPlaying ? 'Pause' : 'Lecture'}</span>
-                  </button>
-                  <span className="text-[11px] font-mono text-sky-300 tabular-nums ml-1">
-                    {playhead.toFixed(1)}s / {totalDuration.toFixed(1)}s
-                  </span>
-                </div>
-
-                <div className="flex-1 min-w-[140px] max-w-md flex items-center gap-2">
-                  <input
-                    type="range"
-                    min={0}
-                    max={totalDuration}
-                    step={0.05}
-                    value={playhead}
-                    onChange={(e) => {
-                      setIsPlaying(false);
-                      setPlayhead(Number(e.target.value));
-                    }}
-                    className="w-full accent-[#2563eb] cursor-pointer"
-                  />
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={handleSplitSceneAtPlayhead}
-                    className="px-2 py-1 rounded bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] text-slate-200 flex items-center gap-1"
-                  >
-                    <Scissors className="w-3 h-3 text-sky-300" />
-                    <span className="hidden sm:inline">Diviser</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDuplicateSelectedScene}
-                    className="p-1.5 rounded bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-slate-200"
-                    title="Dupliquer"
-                  >
-                    <Copy className="w-3 h-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDeleteSelectedScene}
-                    className="p-1.5 rounded bg-[#141b3d] hover:bg-rose-950 border border-[#273473] text-slate-300 hover:text-rose-300"
-                    title="Supprimer"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                </div>
+          {effectiveConfig.visibleModules.timeline && (
+          <div
+            style={{ height: `${effectiveConfig.timelineHeight}px` }}
+            className="shrink-0 border-t-2 border-[#2563eb]/50 bg-[#0b1024] px-3 py-2 flex flex-col gap-2"
+          >
+            {/* Transport + Règle temporelle */}
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlayhead(0);
+                    setIsPlaying(false);
+                  }}
+                  title="Revenir au début"
+                  className="p-1.5 rounded bg-[#141b3d] hover:bg-[#1c2654] text-slate-300"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPlaying((p) => !p)}
+                  className="px-3 py-1 rounded-md bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span>{isPlaying ? 'Pause' : 'Lecture'}</span>
+                </button>
+                <span className="text-[11px] font-mono text-sky-300 tabular-nums ml-1">
+                  {playhead.toFixed(1)}s / {timelineSpanSec.toFixed(1)}s
+                </span>
               </div>
 
-              {/* Piste V1/V2 façon DAW + Galerie de scènes extraites par vidéo */}
-              <div className="space-y-1.5">
-                <div className="flex items-stretch gap-1.5 overflow-x-auto bea-scroll pb-0.5">
-                  <span className="text-[10px] font-mono text-slate-400 shrink-0 w-9 flex items-center">
-                    Scènes
-                  </span>
+              <div className="flex-1 min-w-[150px] max-w-md flex items-center gap-2">
+                <input
+                  type="range"
+                  min={0}
+                  max={timelineSpanSec}
+                  step={0.1}
+                  value={playhead}
+                  onChange={(e) => {
+                    setIsPlaying(false);
+                    setPlayhead(Number(e.target.value));
+                  }}
+                  className="w-full accent-[#2563eb] cursor-pointer"
+                />
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleSplitSceneAtPlayhead}
+                  className="px-2 py-1 rounded bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] text-slate-200 flex items-center gap-1"
+                >
+                  <Scissors className="w-3 h-3 text-sky-300" />
+                  <span className="hidden sm:inline">Diviser</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDuplicateSelectedScene}
+                  className="p-1.5 rounded bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-slate-200"
+                  title="Dupliquer scène"
+                >
+                  <Copy className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteSelectedScene}
+                  className="p-1.5 rounded bg-[#141b3d] hover:bg-rose-950 border border-[#273473] text-slate-300 hover:text-rose-300"
+                  title="Supprimer scène"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              </div>
+            </div>
+
+            {/* Pistes empilées : Scènes Vidéo + 1 piste indépendante par élément audible */}
+            <div className="flex-1 min-h-0 overflow-y-auto bea-scroll space-y-1.5 pr-1">
+              {/* Piste V1 : Galerie horizontale des scènes */}
+              <div className="flex items-stretch gap-2">
+                <div className="w-44 shrink-0 rounded-lg bg-[#10173a] border border-[#232f6b] px-2 py-1 flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Film className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                    <span className="text-[11px] font-bold text-white truncate">Vidéo &amp; Scènes</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAudioMixer((m) => ({ ...m, muteV1: !m.muteV1 }))}
+                    title={audioMixer.muteV1 ? 'Activer le son vidéo' : 'Couper le son vidéo'}
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                      audioMixer.muteV1 ? 'bg-rose-900/70 text-rose-200' : 'bg-[#172152] text-sky-300'
+                    }`}
+                  >
+                    {audioMixer.muteV1 ? 'Muet' : 'Son V1'}
+                  </button>
+                </div>
+
+                <div className="flex-1 min-w-0 flex items-stretch gap-1.5 overflow-x-auto bea-scroll">
                   {scenes.map((sc, idx) => (
                     <React.Fragment key={sc.id}>
                       <div
@@ -2530,22 +2824,20 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                           setSelectedSceneId(sc.id);
                           setPlayhead(sc.startTime);
                         }}
-                        className={`shrink-0 rounded-lg border p-1.5 cursor-pointer transition-colors ${
+                        className={`shrink-0 rounded-lg border p-1 cursor-pointer transition-colors ${
                           sc.id === selectedScene.id
                             ? 'bg-[#172152] border-[#2563eb]'
                             : 'bg-[#11173b] border-[#232f6b] hover:border-[#3b4fa8]'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="text-[10px] font-semibold text-white truncate max-w-[140px]">
+                        <div className="flex items-center justify-between gap-2 mb-0.5">
+                          <span className="text-[10px] font-semibold text-white truncate max-w-[130px]">
                             {sc.sceneNumber}. {sc.description}
                           </span>
                           <span className="text-[10px] font-mono text-sky-300 tabular-nums">
                             {sc.duration}s
                           </span>
                         </div>
-
-                        {/* Galerie des scènes extraites pour chaque vidéo */}
                         {sc.sceneFrames && sc.sceneFrames.length > 0 ? (
                           <div className="flex items-center gap-1">
                             {sc.sceneFrames.map((frameSrc, fIdx) => (
@@ -2558,15 +2850,14 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                                   const ratio = fIdx / Math.max(1, sc.sceneFrames!.length);
                                   setPlayhead(Number((sc.startTime + ratio * sc.duration).toFixed(2)));
                                 }}
-                                title={`Scène ${fIdx + 1}`}
-                                className="w-14 h-9 rounded overflow-hidden border border-white/15 hover:border-sky-400 shrink-0"
+                                className="w-12 h-7 rounded overflow-hidden border border-white/15 hover:border-sky-400 shrink-0"
                               >
                                 <img src={frameSrc} alt={`Scène ${fIdx + 1}`} className="w-full h-full object-cover" />
                               </button>
                             ))}
                           </div>
                         ) : (
-                          <div className="h-9 min-w-[120px] rounded bg-[#0b1024] border border-white/10 flex items-center justify-center text-[10px] text-slate-400 px-2">
+                          <div className="h-7 min-w-[110px] rounded bg-[#0b1024] border border-white/10 flex items-center justify-center text-[10px] text-slate-400 px-2">
                             Clip prêt · {sc.speed || 1}x
                           </div>
                         )}
@@ -2577,1178 +2868,399 @@ export const MontageStudio: React.FC<MontageStudioProps> = ({
                           type="button"
                           onClick={() => {
                             setSelectedSceneId(sc.id);
-                            setActiveInspectorTab('transitions');
+                            setAndreaInput('Applique une transition flash blanc entre ces deux vidéos');
                           }}
-                          title="Régler la transition"
-                          className="shrink-0 self-center px-2 py-1.5 rounded-md bg-[#1e1b4b] hover:bg-[#2d2775] border border-[#4c3fc4] text-[10px] font-semibold text-purple-200 flex items-center gap-1"
+                          className="shrink-0 self-center px-1.5 py-1 rounded bg-[#1e1b4b] hover:bg-[#2d2775] border border-[#4c3fc4] text-[10px] font-semibold text-purple-200 flex items-center gap-1"
                         >
                           <ArrowLeftRight className="w-3 h-3 text-purple-300" />
-                          <span>
-                            {TRANSITION_OPTIONS.find((t) => t.id === (sc.transitionToNext || 'fade'))?.label.split(' ')[0]}
-                          </span>
+                          <span>{sc.transitionToNext || 'fade'}</span>
                         </button>
                       )}
                     </React.Fragment>
                   ))}
                 </div>
-
-                {/* Piste Audio Studio (forme d'onde musicale DAW) */}
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono text-slate-400 shrink-0 w-9">Audio</span>
-                  <div
-                    onClick={() => setActiveInspectorTab('audio')}
-                    className="flex-1 h-7 rounded-md bg-[#0e1533] border border-[#232f6b] px-2.5 flex items-center justify-between gap-3 cursor-pointer hover:border-sky-500/60"
-                  >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <Music className="w-3 h-3 text-emerald-400 shrink-0" />
-                      <span className="text-[10px] font-medium text-slate-200 truncate">
-                        {activeMusicTrack ? activeMusicTrack.title : 'Piste son & audio vidéo actif'}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-0.5 h-4 shrink-0">
-                      {WAVEFORM_BARS.map((h, i) => (
-                        <span
-                          key={i}
-                          className="w-1 rounded-full bg-sky-400/70"
-                          style={{ height: `${Math.max(20, h)}%` }}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </div>
               </div>
+
+              {/* Pistes Audio Multiples : 1 piste horizontale par élément audible (style Beatbox DAW) */}
+              {audioTracks.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-[#273473] bg-[#0d1430]/70 px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-slate-300">
+                  <div className="flex items-center gap-2">
+                    <Music className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>
+                      Chaque musique ou bruitage ajouté à droite crée ici sa propre piste temporelle superposable (ex. de 10s à 32s).
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => audioInputRef.current?.click()}
+                    className="px-2.5 py-1 rounded bg-[#172152] hover:bg-[#203075] text-sky-300 font-semibold shrink-0"
+                  >
+                    + Audio local
+                  </button>
+                </div>
+              ) : (
+                audioTracks.map((clip, trackIdx) => {
+                  const leftPct = Math.max(0, Math.min(98, (clip.startTime / timelineSpanSec) * 100));
+                  const widthPct = Math.max(4, Math.min(100 - leftPct, ((clip.endTime - clip.startTime) / timelineSpanSec) * 100));
+                  const playheadPct = Math.max(0, Math.min(100, (playhead / timelineSpanSec) * 100));
+
+                  return (
+                    <div key={clip.id} className="flex items-stretch gap-2">
+                      {/* Contrôles de piste individuels */}
+                      <div className="w-44 shrink-0 rounded-lg bg-[#10173a] border border-[#232f6b] px-2 py-1 space-y-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[10px] font-bold text-white truncate">
+                            A{trackIdx + 1} · {clip.title}
+                          </span>
+                          <div className="flex items-center gap-0.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateAudioTrack(clip.id, { muted: !clip.muted })}
+                              title="Muet"
+                              className={`px-1 rounded text-[9px] font-bold ${
+                                clip.muted ? 'bg-rose-600 text-white' : 'bg-[#172152] text-slate-300'
+                              }`}
+                            >
+                              M
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateAudioTrack(clip.id, { solo: !clip.solo })}
+                              title="Solo"
+                              className={`px-1 rounded text-[9px] font-bold ${
+                                clip.solo ? 'bg-amber-500 text-slate-950' : 'bg-[#172152] text-slate-300'
+                              }`}
+                            >
+                              S
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteAudioTrack(clip.id)}
+                              title="Supprimer cette piste"
+                              className="p-0.5 text-slate-400 hover:text-rose-400"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1 text-[9px] text-slate-300">
+                          <input
+                            type="number"
+                            min={0}
+                            step={0.5}
+                            value={clip.startTime}
+                            onChange={(e) =>
+                              handleUpdateAudioTrack(clip.id, { startTime: Number(e.target.value) })
+                            }
+                            aria-label="Début en secondes"
+                            className="w-11 bg-[#0b1024] border border-[#273473] rounded px-1 py-0.5 text-white font-mono tabular-nums"
+                          />
+                          <span>→</span>
+                          <input
+                            type="number"
+                            min={0.5}
+                            step={0.5}
+                            value={clip.endTime}
+                            onChange={(e) =>
+                              handleUpdateAudioTrack(clip.id, { endTime: Number(e.target.value) })
+                            }
+                            aria-label="Fin en secondes"
+                            className="w-11 bg-[#0b1024] border border-[#273473] rounded px-1 py-0.5 text-white font-mono tabular-nums"
+                          />
+                          <span>s</span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            value={clip.volume}
+                            onChange={(e) =>
+                              handleUpdateAudioTrack(clip.id, { volume: Number(e.target.value) })
+                            }
+                            title={`Volume ${clip.volume}%`}
+                            className="flex-1 min-w-[36px] accent-sky-400"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Bande temporelle proportionnelle (ex: 10s -> 32s) */}
+                      <div className="flex-1 min-w-0 relative rounded-lg bg-[#0d1330] border border-[#1e2754] h-12 overflow-hidden">
+                        <div
+                          style={{
+                            left: `${leftPct}%`,
+                            width: `${widthPct}%`,
+                            backgroundColor: clip.muted ? '#334155' : clip.color || '#2563eb',
+                          }}
+                          className="absolute top-1.5 bottom-1.5 rounded-md px-2 flex items-center justify-between gap-2 overflow-hidden border border-white/25 shadow"
+                        >
+                          <span className="text-[10px] font-bold text-white truncate">
+                            {clip.title} ({clip.startTime}s–{clip.endTime}s)
+                          </span>
+                          <div className="flex items-center gap-0.5 h-5 shrink-0 opacity-85">
+                            {WAVEFORM_BARS.slice(0, 14).map((h, i) => (
+                              <span
+                                key={i}
+                                className="w-0.5 rounded-full bg-white/80"
+                                style={{ height: `${Math.max(25, h)}%` }}
+                              />
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Tête de lecture verticale */}
+                        <div
+                          style={{ left: `${playheadPct}%` }}
+                          className="absolute top-0 bottom-0 w-0.5 bg-amber-400 pointer-events-none"
+                        />
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
+          </div>
           )}
         </section>
 
-        {/* DROITE : Panneau d'outils (sans doublons avec les menus du haut) + Case Andrea IA */}
+        {/* DROITE : Uniquement Musiques & Sons (masquable via Mon Espace / Mode Caméléon) */}
+        {effectiveConfig.visibleModules.audio_panel && (
         <aside
-          className={`w-full lg:w-[350px] xl:w-[380px] shrink-0 border-l border-[#1e2754] bg-[#0d122c] flex-col min-h-0 ${
-            mobilePanel === 'proprietes' || mobilePanel === 'andrea' ? 'flex' : 'hidden lg:flex'
+          className={`w-full lg:w-[var(--right-panel-w)] shrink-0 ${
+            effectiveConfig.chatPosition === 'right' ? 'order-2' : 'order-3'
+          } border-l border-[#1e2754] bg-[#0d122c] flex-col min-h-0 ${
+            mobilePanel === 'musiques' ? 'flex' : 'hidden lg:flex'
           }`}
         >
-          {/* Onglets de droite strictement distincts de la barre supérieure */}
-          <div
-            className={`px-2 py-1.5 border-b border-[#1e2754] bg-[#0b1024] flex flex-wrap gap-1 ${
-              mobilePanel === 'andrea' ? 'hidden lg:flex' : 'flex'
-            }`}
-          >
-            {(
-              [
-                { id: 'montage_pro', label: 'Montage Pro' },
-                { id: 'rythme_retention', label: 'Rythme & Rétention' },
-                { id: 'effets_lumetri', label: 'Lumetri' },
-                { id: 'transitions', label: 'Transitions' },
-                { id: 'audio', label: 'Audio' },
-                { id: 'texte', label: 'Texte' },
-                { id: 'elements', label: 'Éléments' },
-                { id: 'gifs', label: 'GIFs' },
-              ] as Array<{ id: InspectorTabId; label: string }>
-            ).map((t) => (
+          <div className="px-3 py-2 border-b border-[#1e2754] bg-[#0b1024] space-y-2 shrink-0">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold text-white flex items-center gap-1.5">
+                <Music className="w-4 h-4 text-emerald-400" />
+                <span>Musiques &amp; Sons</span>
+              </span>
               <button
-                key={t.id}
                 type="button"
-                onClick={() => setActiveInspectorTab(t.id)}
-                className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
-                  activeInspectorTab === t.id
-                    ? 'bg-[#2563eb] text-white'
-                    : 'bg-[#141b3d] text-slate-300 hover:text-white'
-                }`}
+                onClick={() => audioInputRef.current?.click()}
+                className="px-2 py-1 rounded-md bg-[#172152] hover:bg-[#203075] border border-[#2b3c8a] text-[10px] font-semibold text-sky-300 flex items-center gap-1 cursor-pointer"
               >
-                {t.label}
+                <FolderOpen className="w-3 h-3" />
+                <span>Importer audio</span>
               </button>
-            ))}
+            </div>
+
+            <div className="flex gap-1">
+              {(
+                [
+                  { id: 'musique', label: 'Musiques' },
+                  { id: 'bruitages', label: 'Bruitages' },
+                  { id: 'mixer', label: 'Mixeur' },
+                ] as const
+              ).map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setAudioSubTab(st.id)}
+                  className={`flex-1 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
+                    audioSubTab === st.id ? 'bg-[#2563eb] text-white' : 'bg-[#141b3d] text-slate-300'
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Plage temporelle par défaut pour placer le son sur sa piste */}
+            {audioSubTab !== 'mixer' && (
+              <div className="grid grid-cols-2 gap-1.5 text-[10px] text-slate-300 bg-[#11173b] border border-[#232f6b] rounded-lg p-1.5">
+                <label className="flex items-center justify-between gap-1">
+                  <span>Début (s)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={0.5}
+                    value={trackStartSecInput}
+                    onChange={(e) => setTrackStartSecInput(Math.max(0, Number(e.target.value)))}
+                    className="w-14 bg-[#0b1024] border border-[#273473] rounded px-1.5 py-0.5 text-white font-mono tabular-nums"
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-1">
+                  <span>Fin (s)</span>
+                  <input
+                    type="number"
+                    min={1}
+                    step={0.5}
+                    value={trackEndSecInput}
+                    onChange={(e) => setTrackEndSecInput(Math.max(0.5, Number(e.target.value)))}
+                    className="w-14 bg-[#0b1024] border border-[#273473] rounded px-1.5 py-0.5 text-white font-mono tabular-nums"
+                  />
+                </label>
+              </div>
+            )}
           </div>
 
-          {/* Contenu Propriétés Pro */}
-          <div
-            className={`flex-1 min-h-0 overflow-y-auto bea-scroll p-3 space-y-3 ${
-              mobilePanel === 'andrea' ? 'hidden lg:block' : 'block'
-            }`}
-          >
-            {/* 1. MONTAGE PRO */}
-            {activeInspectorTab === 'montage_pro' && (
+          <div className="flex-1 min-h-0 overflow-y-auto bea-scroll p-3 space-y-3">
+            {(audioSubTab === 'musique' || audioSubTab === 'bruitages') && (
+              <div className="space-y-2.5">
+                <form onSubmit={handleSearchAudio} className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={musicQuery}
+                    onChange={(e) => setMusicQuery(e.target.value)}
+                    placeholder={
+                      audioSubTab === 'musique'
+                        ? 'Rechercher une musique...'
+                        : 'Rechercher un bruitage...'
+                    }
+                    className="flex-1 rounded-lg bg-[#11173b] border border-[#273473] px-2.5 py-1.5 text-xs text-white"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isSearchingAudio}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#2563eb] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    {isSearchingAudio ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+                  </button>
+                </form>
+
+                <div className="space-y-1.5">
+                  {(audioSubTab === 'musique' ? musicResults : sfxResults).map((track) => (
+                    <div
+                      key={track.id}
+                      className="p-2 rounded-xl border border-[#232f6b] bg-[#11173b] hover:border-[#3b4fa8] flex items-center justify-between gap-2"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handlePlayPreviewTrack(track, audioSubTab === 'bruitages')}
+                        className="min-w-0 flex-1 text-left flex items-center gap-2 cursor-pointer"
+                        title="Préécouter"
+                      >
+                        <Play className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-white truncate">{track.title}</div>
+                          <div className="text-[10px] text-slate-400 truncate">
+                            {track.artist} · {track.duration}s {track.bpm ? `· ${track.bpm} BPM` : ''}
+                          </div>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAddAudioTrackClip(track, audioSubTab === 'bruitages')}
+                        className="px-2 py-1 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[10px] font-bold shrink-0 cursor-pointer flex items-center gap-1"
+                        title={`Ajouter sur une piste (${trackStartSecInput}s → ${trackEndSecInput}s)`}
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Piste</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {audioSubTab === 'mixer' && (
               <div className="space-y-3">
-                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
+                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2.5 text-[11px]">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                      <Crosshair className="w-3.5 h-3.5 text-sky-400" /> Options d’effet ({selectedScene.description})
-                    </span>
+                    <span className="font-bold text-white">Mixeur Principal</span>
                     <button
                       type="button"
-                      onClick={() => updateSelectedScene({ transform: { ...DEFAULT_TRANSFORM } })}
-                      className="text-[10px] text-sky-300 hover:underline"
+                      onClick={() => setAudioMixer((m) => ({ ...m, muteV1: !m.muteV1 }))}
+                      className="px-2 py-0.5 rounded bg-[#0b1024] border border-[#273473] text-slate-200 flex items-center gap-1"
                     >
-                      Réinit.
+                      {audioMixer.muteV1 ? <VolumeX className="w-3 h-3 text-rose-400" /> : <Volume2 className="w-3 h-3 text-sky-300" />}
+                      <span>{audioMixer.muteV1 ? 'Vidéo Muet' : 'Vidéo Actif'}</span>
                     </button>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-[11px]">
-                    <label className="text-slate-300">
-                      Échelle ({selectedScene.transform?.scale ?? 100}%)
-                      <input
-                        type="range"
-                        min={40}
-                        max={220}
-                        value={selectedScene.transform?.scale ?? 100}
-                        onChange={(e) =>
-                          updateSelectedScene({
-                            transform: {
-                              ...DEFAULT_TRANSFORM,
-                              ...(selectedScene.transform || {}),
-                              scale: Number(e.target.value),
-                            },
-                          })
-                        }
-                        className="w-full accent-[#2563eb]"
-                      />
-                    </label>
-                    <label className="text-slate-300">
-                      Opacité ({selectedScene.transform?.opacity ?? 100}%)
+                  {(
+                    [
+                      { key: 'v1Volume', label: 'Audio Vidéo V1' },
+                      { key: 'musicVolume', label: 'Master Musiques' },
+                      { key: 'sfxVolume', label: 'Master Bruitages' },
+                      { key: 'voiceVolume', label: 'Voix off' },
+                    ] as const
+                  ).map((fader) => (
+                    <label key={fader.key} className="block text-slate-300">
+                      <span className="flex justify-between">
+                        <span>{fader.label}</span>
+                        <span className="font-mono text-sky-300 tabular-nums">{audioMixer[fader.key]}%</span>
+                      </span>
                       <input
                         type="range"
                         min={0}
                         max={100}
-                        value={selectedScene.transform?.opacity ?? 100}
-                        onChange={(e) =>
-                          updateSelectedScene({
-                            transform: {
-                              ...DEFAULT_TRANSFORM,
-                              ...(selectedScene.transform || {}),
-                              opacity: Number(e.target.value),
-                            },
-                          })
-                        }
+                        value={audioMixer[fader.key]}
+                        onChange={(e) => setAudioMixer((m) => ({ ...m, [fader.key]: Number(e.target.value) }))}
                         className="w-full accent-[#2563eb]"
                       />
                     </label>
-                    <label className="text-slate-300">
-                      Position X ({selectedScene.transform?.x ?? 0}%)
-                      <input
-                        type="range"
-                        min={-50}
-                        max={50}
-                        value={selectedScene.transform?.x ?? 0}
-                        onChange={(e) =>
-                          updateSelectedScene({
-                            transform: {
-                              ...DEFAULT_TRANSFORM,
-                              ...(selectedScene.transform || {}),
-                              x: Number(e.target.value),
-                            },
-                          })
-                        }
-                        className="w-full accent-[#2563eb]"
-                      />
-                    </label>
-                    <label className="text-slate-300">
-                      Rotation ({selectedScene.transform?.rotation ?? 0}°)
-                      <input
-                        type="range"
-                        min={-180}
-                        max={180}
-                        value={selectedScene.transform?.rotation ?? 0}
-                        onChange={(e) =>
-                          updateSelectedScene({
-                            transform: {
-                              ...DEFAULT_TRANSFORM,
-                              ...(selectedScene.transform || {}),
-                              rotation: Number(e.target.value),
-                            },
-                          })
-                        }
-                        className="w-full accent-[#2563eb]"
-                      />
-                    </label>
-                  </div>
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Activity className="w-3.5 h-3.5 text-amber-300" /> Vitesse, Courbe & Temps
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {SPEED_CURVE_PRESETS.map((sp) => (
-                      <button
-                        key={sp.id}
-                        type="button"
-                        onClick={() => updateSelectedScene({ speedCurve: sp.id, speed: sp.speed })}
-                        className={`px-2 py-1 rounded text-[11px] font-medium border text-left ${
-                          selectedScene.speedCurve === sp.id
-                            ? 'bg-[#2563eb] border-[#3b82f6] text-white'
-                            : 'bg-[#0b1024] border-[#273473] text-slate-300'
-                        }`}
-                      >
-                        {sp.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => updateSelectedScene({ isReversed: !selectedScene.isReversed })}
-                      className={`px-2.5 py-1 rounded text-[11px] font-semibold border ${
-                        selectedScene.isReversed
-                          ? 'bg-[#2563eb] border-[#3b82f6] text-white'
-                          : 'bg-[#0b1024] border-[#273473] text-slate-300'
-                      }`}
-                    >
-                      Inverser
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updateSelectedScene({ isFrozen: !selectedScene.isFrozen })}
-                      className={`px-2.5 py-1 rounded text-[11px] font-semibold border flex items-center gap-1 ${
-                        selectedScene.isFrozen
-                          ? 'bg-sky-600 border-sky-400 text-white'
-                          : 'bg-[#0b1024] border-[#273473] text-slate-300'
-                      }`}
-                    >
-                      <Snowflake className="w-3 h-3" /> Figer image
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateSelectedScene({
-                          keyframes: [
-                            ...(selectedScene.keyframes || []),
-                            {
-                              id: `kf_${Date.now()}`,
-                              time: Number(playhead.toFixed(2)),
-                              x: selectedScene.transform?.x || 0,
-                              y: selectedScene.transform?.y || 0,
-                              scale: selectedScene.transform?.scale || 100,
-                              opacity: selectedScene.transform?.opacity || 100,
-                              rotation: selectedScene.transform?.rotation || 0,
-                            },
-                          ],
-                        })
-                      }
-                      className="px-2.5 py-1 rounded text-[11px] font-semibold bg-[#0b1024] border border-[#273473] text-sky-300 flex items-center gap-1"
-                    >
-                      <KeyRound className="w-3 h-3" /> + Image clé ({selectedScene.keyframes?.length || 0})
-                    </button>
-                  </div>
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Crop className="w-3.5 h-3.5 text-purple-300" /> Masque & Incrustation Chroma Key
-                  </div>
-                  <div className="flex gap-1.5">
-                    {(['none', 'rect', 'circle'] as const).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() =>
-                          updateSelectedScene({
-                            mask: {
-                              type: m,
-                              feather: selectedScene.mask?.feather ?? 10,
-                              scale: selectedScene.mask?.scale ?? 75,
-                              x: 50,
-                              y: 50,
-                            },
-                          })
-                        }
-                        className={`flex-1 py-1 rounded text-[11px] font-semibold border ${
-                          (selectedScene.mask?.type || 'none') === m
-                            ? 'bg-[#2563eb] border-[#3b82f6] text-white'
-                            : 'bg-[#0b1024] border-[#273473] text-slate-300'
-                        }`}
-                      >
-                        {m === 'none' ? 'Sans masque' : m === 'rect' ? 'Rectangle' : 'Circulaire'}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="pt-1 border-t border-[#1e2754] space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-emerald-300">
-                        Chroma Key (Fond vert / bleu)
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateSelectedScene({
-                            chromaKey: {
-                              ...DEFAULT_CHROMA_KEY,
-                              ...(selectedScene.chromaKey || {}),
-                              enabled: !selectedScene.chromaKey?.enabled,
-                            },
-                          })
-                        }
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          selectedScene.chromaKey?.enabled
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-[#0b1024] border border-[#273473] text-slate-300'
-                        }`}
-                      >
-                        {selectedScene.chromaKey?.enabled ? 'Activé' : 'Désactivé'}
-                      </button>
-                    </div>
-                    {selectedScene.chromaKey?.enabled && (
-                      <div className="space-y-2 text-[11px]">
-                        <GradientColorGaugePicker
-                          label="Couleur Chroma Key"
-                          value={selectedScene.chromaKey.keyColor}
-                          compact
-                          onChange={(hex) =>
-                            updateSelectedScene({
-                              chromaKey: { ...selectedScene.chromaKey!, keyColor: hex },
-                            })
-                          }
-                        />
-                        <label className="block text-slate-300">
-                          Tolérance ({selectedScene.chromaKey.tolerance})
-                          <input
-                            type="range"
-                            min={5}
-                            max={80}
-                            value={selectedScene.chromaKey.tolerance}
-                            onChange={(e) =>
-                              updateSelectedScene({
-                                chromaKey: {
-                                  ...selectedScene.chromaKey!,
-                                  tolerance: Number(e.target.value),
-                                },
-                              })
-                            }
-                            className="w-full accent-emerald-500"
-                          />
-                        </label>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-1 border-t border-[#1e2754]">
-                    <button
-                      type="button"
-                      onClick={() => updateSelectedScene({ stabilize: !selectedScene.stabilize })}
-                      className={`flex-1 py-1 rounded text-[11px] font-medium border ${
-                        selectedScene.stabilize
-                          ? 'bg-[#2563eb] border-[#3b82f6] text-white'
-                          : 'bg-[#0b1024] border-[#273473] text-slate-300'
-                      }`}
-                    >
-                      Stabilisation {selectedScene.stabilize ? '✓' : ''}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updateSelectedScene({ opticalFlow: !selectedScene.opticalFlow })}
-                      className={`flex-1 py-1 rounded text-[11px] font-medium border ${
-                        selectedScene.opticalFlow
-                          ? 'bg-[#2563eb] border-[#3b82f6] text-white'
-                          : 'bg-[#0b1024] border-[#273473] text-slate-300'
-                      }`}
-                    >
-                      Fluidité optique {selectedScene.opticalFlow ? '✓' : ''}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* 1B. RYTHME & RÉTENTION (Outils haute performance & Effets IA image) */}
-            {activeInspectorTab === 'rythme_retention' && (
-              <div className="space-y-3">
-                {/* Score de rétention en direct */}
-                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-white flex items-center gap-1.5">
-                      <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400" /> Indice Rétention & Hook 0–3s
-                    </span>
-                    <span className="font-mono font-extrabold text-emerald-400 tabular-nums">
-                      {viralRetentionScore}%
-                    </span>
-                  </div>
-                  <div className="h-2 w-full rounded-full bg-[#0b1024] overflow-hidden border border-[#232f6b]">
-                    <div
-                      className="h-full bg-gradient-to-r from-[#2563eb] to-emerald-400 transition-all"
-                      style={{ width: `${viralRetentionScore}%` }}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleRunViralAutoCut}
-                    className="w-full py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow"
-                  >
-                    <Flame className="w-3.5 h-3.5" />
-                    <span>Auto-Cut Silences & Punch Zoom 2s</span>
-                  </button>
-                </div>
-
-                {/* Effets IA sur image / élément */}
-                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Wand2 className="w-3.5 h-3.5 text-sky-400" /> Effets IA sur Image & Sujet
-                  </div>
-                  <div className="grid grid-cols-1 gap-1.5">
-                    <button
-                      type="button"
-                      disabled={isProcessingAiEffect}
-                      onClick={handleRemoveElementBgAI}
-                      className="w-full py-1.5 px-2.5 rounded-lg bg-[#141b3d] hover:bg-[#1b2766] border border-[#273473] text-xs font-semibold text-white flex items-center justify-between cursor-pointer disabled:opacity-50"
-                    >
-                      <span>Supprimer l’arrière-plan (Détourage PNG)</span>
-                      {isProcessingAiEffect ? <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-300" /> : <Scissors className="w-3.5 h-3.5 text-sky-300" />}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isProcessingAiEffect}
-                      onClick={handleEnhanceImageHD}
-                      className="w-full py-1.5 px-2.5 rounded-lg bg-[#141b3d] hover:bg-[#1b2766] border border-[#273473] text-xs font-semibold text-white flex items-center justify-between cursor-pointer disabled:opacity-50"
-                    >
-                      <span>Améliorer la qualité & Netteté HD</span>
-                      {isProcessingAiEffect ? <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-300" /> : <Sparkles className="w-3.5 h-3.5 text-emerald-300" />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleAddEraseBox}
-                      className="w-full py-1.5 px-2.5 rounded-lg bg-[#141b3d] hover:bg-[#1b2766] border border-[#273473] text-xs font-semibold text-white flex items-center justify-between cursor-pointer"
-                    >
-                      <span>Flouter / Masquer une zone (Censure)</span>
-                      <Eraser className="w-3.5 h-3.5 text-amber-300" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Bruitages d'impact instantanés */}
-                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Volume2 className="w-3.5 h-3.5 text-pink-300" /> Bruitages d’Impact Instantanés
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {(
-                      [
-                        { label: 'Whoosh Cut', kind: 'whoosh', freq: 420 },
-                        { label: 'Boom Cinéma', kind: 'impact', freq: 95 },
-                        { label: 'Cash Ding', kind: 'bell', freq: 980 },
-                        { label: 'Pop Sous-titre', kind: 'pop', freq: 620 },
-                      ] as const
-                    ).map((sfx) => (
-                      <button
-                        key={sfx.kind}
-                        type="button"
-                        onClick={() => {
-                          const track: OnlineMusicTrack = BUILTIN_SFX_TRACKS.find((t) => t.sfxKind === sfx.kind) || {
-                            id: `viral_${sfx.kind}`,
-                            title: sfx.label,
-                            artist: 'Studio Impact',
-                            category: 'Impacts',
-                            duration: 0.7,
-                            freq: sfx.freq,
-                            sfxKind: sfx.kind,
-                          };
-                          handlePlayPreviewTrack(track, true);
-                        }}
-                        className="py-1.5 px-2 rounded-lg bg-[#0b1024] hover:bg-[#172152] border border-[#273473] text-[11px] font-semibold text-slate-100 flex items-center justify-between cursor-pointer"
-                      >
-                        <span className="truncate">{sfx.label}</span>
-                        <Play className="w-3 h-3 text-sky-300 shrink-0" />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Testeur Miniature CTR A/B */}
-                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white">Miniature CTR & Sous-titres Pop</span>
+                  ))}
+                  <div className="flex items-center justify-between pt-1 border-t border-[#1e2754]">
                     <button
                       type="button"
                       onClick={() => {
-                        setAbThumbnailMode((v) => !v);
-                        setAspectRatio('16:9');
-                        updateActiveSlide((sl) => ({ ...sl, frameId: '16:9' }));
-                      }}
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
-                        abThumbnailMode ? 'bg-amber-500 text-slate-950' : 'bg-[#0b1024] border border-[#273473] text-sky-300'
-                      }`}
-                    >
-                      {abThumbnailMode ? 'Aperçu CTR Actif' : 'Tester 16:9 CTR'}
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-slate-300 leading-snug">
-                    Bascule la feuille en format Miniature 16:9 avec contraste maximal et texte gros impact pour tester l’accroche avant export.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* 2. LUMETRI & EFFETS */}
-            {activeInspectorTab === 'effets_lumetri' && (
-              <div className="space-y-3">
-                <div>
-                  <div className="text-xs font-bold text-white mb-1.5 flex items-center gap-1.5">
-                    <Contrast className="w-3.5 h-3.5 text-sky-400" /> Couleur Lumetri
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5 mb-2.5">
-                    {LUMETRI_PRESETS.map((pr) => (
-                      <button
-                        key={pr.id}
-                        type="button"
-                        onClick={() => {
-                          updateSelectedLumetri(pr.lumetri);
-                          updateSelectedScene({ colorGrade: pr.label });
-                        }}
-                        className="px-2 py-1 rounded bg-[#11173b] hover:bg-[#172152] border border-[#232f6b] text-[10px] font-medium text-slate-200 text-left truncate"
-                      >
-                        {pr.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] grid grid-cols-2 gap-2 text-[11px]">
-                    {(
-                      [
-                        { key: 'exposure', label: 'Exposition', min: -60, max: 60 },
-                        { key: 'contrast', label: 'Contraste', min: -60, max: 60 },
-                        { key: 'highlights', label: 'Hautes lum.', min: -60, max: 60 },
-                        { key: 'shadows', label: 'Ombres', min: -60, max: 60 },
-                        { key: 'temperature', label: 'Température', min: -60, max: 60 },
-                        { key: 'tint', label: 'Teinte', min: -60, max: 60 },
-                        { key: 'saturation', label: 'Saturation', min: 0, max: 200 },
-                        { key: 'vignette', label: 'Vignette', min: 0, max: 100 },
-                      ] as const
-                    ).map((slider) => {
-                      const val = selectedScene.lumetri?.[slider.key] ?? DEFAULT_LUMETRI[slider.key];
-                      return (
-                        <label key={slider.key} className="text-slate-300">
-                          <span className="flex justify-between">
-                            <span>{slider.label}</span>
-                            <span className="font-mono text-sky-300 tabular-nums">{val}</span>
-                          </span>
-                          <input
-                            type="range"
-                            min={slider.min}
-                            max={slider.max}
-                            value={val}
-                            onChange={(e) => updateSelectedLumetri({ [slider.key]: Number(e.target.value) })}
-                            className="w-full accent-[#2563eb]"
-                          />
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-[11px] font-bold text-white mb-1">Filtres Cinéma, Rétro & N&B</div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {FILTER_LIST.map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => updateActiveSlide((sl) => ({ ...sl, filterId: f.id }))}
-                        className={`px-2.5 py-1 rounded text-[11px] font-medium border ${
-                          activeSlide?.filterId === f.id
-                            ? 'bg-[#2563eb] border-[#3b82f6] text-white'
-                            : 'bg-[#11173b] border-[#232f6b] text-slate-300'
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-[11px] font-bold text-white mb-1">Effets Vidéo & Corporels</div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {VIDEO_EFFECT_LIST.map((ef) => (
-                      <button
-                        key={ef.id}
-                        type="button"
-                        onClick={() => updateActiveSlide((sl) => ({ ...sl, effectId: ef.id }))}
-                        className={`px-2 py-1 rounded text-[11px] border text-left ${
-                          activeSlide?.effectId === ef.id
-                            ? 'bg-[#172152] border-[#2563eb] text-white'
-                            : 'bg-[#11173b] border-[#232f6b] text-slate-300'
-                        }`}
-                      >
-                        {ef.label}
-                      </button>
-                    ))}
-                    {BODY_EFFECT_LIST.map((bf) => (
-                      <button
-                        key={bf.id}
-                        type="button"
-                        onClick={() => updateActiveSlide((sl) => ({ ...sl, bodyEffectId: bf.id }))}
-                        className={`px-2 py-1 rounded text-[11px] border text-left ${
-                          activeSlide?.bodyEffectId === bf.id
-                            ? 'bg-purple-900/60 border-purple-400 text-white'
-                            : 'bg-[#11173b] border-[#232f6b] text-slate-300'
-                        }`}
-                      >
-                        {bf.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* 3. TRANSITIONS (Uniquement à droite — retiré de la barre supérieure) */}
-            {activeInspectorTab === 'transitions' && (
-              <div className="space-y-3">
-                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white">
-                      Transition après : {selectedScene.description}
-                    </span>
-                    <span className="text-[11px] font-mono text-sky-300 tabular-nums">
-                      {(selectedScene.transitionDuration || 0.8).toFixed(1)}s
-                    </span>
-                  </div>
-                  <label className="block text-[11px] text-slate-300">
-                    Durée de la transition
-                    <input
-                      type="range"
-                      min={0.3}
-                      max={2.0}
-                      step={0.1}
-                      value={selectedScene.transitionDuration || 0.8}
-                      onChange={(e) => updateSelectedScene({ transitionDuration: Number(e.target.value) })}
-                      className="w-full accent-[#2563eb]"
-                    />
-                  </label>
-                </div>
-
-                <div className="space-y-1.5">
-                  {TRANSITION_OPTIONS.map((tr) => (
-                    <button
-                      key={tr.id}
-                      type="button"
-                      onClick={() => {
-                        updateSelectedScene({ transitionToNext: tr.id });
-                        const cutAt = Math.max(0, selectedScene.endTime - (selectedScene.transitionDuration || 0.7) - 0.3);
-                        setPlayhead(Number(cutAt.toFixed(2)));
-                        setIsPlaying(true);
-                      }}
-                      className={`w-full p-2 rounded-lg border text-left transition-colors flex items-center justify-between gap-2 ${
-                        (selectedScene.transitionToNext || 'fade') === tr.id
-                          ? 'bg-[#172152] border-[#2563eb] text-white'
-                          : 'bg-[#11173b] border-[#232f6b] text-slate-300 hover:border-[#3b4fa8]'
-                      }`}
-                    >
-                      <div>
-                        <div className="text-xs font-semibold">{tr.label}</div>
-                        <div className="text-[10px] text-slate-400">{tr.desc}</div>
-                      </div>
-                      {(selectedScene.transitionToNext || 'fade') === tr.id && (
-                        <Check className="w-4 h-4 text-sky-400 shrink-0" />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 4. AUDIO & MIXAGE */}
-            {activeInspectorTab === 'audio' && (
-              <div className="space-y-3">
-                <div className="flex gap-1">
-                  {(
-                    [
-                      { id: 'mixer', label: 'Mixage Pro' },
-                      { id: 'musique', label: 'Musiques' },
-                      { id: 'bruitages', label: 'Bruitages' },
-                      { id: 'rythme', label: 'Battements' },
-                    ] as const
-                  ).map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => setAudioSubTab(st.id)}
-                      className={`flex-1 py-1 rounded text-[11px] font-semibold ${
-                        audioSubTab === st.id ? 'bg-[#2563eb] text-white' : 'bg-[#11173b] text-slate-300'
-                      }`}
-                    >
-                      {st.label}
-                    </button>
-                  ))}
-                </div>
-
-                {audioSubTab === 'mixer' && (
-                  <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2.5 text-[11px]">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-white">Mixeur des pistes audio</span>
-                      <button
-                        type="button"
-                        onClick={() => setAudioMixer((m) => ({ ...m, muteV1: !m.muteV1 }))}
-                        className="px-2 py-0.5 rounded bg-[#0b1024] border border-[#273473] text-slate-200 flex items-center gap-1"
-                      >
-                        {audioMixer.muteV1 ? <VolumeX className="w-3 h-3 text-rose-400" /> : <Volume2 className="w-3 h-3 text-sky-300" />}
-                        <span>{audioMixer.muteV1 ? 'Vidéo Muet' : 'Vidéo Actif'}</span>
-                      </button>
-                    </div>
-                    {(
-                      [
-                        { key: 'v1Volume', label: 'Piste Vidéo 1' },
-                        { key: 'v2Volume', label: 'Piste Vidéo 2' },
-                        { key: 'musicVolume', label: 'Musique de fond' },
-                        { key: 'sfxVolume', label: 'Bruitages & Impacts' },
-                        { key: 'voiceVolume', label: 'Voix off' },
-                      ] as const
-                    ).map((fader) => (
-                      <label key={fader.key} className="block text-slate-300">
-                        <span className="flex justify-between">
-                          <span>{fader.label}</span>
-                          <span className="font-mono text-sky-300 tabular-nums">{audioMixer[fader.key]}%</span>
-                        </span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={100}
-                          value={audioMixer[fader.key]}
-                          onChange={(e) => setAudioMixer((m) => ({ ...m, [fader.key]: Number(e.target.value) }))}
-                          className="w-full accent-[#2563eb]"
-                        />
-                      </label>
-                    ))}
-                    <div className="flex items-center justify-between pt-1 border-t border-[#1e2754]">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveMusicTrack({
+                        handleAddAudioTrackClip(
+                          {
                             id: `extracted_${Date.now()}`,
-                            title: `Audio extrait — ${selectedScene.description}`,
+                            title: `Son extrait — ${selectedScene.description}`,
                             artist: 'Piste Vidéo',
                             category: 'Ambiance',
                             duration: selectedScene.duration,
                             freq: 220,
-                          });
-                          setHasInsertedMultimedia(true);
-                          showToast('Audio extrait sur une piste dédiée');
-                        }}
-                        className="px-2.5 py-1 rounded bg-[#172152] border border-[#2b3c8a] text-sky-300 font-semibold"
-                      >
-                        Extraire son de la vidéo
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setAudioMixer((m) => ({ ...m, vocalEnhance: !m.vocalEnhance }))}
-                        className={`px-2 py-1 rounded border font-semibold ${
-                          audioMixer.vocalEnhance
-                            ? 'bg-emerald-700 border-emerald-500 text-white'
-                            : 'bg-[#0b1024] border-[#273473] text-slate-300'
-                        }`}
-                      >
-                        Clarté vocale
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {(audioSubTab === 'musique' || audioSubTab === 'bruitages') && (
-                  <div className="space-y-2">
-                    <form onSubmit={handleSearchAudio} className="flex gap-1.5">
-                      <input
-                        type="text"
-                        value={musicQuery}
-                        onChange={(e) => setMusicQuery(e.target.value)}
-                        placeholder={
-                          audioSubTab === 'musique'
-                            ? 'Chercher une musique...'
-                            : 'Chercher un bruitage...'
-                        }
-                        className="flex-1 rounded-lg bg-[#11173b] border border-[#273473] px-2.5 py-1.5 text-xs text-white"
-                      />
-                      <button
-                        type="submit"
-                        disabled={isSearchingAudio}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#2563eb] text-white text-xs font-semibold"
-                      >
-                        {isSearchingAudio ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
-                      </button>
-                    </form>
-
-                    <div className="space-y-1.5">
-                      {(audioSubTab === 'musique' ? musicResults : sfxResults).map((track) => (
-                        <button
-                          key={track.id}
-                          type="button"
-                          onClick={() => handlePlayPreviewTrack(track, audioSubTab === 'bruitages')}
-                          className={`w-full p-2 rounded-lg border text-left flex items-center justify-between gap-2 ${
-                            (audioSubTab === 'musique' ? activeMusicTrack?.id : activeSfxTrack?.id) === track.id
-                              ? 'bg-[#172152] border-[#2563eb] text-white'
-                              : 'bg-[#11173b] border-[#232f6b] text-slate-200 hover:border-[#3b4fa8]'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <div className="text-xs font-semibold truncate">{track.title}</div>
-                            <div className="text-[10px] text-slate-400 truncate">
-                              {track.artist} · {track.duration}s {track.bpm ? `· ${track.bpm} BPM` : ''}
-                            </div>
-                          </div>
-                          <Play className="w-3.5 h-3.5 text-sky-300 shrink-0" />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {audioSubTab === 'rythme' && (
-                  <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
-                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                      <Disc className="w-3.5 h-3.5 text-purple-300" /> Correspondance automatique des battements
-                    </div>
-                    <p className="text-[11px] text-slate-300 leading-relaxed">
-                      Aligne automatiquement les coupes et transitions entre vos vidéos sur les temps forts musicaux.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAudioMixer((m) => ({ ...m, beatMatchEnabled: !m.beatMatchEnabled }));
-                        const bpmDur = 2.4;
-                        let acc = 0;
-                        setScenes((prev) =>
-                          prev.map((s, i) => {
-                            const st = Number(acc.toFixed(1));
-                            const en = Number((acc + bpmDur).toFixed(1));
-                            acc = en;
-                            return { ...s, sceneNumber: i + 1, startTime: st, endTime: en, duration: bpmDur };
-                          })
+                          },
+                          false,
+                          selectedScene.startTime,
+                          selectedScene.endTime
                         );
-                        showToast('Cuts calés sur le tempo');
                       }}
-                      className="w-full py-1.5 rounded-lg bg-[#2563eb] text-white text-xs font-semibold"
+                      className="px-2.5 py-1 rounded bg-[#172152] border border-[#2b3c8a] text-sky-300 font-semibold"
                     >
-                      Caler les cuts sur le beat
+                      Extraire son vidéo
                     </button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 5. TEXTE & COULEUR POLICE (AVEC CARRÉ + JAUGE) */}
-            {activeInspectorTab === 'texte' && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleInsertText()}
-                    className="flex-1 py-1.5 px-2.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
-                  >
-                    <Plus className="w-3.5 h-3.5" /> Ajouter un texte
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleGenerateAutoSubtitles}
-                    className="py-1.5 px-2.5 rounded-lg bg-[#172152] border border-[#2b3c8a] text-sky-300 text-xs font-semibold"
-                  >
-                    Sous-titres auto
-                  </button>
-                </div>
-
-                {selectedText && (
-                  <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-sky-300">Texte sélectionné</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateActiveSlide((sl) => ({
-                            ...sl,
-                            texts: sl.texts.filter((t) => t.id !== selectedText.id),
-                          }))
-                        }
-                        className="text-[11px] text-rose-400 hover:text-rose-300"
-                      >
-                        Supprimer
-                      </button>
-                    </div>
-                    <textarea
-                      rows={2}
-                      value={selectedText.text}
-                      onChange={(e) => updateSelectedText({ text: e.target.value })}
-                      className="w-full rounded-lg bg-[#0b1024] border border-[#273473] px-2.5 py-1.5 text-xs text-white"
-                    />
-
-                    <GradientColorGaugePicker
-                      label="Couleur de police"
-                      value={selectedText.color || '#ffffff'}
-                      compact
-                      onChange={(hex) => updateSelectedText({ color: hex })}
-                    />
-
-                    <GradientColorGaugePicker
-                      label="Couleur de fond du texte"
-                      value={
-                        selectedText.highlightColor && selectedText.highlightColor.startsWith('#')
-                          ? selectedText.highlightColor
-                          : '#2563eb'
-                      }
-                      compact
-                      onChange={(hex) => updateSelectedText({ highlightColor: hex })}
-                    />
-
-                    <div className="grid grid-cols-2 gap-2 text-[11px]">
-                      <label className="text-slate-300">
-                        Rotation ({selectedText.rotateZ || 0}°)
-                        <input
-                          type="range"
-                          min={-45}
-                          max={45}
-                          value={selectedText.rotateZ || 0}
-                          onChange={(e) => updateSelectedText({ rotateZ: Number(e.target.value) })}
-                          className="w-full accent-[#2563eb]"
-                        />
-                      </label>
-                      <label className="text-slate-300">
-                        Animation Entrée
-                        <select
-                          value={selectedText.inAnimation || 'Fondu doux'}
-                          onChange={(e) => updateSelectedText({ inAnimation: e.target.value })}
-                          className="w-full mt-0.5 rounded bg-[#0b1024] border border-[#273473] px-1.5 py-1 text-[11px]"
-                        >
-                          <option>Fondu doux</option>
-                          <option>Glissement haut</option>
-                          <option>Rebond Pop</option>
-                          <option>Machine à écrire</option>
-                        </select>
-                      </label>
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <h4 className="text-[11px] font-bold text-slate-200 mb-1.5">
-                    Graphiques essentiels
-                  </h4>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {ESSENTIAL_GRAPHICS.map((g) => (
-                      <button
-                        key={g.id}
-                        type="button"
-                        onClick={() =>
-                          handleInsertText({
-                            text: g.text,
-                            x: g.x,
-                            y: g.y,
-                            fontSize: g.fontSize,
-                            color: g.color,
-                            highlightColor: g.highlightColor,
-                            style: g.id,
-                          })
-                        }
-                        className="p-2 rounded-lg bg-[#11173b] hover:bg-[#172152] border border-[#232f6b] text-left"
-                      >
-                        <div className="text-[11px] font-semibold text-white">{g.name}</div>
-                        <div className="text-[10px] text-slate-400 truncate">{g.text}</div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] flex items-center justify-between gap-2">
-                  <div>
-                    <div className="text-[11px] font-semibold text-white">Gomme texte d’image</div>
-                    <div className="text-[10px] text-slate-400">Masque l’ancien texte du fond pour le remplacer</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleAddEraseBox}
-                    className="px-2.5 py-1 rounded-md bg-[#172152] border border-[#2b3c8a] text-[11px] font-semibold text-sky-300 shrink-0"
-                  >
-                    + Gomme
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* 6. ÉLÉMENTS VISUELS */}
-            {activeInspectorTab === 'elements' && (
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white">Éléments graphiques</span>
-                  {selectedElementUid && (
                     <button
                       type="button"
-                      onClick={() => {
-                        updateActiveSlide((sl) => ({
-                          ...sl,
-                          elements: sl.elements.filter((el) => el.uid !== selectedElementUid),
-                        }));
-                        setSelectedElementUid(null);
-                      }}
-                      className="text-[11px] text-rose-400"
-                    >
-                      Retirer l’élément sélectionné
-                    </button>
-                  )}
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {VISUAL_ELEMENTS.map((el) => (
-                    <button
-                      key={el.id}
-                      type="button"
-                      onClick={() => handleInsertVisualElement(el)}
-                      className="p-2 rounded-lg bg-[#11173b] hover:bg-[#172152] border border-[#232f6b] flex flex-col items-center gap-1"
-                    >
-                      <img src={el.src} alt={el.name} className="w-10 h-10 object-contain" />
-                      <span className="text-[10px] text-slate-200 truncate w-full text-center">{el.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 7. GIFS LIVE AUTO-ACTUALISÉS (CENTAINES DE GIFS RÉELS) */}
-            {activeInspectorTab === 'gifs' && (
-              <div className="space-y-2.5">
-                <div className="flex items-center gap-1.5">
-                  <div className="relative flex-1">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
-                    <input
-                      type="text"
-                      value={gifQuery}
-                      onChange={(e) => setGifQuery(e.target.value)}
-                      placeholder="Rechercher un GIF (bravo, mdr, feu, chat...)"
-                      className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-[#11173b] border border-[#273473] text-xs text-white"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => loadGifsForCurrentFilter(true)}
-                    title="Actualiser les GIFs en direct"
-                    className="p-1.5 rounded-lg bg-[#172152] border border-[#2b3c8a] text-sky-300"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isLoadingGifs ? 'animate-spin' : ''}`} />
-                  </button>
-                </div>
-
-                <div className="flex flex-wrap gap-1">
-                  {(
-                    [
-                      { id: 'trending', label: 'Tendances', icon: Flame },
-                      { id: 'reactions', label: 'Réactions', icon: Smile },
-                      { id: 'love_party', label: 'Amour & Fête', icon: Heart },
-                      { id: 'stickers', label: 'Stickers', icon: Sparkles },
-                      { id: 'packs', label: 'Packs', icon: Package },
-                      { id: 'recent', label: 'Récents', icon: Clock },
-                    ] as const
-                  ).map(({ id, label, icon: Icon }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setGifCategory(id)}
-                      className={`px-2 py-1 rounded-md text-[10px] font-semibold flex items-center gap-1 ${
-                        gifCategory === id
-                          ? 'bg-[#2563eb] text-white'
-                          : 'bg-[#11173b] text-slate-300 hover:text-white'
+                      onClick={() => setAudioMixer((m) => ({ ...m, vocalEnhance: !m.vocalEnhance }))}
+                      className={`px-2 py-1 rounded border font-semibold ${
+                        audioMixer.vocalEnhance
+                          ? 'bg-emerald-700 border-emerald-500 text-white'
+                          : 'bg-[#0b1024] border-[#273473] text-slate-300'
                       }`}
                     >
-                      <Icon className="w-3 h-3" />
-                      <span>{label}</span>
+                      Clarté vocale
                     </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between text-[10px] text-slate-400">
-                  <span>
-                    {displayedGifs.length} affichés sur {gifCategory === 'recent' ? recentGifs.length : liveGifs.length} GIFs
-                  </span>
-                  <span className="font-mono tabular-nums">
-                    MAJ {new Date(gifUpdatedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                </div>
-
-                {isLoadingGifs && displayedGifs.length === 0 ? (
-                  <div className="py-10 flex flex-col items-center gap-2 text-xs text-slate-300">
-                    <Loader2 className="w-5 h-5 animate-spin text-sky-400" />
-                    <span>Chargement des GIFs en direct...</span>
                   </div>
-                ) : (
-                  <>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {displayedGifs.map((gif) => (
-                        <button
-                          key={gif.id}
-                          type="button"
-                          onClick={() => handleInsertVisualElement(gif)}
-                          title={`${gif.name} · ${gif.source}`}
-                          className="aspect-square rounded-lg bg-[#11173b] hover:bg-[#1b2766] border border-[#232f6b] hover:border-sky-400 overflow-hidden p-1 flex items-center justify-center transition-colors"
-                        >
-                          <img src={gif.url} alt={gif.name} loading="lazy" className="w-full h-full object-contain rounded" />
-                        </button>
-                      ))}
-                    </div>
+                </div>
 
-                    <button
-                      type="button"
-                      onClick={handleLoadMoreGifs}
-                      disabled={isLoadingMoreGifs}
-                      className="w-full py-1.5 rounded-lg bg-[#141b3d] hover:bg-[#1c2654] border border-[#273473] text-[11px] font-semibold text-sky-300 flex items-center justify-center gap-1.5"
-                    >
-                      {isLoadingMoreGifs ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Plus className="w-3.5 h-3.5" />
-                      )}
-                      <span>Charger + de GIFs en direct</span>
-                    </button>
-                  </>
-                )}
+                <div className="p-2.5 rounded-xl bg-[#11173b] border border-[#232f6b] space-y-2">
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <Disc className="w-3.5 h-3.5 text-purple-300" /> Synchronisation Tempo
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                    Aligne automatiquement vos scènes vidéo sur le rythme de vos pistes audio.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAudioMixer((m) => ({ ...m, beatMatchEnabled: !m.beatMatchEnabled }));
+                      const bpmDur = 2.4;
+                      let acc = 0;
+                      setScenes((prev) =>
+                        prev.map((s, i) => {
+                          const st = Number(acc.toFixed(1));
+                          const en = Number((acc + bpmDur).toFixed(1));
+                          acc = en;
+                          return { ...s, sceneNumber: i + 1, startTime: st, endTime: en, duration: bpmDur };
+                        })
+                      );
+                      showToast('Cuts calés sur le tempo');
+                    }}
+                    className="w-full py-1.5 rounded-lg bg-[#2563eb] text-white text-xs font-semibold"
+                  >
+                    Caler les cuts sur le beat
+                  </button>
+                </div>
               </div>
             )}
           </div>
-
-          {/* ========================================================================
-              CASE CONVERSATIONNELLE ANDREA IA (Compétences internes, aucun bouton de skill)
-             ======================================================================== */}
-          <div
-            className={`border-t border-[#1e2754] bg-[#0a0f24] flex flex-col ${
-              mobilePanel === 'andrea' ? 'flex-1 min-h-0' : 'h-[240px] shrink-0'
-            }`}
-          >
-            <div className="px-3 py-1.5 border-b border-[#182047] flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <Wand2 className="w-3.5 h-3.5 text-[#8B70FF]" />
-                <span className="text-xs font-bold text-white">Andrea · Améliorer le montage</span>
-              </div>
-              <span className="text-[10px] text-slate-400">Contrôle direct</span>
-            </div>
-
-            <div ref={andreaScrollRef} className="flex-1 min-h-0 overflow-y-auto bea-scroll p-2.5 space-y-2">
-              {andreaMessages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`rounded-xl px-2.5 py-2 text-[11px] leading-relaxed whitespace-pre-line ${
-                    msg.sender === 'user'
-                      ? 'bg-[#172152] text-white ml-6 border border-[#2b3c8a]'
-                      : 'bg-[#131838] text-slate-200 mr-4 border border-[#232f6b]'
-                  }`}
-                >
-                  {msg.text}
-                </div>
-              ))}
-              {isAndreaWorking && (
-                <div className="rounded-xl px-2.5 py-2 text-[11px] bg-[#131838] text-sky-300 border border-[#232f6b] flex items-center gap-2">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Andrea applique les réglages...</span>
-                </div>
-              )}
-            </div>
-
-            <form onSubmit={handleSendAndreaPrompt} className="p-2 border-t border-[#182047] flex items-center gap-1.5">
-              <input
-                type="text"
-                value={andreaInput}
-                onChange={(e) => setAndreaInput(e.target.value)}
-                placeholder="Ex : Flash blanc entre mes 2 vidéos, illustre ce texte..."
-                className="flex-1 rounded-lg bg-[#11173b] border border-[#273473] px-2.5 py-1.5 text-xs text-white"
-              />
-              <button
-                type="submit"
-                disabled={!andreaInput.trim() || isAndreaWorking}
-                className="bea-send-btn p-2 rounded-lg disabled:opacity-45 shrink-0"
-                aria-label="Envoyer à Andrea"
-              >
-                <Send className="w-3.5 h-3.5" />
-              </button>
-            </form>
-          </div>
         </aside>
+        )}
       </div>
     </div>
   );

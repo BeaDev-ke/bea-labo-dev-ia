@@ -28,7 +28,7 @@ export const DevPortal: React.FC<DevPortalProps> = ({
   onGoToLab, 
   onGoToCode,
   onGoToVisitor,
-  userEmail = 'saydoukebe31@gmail.com' 
+  userEmail = '' 
 }) => {
   return (
     <div className="max-w-5xl mx-auto space-y-8 py-4">
@@ -36,7 +36,7 @@ export const DevPortal: React.FC<DevPortalProps> = ({
       <div className="text-center space-y-3">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          <span>Développeur reconnu : <strong className="text-white">{userEmail}</strong></span>
+          <span>Session active{userEmail ? <> : <strong className="text-white">{userEmail}</strong></> : null}</span>
         </div>
 
         <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">

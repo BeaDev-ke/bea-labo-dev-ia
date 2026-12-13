@@ -1,4 +1,4 @@
-import { AspectRatio, ChatMessage, SubtitleCue, VideoScene } from '../types';
+import { AspectRatio, AudioTrackClip, ChatMessage, SubtitleCue, VideoScene } from '../types';
 import { StudioSlidePage } from './andreaMontageAgent';
 import { OnlineMusicTrack } from './musicSearchService';
 import { ActiveCodeProject } from '../components/CodeWorkspacePage';
@@ -12,6 +12,7 @@ export interface MontageProjectSnapshot {
   aspectRatio: AspectRatio;
   subtitles: SubtitleCue[];
   activeMusicTrack: OnlineMusicTrack | null;
+  audioTracks?: AudioTrackClip[];
   hasInsertedMultimedia: boolean;
   customBgHex: string;
   andreaMessages?: Array<{
@@ -58,6 +59,10 @@ function sanitizeForQuota(projects: LiveProjectRecord[]): LiveProjectRecord[] {
             ...el,
             src: el.src.startsWith('data:') && el.src.length > 220_000 ? '' : el.src,
           })),
+        })),
+        audioTracks: (next.montageSnapshot.audioTracks || []).map((tk) => ({
+          ...tk,
+          audioUrl: tk.audioUrl?.startsWith('blob:') ? undefined : tk.audioUrl,
         })),
       };
     }

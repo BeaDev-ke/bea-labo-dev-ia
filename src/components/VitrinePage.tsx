@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Sparkles,
   Lock,
@@ -16,6 +16,7 @@ import {
   Languages,
 } from 'lucide-react';
 import { AppLanguage, UserPreferences, PlanType } from '../types';
+import { apiFetchBootstrapStatus, apiLogin, apiRegister } from '../services/authClient';
 
 interface VitrinePageProps {
   onLogin: (email: string, prefs?: UserPreferences, plan?: PlanType) => void;
@@ -88,6 +89,8 @@ const VITRINE_COPY: Record<
     errRegPass: string;
     successLogin: string;
     successRegister: string;
+    rememberMeLabel: string;
+    adminBootstrapNotice: string;
   }
 > = {
   fr: {
@@ -151,6 +154,9 @@ const VITRINE_COPY: Record<
     errRegPass: 'Choisissez un mot de passe d’au moins 6 caractères pour sécuriser votre compte.',
     successLogin: 'Connexion réussie ! Chargement de votre espace Andrea...',
     successRegister: 'Votre compte est prêt. Chargement de votre espace Andrea...',
+    rememberMeLabel: 'Se souvenir de moi sur cet appareil',
+    adminBootstrapNotice:
+      'Première activation Administrateur : créez votre compte ci-dessous pour enregistrer durablement votre e-mail et votre mot de passe.',
   },
   en: {
     brandTag: 'Strategic & Creative',
@@ -213,6 +219,9 @@ const VITRINE_COPY: Record<
     errRegPass: 'Choose a password of at least 6 characters to secure your account.',
     successLogin: 'Signed in! Opening your Andrea workspace...',
     successRegister: 'Your account is ready. Opening your Andrea workspace...',
+    rememberMeLabel: 'Remember me on this device',
+    adminBootstrapNotice:
+      'Initial Administrator setup: create your admin account below to save your email and password permanently.',
   },
   es: {
     brandTag: 'Estratégica y Creativa',
@@ -275,6 +284,9 @@ const VITRINE_COPY: Record<
     errRegPass: 'Elige una contraseña de al menos 6 caracteres.',
     successLogin: '¡Sesión iniciada! Abriendo tu espacio Andrea...',
     successRegister: 'Tu cuenta está lista. Abriendo tu espacio Andrea...',
+    rememberMeLabel: 'Recordarme en este dispositivo',
+    adminBootstrapNotice:
+      'Activación inicial de Administrador: crea tu cuenta abajo para guardar tu correo y contraseña.',
   },
   de: {
     brandTag: 'Strategisch & Kreativ',
@@ -337,6 +349,9 @@ const VITRINE_COPY: Record<
     errRegPass: 'Wählen Sie ein Passwort mit mindestens 6 Zeichen.',
     successLogin: 'Anmeldung erfolgreich! Ihr Arbeitsbereich wird geladen...',
     successRegister: 'Ihr Konto ist bereit. Arbeitsbereich wird geladen...',
+    rememberMeLabel: 'Auf diesem Gerät merken',
+    adminBootstrapNotice:
+      'Erste Administrator-Aktivierung: Erstellen Sie unten Ihr Konto, um E-Mail und Passwort dauerhaft zu speichern.',
   },
   pt: {
     brandTag: 'Estratégica & Criativa',
@@ -399,6 +414,9 @@ const VITRINE_COPY: Record<
     errRegPass: 'Escolha uma senha com pelo menos 6 caracteres.',
     successLogin: 'Login realizado! Abrindo seu espaço Andrea...',
     successRegister: 'Sua conta está pronta. Abrindo seu espaço Andrea...',
+    rememberMeLabel: 'Lembrar de mim neste dispositivo',
+    adminBootstrapNotice:
+      'Ativação inicial de Administrador: crie sua conta abaixo para salvar seu e-mail e senha.',
   },
   it: {
     brandTag: 'Strategica & Creativa',
@@ -461,27 +479,43 @@ const VITRINE_COPY: Record<
     errRegPass: 'Scegli una password di almeno 6 caratteri.',
     successLogin: 'Accesso riuscito! Apertura del tuo spazio Andrea...',
     successRegister: 'Il tuo account è pronto. Apertura dello spazio Andrea...',
+    rememberMeLabel: 'Ricordami su questo dispositivo',
+    adminBootstrapNotice:
+      'Prima attivazione Amministratore: crea il tuo account qui sotto per salvare e-mail e password.',
   },
 };
 
 export const VitrinePage: React.FC<VitrinePageProps> = ({
   onLogin,
   savedPreferences,
-  savedEmail = '',
   selectedLanguage = 'en',
   onSelectLanguage,
 }) => {
+  const [rememberMe, setRememberMe] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('andrea_remember_me') === 'true';
+    }
+    return false;
+  });
+
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState(savedEmail || '');
+  const [isFirstRunBootstrap, setIsFirstRunBootstrap] = useState(false);
+  const [email, setEmail] = useState(() => {
+    if (typeof window !== 'undefined' && localStorage.getItem('andrea_remember_me') === 'true') {
+      return localStorage.getItem('andrea_remembered_email') || '';
+    }
+    return '';
+  });
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  const [callName, setCallName] = useState(savedPreferences?.displayName || '');
+  const [callName, setCallName] = useState('');
   const [selectedRole, setSelectedRole] = useState(savedPreferences?.profile || 'createur');
   const [selectedStyle, setSelectedStyle] = useState(savedPreferences?.tone || 'expert');
-  const [selectedGoal, setSelectedGoal] = useState(savedPreferences?.objective || '');
+  const [selectedGoal, setSelectedGoal] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [isSubmittingAuth, setIsSubmittingAuth] = useState(false);
   const [showLangMenu, setShowLangMenu] = useState(false);
 
   const activeLang: AppLanguage = VITRINE_COPY[selectedLanguage] ? selectedLanguage : 'en';
@@ -491,30 +525,44 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
   const [regPassword, setRegPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
 
-  const hashSecret = (raw: string): string => {
-    let h = 2166136261;
-    for (let i = 0; i < raw.length; i++) {
-      h ^= raw.charCodeAt(i);
-      h = Math.imul(h, 16777619);
+  useEffect(() => {
+    let mounted = true;
+    void apiFetchBootstrapStatus().then((status) => {
+      if (!mounted) return;
+      if (!status.hasUsers) {
+        setIsFirstRunBootstrap(true);
+        setAuthMode('register');
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const persistRememberPreference = (shouldRemember: boolean, cleanEmail?: string) => {
+    if (typeof window === 'undefined') return;
+    if (shouldRemember && cleanEmail) {
+      localStorage.setItem('andrea_remember_me', 'true');
+      localStorage.setItem('andrea_remembered_email', cleanEmail);
+    } else {
+      localStorage.removeItem('andrea_remember_me');
+      localStorage.removeItem('andrea_remembered_email');
     }
-    return `h_${(h >>> 0).toString(16)}`;
   };
 
-  const readStoredAccounts = (): Record<
-    string,
-    { email: string; pwHash: string; prefs: UserPreferences; plan: PlanType }
-  > => {
-    try {
-      const raw = localStorage.getItem('andrea_accounts');
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
+  const handleToggleRememberMe = (checked: boolean) => {
+    setRememberMe(checked);
+    if (!checked && typeof window !== 'undefined') {
+      localStorage.removeItem('andrea_remember_me');
+      localStorage.removeItem('andrea_remembered_email');
     }
   };
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingAuth) return;
     setErrorMsg(null);
+    setSuccessMsg(null);
 
     const cleanEmail = email.trim().toLowerCase();
     const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail);
@@ -527,32 +575,43 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
       return;
     }
 
-    const accounts = readStoredAccounts();
-    const existing = accounts[cleanEmail];
-    if (existing && existing.pwHash !== hashSecret(password)) {
-      setErrorMsg(copy.errWrongPass);
+    setIsSubmittingAuth(true);
+    const res = await apiLogin({ email: cleanEmail, password });
+    setIsSubmittingAuth(false);
+
+    if (!res.ok || !res.user) {
+      setErrorMsg(res.error || copy.errWrongPass);
       return;
     }
 
-    const updatedPrefs: UserPreferences = existing?.prefs
-      ? { ...existing.prefs, language: activeLang }
-      : {
-          displayName: callName.trim() || cleanEmail.split('@')[0],
-          profile: savedPreferences?.profile || selectedRole,
-          tone: savedPreferences?.tone || selectedStyle,
-          objective: savedPreferences?.objective || 'Avancer concrètement chaque jour sur mes projets',
-          language: activeLang,
-        };
+    const serverPrefs = res.user.prefs;
+    const mappedTone: UserPreferences['tone'] =
+      serverPrefs?.style === 'Doux'
+        ? 'bienveillant'
+        : serverPrefs?.style === 'Direct'
+        ? 'synthetique'
+        : 'expert';
 
+    const updatedPrefs: UserPreferences = {
+      displayName: serverPrefs?.displayName || callName.trim() || res.user.email.split('@')[0],
+      profile: (serverPrefs?.profileType as UserPreferences['profile']) || savedPreferences?.profile || selectedRole,
+      tone: mappedTone || savedPreferences?.tone || selectedStyle,
+      objective: savedPreferences?.objective || 'Avancer concrètement chaque jour sur mes projets',
+      language: activeLang,
+    };
+
+    persistRememberPreference(rememberMe, res.user.email);
     setSuccessMsg(copy.successLogin);
     setTimeout(() => {
-      onLogin(cleanEmail, updatedPrefs, existing?.plan || 'free');
-    }, 350);
+      onLogin(res.user!.email, updatedPrefs, res.user!.plan || 'free');
+    }, 250);
   };
 
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingAuth) return;
     setErrorMsg(null);
+    setSuccessMsg(null);
 
     const cleanEmail = email.trim().toLowerCase();
     const cleanName = callName.trim();
@@ -571,35 +630,49 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
       return;
     }
 
-    const newPrefs: UserPreferences = {
+    setIsSubmittingAuth(true);
+    const serverStyle =
+      selectedStyle === 'bienveillant'
+        ? 'Doux'
+        : selectedStyle === 'synthetique'
+        ? 'Direct'
+        : 'Expert comportemental';
+
+    const res = await apiRegister({
+      email: cleanEmail,
+      password: regPassword,
       displayName: cleanName,
+      profileType: selectedRole,
+      style: serverStyle,
+      language: activeLang,
+    });
+    setIsSubmittingAuth(false);
+
+    if (!res.ok || !res.user) {
+      setErrorMsg(res.error || copy.errEmail);
+      return;
+    }
+
+    const newPrefs: UserPreferences = {
+      displayName: res.user.prefs?.displayName || cleanName,
       profile: selectedRole,
       tone: selectedStyle,
       objective: selectedGoal.trim() || 'Avancer concrètement chaque jour sur mes projets',
       language: activeLang,
     };
 
-    try {
-      const accounts = readStoredAccounts();
-      accounts[cleanEmail] = {
-        email: cleanEmail,
-        pwHash: hashSecret(regPassword),
-        prefs: newPrefs,
-        plan: 'free',
-      };
-      localStorage.setItem('andrea_accounts', JSON.stringify(accounts));
-    } catch {}
-
-    setSuccessMsg(`${cleanName} (${cleanEmail}) · ${copy.successRegister}`);
+    persistRememberPreference(rememberMe, res.user.email);
+    setIsFirstRunBootstrap(false);
+    setSuccessMsg(`${cleanName} (${res.user.email}) · ${copy.successRegister}`);
     setTimeout(() => {
-      onLogin(cleanEmail, newPrefs, 'free');
-    }, 350);
+      onLogin(res.user!.email, newPrefs, res.user!.plan || 'free');
+    }, 250);
   };
 
   return (
-    <div className="min-h-screen lg:h-screen bg-[#0d091e] text-slate-100 flex flex-col justify-between overflow-y-auto lg:overflow-hidden overflow-x-hidden font-sans selection:bg-[#5A33FF] selection:text-white">
+    <div className="min-h-[100dvh] w-full bg-[#0d091e] text-slate-100 flex flex-col justify-between overflow-x-hidden font-sans selection:bg-[#5A33FF] selection:text-white">
       {/* Top Header */}
-      <header className="shrink-0 border-b border-[#5A33FF33] bg-[#0c081e]/90 px-3 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-4 relative z-30">
+      <header className="shrink-0 w-full border-b border-[#5A33FF33] bg-[#0c081e]/95 px-4 sm:px-8 lg:px-12 py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-4 relative z-30">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <img
             src="/logo_andrea.svg"
@@ -676,8 +749,8 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 min-h-0 max-w-6xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-4 flex flex-col justify-center gap-5 lg:overflow-hidden">
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center">
+      <main className="flex-1 max-w-[1360px] mx-auto w-full px-4 sm:px-8 lg:px-12 py-6 lg:py-8 flex flex-col justify-center gap-6">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
           {/* Left Column */}
           <div className="lg:col-span-7 space-y-4">
             <div className="text-xs font-bold uppercase tracking-wider text-[#c4b5fd] flex items-center gap-1.5">
@@ -789,9 +862,33 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                 </button>
               </div>
 
+              {isFirstRunBootstrap && (
+                <div className="p-2.5 rounded-xl bg-[#11224d] border border-sky-400/50 text-sky-200 text-[11px] leading-snug flex items-start gap-2">
+                  <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                  <span>{copy.adminBootstrapNotice}</span>
+                </div>
+              )}
+
               {errorMsg && (
-                <div className="p-2.5 rounded-xl bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs">
-                  {errorMsg}
+                <div className="p-2.5 rounded-xl bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs space-y-1.5">
+                  <div>{errorMsg}</div>
+                  {authMode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('register');
+                        setErrorMsg(null);
+                        if (!regPassword && password.length >= 6) {
+                          setRegPassword(password);
+                        }
+                      }}
+                      className="text-[11px] font-bold text-sky-300 hover:text-sky-200 underline cursor-pointer text-left"
+                    >
+                      {activeLang === 'en'
+                        ? 'Account not yet registered on this server? Create / activate it now'
+                        : 'Compte pas encore enregistré ici ? Créer / activer mon accès maintenant'}
+                    </button>
+                  )}
                 </div>
               )}
               {successMsg && (
@@ -802,11 +899,13 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
               )}
 
               {authMode === 'login' ? (
-                <form onSubmit={handleLoginSubmit} className="space-y-3">
+                <form onSubmit={handleLoginSubmit} autoComplete="off" className="space-y-3">
                   <div className="space-y-1">
                     <label className="text-xs font-semibold text-white">{copy.emailLabel}</label>
                     <input
                       type="email"
+                      name="andrea_login_email"
+                      autoComplete={rememberMe ? 'email' : 'off'}
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -823,6 +922,8 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                     <div className="relative">
                       <input
                         type={showPassword ? 'text' : 'password'}
+                        name="andrea_login_password"
+                        autoComplete="new-password"
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
@@ -840,9 +941,20 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                     </div>
                   </div>
 
+                  <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none pt-0.5">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => handleToggleRememberMe(e.target.checked)}
+                      className="w-3.5 h-3.5 rounded border-[#5A33FF66] bg-[#0f0b24] accent-[#2563eb] cursor-pointer"
+                    />
+                    <span>{copy.rememberMeLabel}</span>
+                  </label>
+
                   <button
                     type="submit"
-                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#1E1B8C] to-[#5A33FF] hover:from-[#2a24bf] hover:to-[#7048ff] text-white font-bold text-xs transition shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                    disabled={isSubmittingAuth}
+                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#1E1B8C] to-[#5A33FF] hover:from-[#2a24bf] hover:to-[#7048ff] disabled:opacity-50 text-white font-bold text-xs transition shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Lock className="w-4 h-4" />
                     <span>{copy.loginBtn}</span>
@@ -850,7 +962,7 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                   </button>
                 </form>
               ) : (
-                <form onSubmit={handleRegisterSubmit} className="space-y-2.5">
+                <form onSubmit={handleRegisterSubmit} autoComplete="off" className="space-y-2.5">
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-white flex items-center gap-1.5">
                       <User className="w-3.5 h-3.5 text-purple-400" />
@@ -858,6 +970,8 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                     </label>
                     <input
                       type="text"
+                      name="andrea_reg_name"
+                      autoComplete="off"
                       required
                       value={callName}
                       onChange={(e) => setCallName(e.target.value)}
@@ -871,6 +985,8 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                       <label className="text-xs font-semibold text-white">{copy.emailLabel}</label>
                       <input
                         type="email"
+                        name="andrea_reg_email"
+                        autoComplete={rememberMe ? 'email' : 'off'}
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -884,6 +1000,8 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                       <div className="relative">
                         <input
                           type={showRegPassword ? 'text' : 'password'}
+                          name="andrea_reg_password"
+                          autoComplete="new-password"
                           required
                           minLength={6}
                           value={regPassword}
@@ -945,9 +1063,20 @@ export const VitrinePage: React.FC<VitrinePageProps> = ({
                     />
                   </div>
 
+                  <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none pt-0.5">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => handleToggleRememberMe(e.target.checked)}
+                      className="w-3.5 h-3.5 rounded border-[#5A33FF66] bg-[#0f0b24] accent-[#2563eb] cursor-pointer"
+                    />
+                    <span>{copy.rememberMeLabel}</span>
+                  </label>
+
                   <button
                     type="submit"
-                    className="w-full py-2 rounded-xl bg-gradient-to-r from-[#1E1B8C] to-[#5A33FF] hover:from-[#2a24bf] hover:to-[#7048ff] text-white font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
+                    disabled={isSubmittingAuth}
+                    className="w-full py-2 rounded-xl bg-gradient-to-r from-[#1E1B8C] to-[#5A33FF] hover:from-[#2a24bf] hover:to-[#7048ff] disabled:opacity-50 text-white font-bold text-xs transition flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                     <span>{copy.registerBtn}</span>

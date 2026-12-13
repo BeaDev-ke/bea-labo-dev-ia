@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { UserProfile, ProfileType, UseCaseType, SUPPORTED_LANGUAGES } from '../types/bea';
 import { PROFILE_METAS, STUDY_COUNTRIES, STUDY_LEVELS } from '../data/profilesData';
-import { sanitizeXSS, signData, verifyData } from '../utils/security';
+import { sanitizeXSS } from '../utils/security';
 import { andreaVoice } from '../utils/speech';
 
 interface ProfileManagerProps {
@@ -83,9 +83,8 @@ export const ProfileManager: React.FC<ProfileManagerProps> = ({
         lastActive: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
       };
 
-      // 2. Scellement cryptographique d'intégrité anti-falsification
-      const envelope = signData(updated);
-      localStorage.setItem('andrea_user_profile_secure', JSON.stringify(envelope));
+      // 2. Sauvegarde locale sanitisée
+      localStorage.setItem('andrea_user_profile_secure', JSON.stringify({ data: updated }));
 
       // 3. Application au parent
       onUpdateProfile(updated);

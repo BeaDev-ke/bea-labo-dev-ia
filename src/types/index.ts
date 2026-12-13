@@ -53,6 +53,7 @@ export interface VideoGenerationResult {
   subtitles?: SubtitleCue[];
   srtContent?: string;
   audioUrl?: string;
+  timedAudioTracks?: AudioTrackClip[];
   isCached: boolean;
   createdAt: number;
 }
@@ -253,6 +254,93 @@ export interface PhototextLayer {
   replacedOriginalText?: string;
 }
 
+export interface AudioTrackClip {
+  id: string;
+  title: string;
+  artist?: string;
+  category: 'music' | 'sfx' | 'voice' | 'uploaded';
+  audioUrl?: string;
+  startTime: number; // seconds on timeline (e.g. 10)
+  endTime: number;   // seconds on timeline (e.g. 32)
+  duration: number;  // intrinsic audio duration in seconds
+  volume: number;    // 0 to 100
+  muted: boolean;
+  solo?: boolean;
+  color?: string;
+  waveformSeed?: number;
+}
+
+export interface AnimatedVisualHotspot {
+  id: string;
+  label: string;
+  detail: string;
+  x: number; // 10..90 %
+  y: number; // 15..85 %
+  biasTag: string;
+  animationStyle: 'pulse' | 'slide-up' | 'zoom-reveal' | 'flip';
+}
+
+export interface AnimatedVisualProject {
+  id: string;
+  title: string;
+  hook: string;
+  biasUsed: string;
+  backdropUrl: string;
+  paletteAccent: string;
+  aspectRatio: AspectRatio;
+  motionPreset: 'kinetic_reveal' | 'spotlight_focus' | 'card_cascade' | 'pulse_grid';
+  hotspots: AnimatedVisualHotspot[];
+  ctaLabel: string;
+  createdAt: number;
+}
+
+export interface VideoMusicAnalysisKeyframe {
+  timestampSec: number;
+  label: string;
+  dataUrl: string;
+  dominantColors: string[];
+  luminancePct: number;
+}
+
+export interface VideoMusicAnalysisResult {
+  id: string;
+  sourceName: string;
+  mediaKind: 'video' | 'audio' | 'concept';
+  clientProjectGoal: string;
+  durationSec: number;
+  aspectRatio: AspectRatio;
+  resolutionLabel: string;
+  estimatedBpm: number;
+  peakMomentSec: number;
+  cutPacingSec: number;
+  tempoLabel: string;
+  waveformBars: number[];
+  paletteColors: string[];
+  keyframes: VideoMusicAnalysisKeyframe[];
+  hookAnalysis: string;
+  whyItWorked: string[];
+  pacingNotes: string;
+  musicBreakdown: {
+    bpmNote: string;
+    dropStrategy: string;
+    psychoacousticReason: string;
+  };
+  behavioralBiases: Array<{ name: string; mechanism: string }>;
+  replicationSteps: string[];
+  recommendedTemplateId: string;
+  recommendedBiasId: string;
+  recommendedAspectRatio: AspectRatio;
+  recommendedEffects: Array<{
+    effectId: string;
+    label: string;
+    atSecond: number;
+  }>;
+  recommendedMusicQuery: string;
+  suggestedProjectPrompt: string;
+  zImageScenePrompts: string[];
+  createdAt: number;
+}
+
 export interface ChatMessage {
   id: string;
   sender: 'user' | 'andrea';
@@ -261,8 +349,18 @@ export interface ChatMessage {
   hook?: string;
   video?: VideoGenerationResult;
   imageUrl?: string;
+  animatedVisual?: AnimatedVisualProject;
+  mediaAnalysis?: VideoMusicAnalysisResult;
+  montageSummary?: {
+    clipsCount: number;
+    templateName?: string;
+    timedEffects: string[];
+    musicLabels: string[];
+    biasUsed?: string;
+  };
   replica?: ReplicaBlueprint;
   opuscar?: OpuscarProject;
+  researchSources?: Array<{ title: string; url: string; snippet?: string }>;
   queueStatus?: string;
   isLoading?: boolean;
   attachmentName?: string;

@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { UserProfile } from '../types/bea';
+import { escapeHtmlText } from './security';
 
 // Safe Supabase credentials with fallback
 const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string) || 'https://behaviorlab.supabase.co';
@@ -34,6 +35,8 @@ export function generateAndreaVerificationEmail(email: string, name: string): Ve
   const confirmationToken = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
   const confirmationLink = `${window.location.origin}/?confirm_token=${confirmationToken}&email=${encodeURIComponent(email)}`;
   
+  const safeName = escapeHtmlText(name || 'Membre');
+  const safeHref = escapeHtmlText(confirmationLink);
   const htmlTemplate = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #100b24; color: #f5f3ff; padding: 32px; border-radius: 16px; max-width: 540px; margin: 0 auto; border: 1px solid #5A33FF44;">
       <div style="text-align: center; margin-bottom: 24px;">
@@ -43,14 +46,14 @@ export function generateAndreaVerificationEmail(email: string, name: string): Ve
 
       <div style="background-color: #181135; border: 1px solid #5A33FF33; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
         <p style="font-size: 15px; line-height: 1.5; color: #f5f3ff; margin-top: 0;">
-          Bonjour <strong>${name}</strong>,
+          Bonjour <strong>${safeName}</strong>,
         </p>
         <p style="font-size: 14px; line-height: 1.6; color: #c4b5fd;">
           Merci d'avoir rejoint <strong>Andrea AI</strong> ! Pour finaliser la création de votre compte, activer votre espace personnel et sécuriser vos accès, veuillez confirmer votre adresse email en cliquant sur le bouton ci-dessous :
         </p>
         
         <div style="text-align: center; margin: 28px 0;">
-          <a href="${confirmationLink}" style="background: linear-gradient(135deg, #1E1B8C 0%, #5A33FF 100%); color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 14px 28px; border-radius: 12px; display: inline-block; box-shadow: 0 4px 14px rgba(90, 51, 255, 0.4);">
+          <a href="${safeHref}" style="background: linear-gradient(135deg, #1E1B8C 0%, #5A33FF 100%); color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 14px 28px; border-radius: 12px; display: inline-block; box-shadow: 0 4px 14px rgba(90, 51, 255, 0.4);">
             Confirmer mon compte Andrea AI →
           </a>
         </div>
@@ -90,17 +93,11 @@ export async function syncProfileToSupabase(user: UserProfile): Promise<{ succes
       return { success: true };
     }
 
-    // Convert internal plan to Supabase plan enum ('free', 'bea', 'pro', 'abo')
-    let supabasePlan = 'free';
-    if (user.plan === 'basique') supabasePlan = 'bea';
-    else if (user.plan === 'pro') supabasePlan = 'pro';
-    else if (user.plan === 'ultra') supabasePlan = 'abo';
-
+    // Le plan n'est jamais envoyé depuis le client (géré exclusivement par webhook serveur)
     const { error } = await supabase
       .from('profiles')
       .upsert({
-        user_id: user.id.replace('usr-', ''), // normalisé
-        plan: supabasePlan,
+        user_id: user.id.replace('usr-', ''),
       });
 
     if (error) {

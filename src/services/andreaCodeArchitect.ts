@@ -41,7 +41,8 @@ function escapeHtml(text: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function detectPalette(pLower: string): PaletteSpec {
@@ -403,6 +404,9 @@ function buildDomainBlueprint(cleanPrompt: string, domain: DomainKind, title: st
 let activeCategory = 'Tous';
 let cart = [];
 
+function escH(v) {
+  return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 function showToast(msg) {
   const el = document.getElementById('app-toast');
   if (!el) return;
@@ -419,13 +423,13 @@ function renderProducts() {
   grid.innerHTML = list.map(p => \`
     <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
       <div>
-        <span class="badge">\${p.cat}</span>
-        <h3 style="margin:8px 0 6px;font-size:1.1rem;">\${p.name}</h3>
-        <p style="margin:0;font-size:0.85rem;color:var(--muted);">\${p.desc}</p>
+        <span class="badge">\${escH(p.cat)}</span>
+        <h3 style="margin:8px 0 6px;font-size:1.1rem;">\${escH(p.name)}</h3>
+        <p style="margin:0;font-size:0.85rem;color:var(--muted);">\${escH(p.desc)}</p>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border);">
-        <strong class="tabular" style="font-size:1.15rem;">\${p.price} €</strong>
-        <button type="button" class="btn btn-primary" onclick="addToCart(\${p.id})">+ Ajouter</button>
+        <strong class="tabular" style="font-size:1.15rem;">\${Number(p.price)} €</strong>
+        <button type="button" class="btn btn-primary" onclick="addToCart(\${Number(p.id)})">+ Ajouter</button>
       </div>
     </article>
   \`).join('') || '<p style="color:var(--muted);">Aucun article ne correspond à cette recherche.</p>';
@@ -448,8 +452,8 @@ function updateCartUI() {
   const box = document.getElementById('cart-items');
   box.innerHTML = cart.length ? cart.map(c => \`
     <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--border);">
-      <div><strong style="font-size:0.85rem;">\${c.name}</strong><div style="font-size:0.75rem;color:var(--muted);">\${c.qty} × \${c.price} €</div></div>
-      <button type="button" class="btn btn-ghost" style="padding:4px 10px;" onclick="removeCart(\${c.id})">✕</button>
+      <div><strong style="font-size:0.85rem;">\${escH(c.name)}</strong><div style="font-size:0.75rem;color:var(--muted);">\${Number(c.qty)} × \${Number(c.price)} €</div></div>
+      <button type="button" class="btn btn-ghost" style="padding:4px 10px;" onclick="removeCart(\${Number(c.id)})">✕</button>
     </div>
   \`).join('') : '<p style="color:var(--muted);font-size:0.85rem;">Votre panier est actuellement vide.</p>';
 }
@@ -564,18 +568,21 @@ function renderTasks() {
   document.getElementById('kpi-done').textContent = String(doneCount);
   document.getElementById('kpi-rate').textContent = (tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0) + '%';
   const filtered = tasks.filter(t => currentFilter === 'all' ? true : currentFilter === 'done' ? t.done : !t.done);
-  document.getElementById('task-list').innerHTML = filtered.map(t => \`
+  document.getElementById('task-list').innerHTML = filtered.map(t => {
+    const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    return \`
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--border);">
       <label style="display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;">
-        <input type="checkbox" \${t.done ? 'checked' : ''} onchange="toggleTask(\${t.id})" />
-        <span style="\${t.done ? 'text-decoration:line-through;opacity:0.6;' : ''}font-weight:600;font-size:0.9rem;">\${t.label.replace(/</g,'&lt;')}</span>
+        <input type="checkbox" \${t.done ? 'checked' : ''} onchange="toggleTask(\${Number(t.id)})" />
+        <span style="\${t.done ? 'text-decoration:line-through;opacity:0.6;' : ''}font-weight:600;font-size:0.9rem;">\${esc(t.label)}</span>
       </label>
       <div style="display:flex;align-items:center;gap:8px;">
-        <span class="badge">\${t.priority}</span>
-        <button type="button" class="btn btn-ghost" style="padding:4px 10px;" onclick="removeTask(\${t.id})">✕</button>
+        <span class="badge">\${esc(t.priority)}</span>
+        <button type="button" class="btn btn-ghost" style="padding:4px 10px;" onclick="removeTask(\${Number(t.id)})">✕</button>
       </div>
     </div>
-  \`).join('');
+  \`;
+  }).join('');
 }
 renderTasks();`;
     return { html, css, js };

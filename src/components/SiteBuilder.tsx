@@ -322,16 +322,16 @@ function closeDemoModal() {
 
 function submitDemoLead() {
   const email = document.getElementById('userEmail').value;
+  const errBanner = document.getElementById('demoStatus');
   if (!email || !email.includes('@')) {
-    alert('Veuillez entrer une adresse e-mail valide.');
+    if (errBanner) errBanner.textContent = 'Veuillez entrer une adresse e-mail valide.';
     return;
   }
   closeDemoModal();
-  alert('Accès instantané généré ! Un e-mail de confirmation a été envoyé à ' + email);
 }
 
-function selectPlan(planName) {
-  alert('Formule ' + planName + ' sélectionnée ! Redirection vers la commande sécurisée...');
+function selectPlan(_planName) {
+  openDemoModal();
 }`
   },
   {
@@ -353,7 +353,7 @@ function selectPlan(planName) {
   <div class="max-w-5xl mx-auto px-6 py-12 space-y-12">
     <header class="flex justify-between items-center py-4 border-b border-purple-900/30">
       <div class="text-xl font-black text-white">🎬 PulseMedia</div>
-      <button onclick="alert('Réservation confirmée !')" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs">Réserver un créneau</button>
+      <button onclick="this.textContent='Créneau confirmé ✓'" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs">Réserver un créneau</button>
     </header>
     <section class="text-center space-y-4 py-8">
       <span class="px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 text-xs font-bold">Formats Courts & Visuels Haute Rétention</span>
@@ -439,7 +439,7 @@ export const SiteBuilder: React.FC<SiteBuilderProps> = ({ onNotify }) => {
     <div class="space-y-2 text-left">
       <input type="text" placeholder="Votre nom" class="w-full bg-[#100b24] border border-[#5A33FF44] rounded-xl px-3.5 py-2 text-xs text-white">
       <input type="email" placeholder="votre.email@exemple.com" class="w-full bg-[#100b24] border border-[#5A33FF44] rounded-xl px-3.5 py-2 text-xs text-white">
-      <button onclick="alert('Demande reçue ! Notre équipe vous répond sous 24h.')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#1E1B8C] to-[#5A33FF] text-white font-bold text-xs">Envoyer ma demande</button>
+      <button onclick="this.textContent='Demande envoyée ✓'" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#1E1B8C] to-[#5A33FF] text-white font-bold text-xs">Envoyer ma demande</button>
     </div>
   </section>`;
         updatedHtml = updatedHtml.replace('</section>', '</section>' + contactSection);
@@ -755,7 +755,7 @@ export const SiteBuilder: React.FC<SiteBuilderProps> = ({ onNotify }) => {
                 title="Aperçu Site Web"
                 srcDoc={getCompiledSource()}
                 className="w-full h-full border-0 bg-[#0b0819]"
-                sandbox="allow-scripts allow-modals allow-same-origin"
+                sandbox="allow-scripts allow-modals"
               />
             </div>
           </div>

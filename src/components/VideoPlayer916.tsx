@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Play, Pause, Volume2, VolumeX, Download, Subtitles, RotateCcw, Video, Maximize2 } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, Download, Subtitles, RotateCcw, Video } from 'lucide-react';
 import { SubtitleCue, VideoGenerationResult } from '../types';
 
 interface VideoPlayer916Props {
@@ -10,6 +10,7 @@ interface VideoPlayer916Props {
 export const VideoPlayer916: React.FC<VideoPlayer916Props> = ({ video, autoPlay = false }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const timedAudioElsRef = useRef<Record<string, HTMLAudioElement>>({});
   const [isPlaying, setIsPlaying] = useState(autoPlay);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(video.duration || 4);
@@ -17,12 +18,56 @@ export const VideoPlayer916: React.FC<VideoPlayer916Props> = ({ video, autoPlay 
   const [showSubtitles, setShowSubtitles] = useState(true);
   const [currentSubtitle, setCurrentSubtitle] = useState<string>('');
 
+  // Cleanup timed audio elements on unmount or video change
+  useEffect(() => {
+    const map = timedAudioElsRef.current;
+    return () => {
+      Object.values(map).forEach((el) => {
+        el.pause();
+      });
+    };
+  }, [video.id]);
+
+  // Synchronize timedAudioTracks with playhead
+  useEffect(() => {
+    const tracks = video.timedAudioTracks || [];
+    tracks.forEach((clip) => {
+      if (!clip.audioUrl) return;
+      let el = timedAudioElsRef.current[clip.id];
+      if (!el) {
+        el = new Audio(clip.audioUrl);
+        timedAudioElsRef.current[clip.id] = el;
+      } else if (el.src !== clip.audioUrl) {
+        el.src = clip.audioUrl;
+      }
+      el.muted = isMuted || clip.muted;
+      el.volume = Math.max(0, Math.min(1, (clip.volume ?? 80) / 100));
+
+      const inWindow = currentTime >= clip.startTime && currentTime <= clip.endTime;
+      if (isPlaying && inWindow && !el.muted) {
+        const offset = Math.max(0, currentTime - clip.startTime);
+        const mod = el.duration && Number.isFinite(el.duration) && el.duration > 0 ? offset % el.duration : offset;
+        if (Math.abs(el.currentTime - mod) > 0.45) {
+          try {
+            el.currentTime = mod;
+          } catch {}
+        }
+        if (el.paused) {
+          el.play().catch(() => {});
+        }
+      } else if (!el.paused) {
+        el.pause();
+      }
+    });
+  }, [isPlaying, currentTime, isMuted, video.timedAudioTracks]);
+
   // Handle Play/Pause
   const togglePlay = () => {
     if (!videoRef.current) return;
     if (isPlaying) {
       videoRef.current.pause();
       if (audioRef.current) audioRef.current.pause();
+      Object.values(timedAudioElsRef.current).forEach((el) => el.pause());
       setIsPlaying(false);
     } else {
       videoRef.current.play().catch(() => {});
@@ -70,6 +115,7 @@ export const VideoPlayer916: React.FC<VideoPlayer916Props> = ({ video, autoPlay 
   const restart = () => {
     if (videoRef.current) {
       videoRef.current.currentTime = 0;
+      setCurrentTime(0);
       videoRef.current.play().catch(() => {});
       if (audioRef.current) {
         audioRef.current.currentTime = 0;
@@ -82,7 +128,7 @@ export const VideoPlayer916: React.FC<VideoPlayer916Props> = ({ video, autoPlay 
   const downloadVideo = () => {
     const a = document.createElement('a');
     a.href = video.videoUrl;
-    a.download = `bea-labo-${video.id}-9x16.webm`;
+    a.download = `andrea-montage-${video.id}.webm`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -94,16 +140,25 @@ export const VideoPlayer916: React.FC<VideoPlayer916Props> = ({ video, autoPlay 
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `bea-labo-${video.id}-subtitles.srt`;
+    a.download = `andrea-subtitles-${video.id}.srt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
   };
 
+  const ratioClass =
+    video.aspectRatio === '16:9'
+      ? 'max-w-[440px] aspect-video'
+      : video.aspectRatio === '1:1'
+      ? 'max-w-[320px] aspect-square'
+      : video.aspectRatio === '4:5'
+      ? 'max-w-[290px] aspect-[4/5]'
+      : 'max-w-[260px] sm:max-w-[300px] aspect-[9/16]';
+
   return (
     <div className="flex flex-col items-center w-full">
-      {/* 9:16 Vertical Container */}
-      <div className="relative w-full max-w-[260px] sm:max-w-[300px] aspect-[9/16] rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-2xl group select-none">
+      {/* Dynamic Ratio Container */}
+      <div className={`relative w-full ${ratioClass} rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-2xl group select-none`}>
         {/* Video Element */}
         <video
           ref={videoRef}
@@ -128,7 +183,7 @@ export const VideoPlayer916: React.FC<VideoPlayer916Props> = ({ video, autoPlay 
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-10">
           <div className="flex items-center gap-1.5 px-2.5 py-1 bg-black/60 backdrop-blur-md rounded-md text-[11px] font-semibold text-white border border-white/10">
             <Video className="w-3.5 h-3.5 text-sky-400" />
-            <span>Andrea Studio · 9:16</span>
+            <span>Andrea Studio · {video.aspectRatio || '9:16'}</span>
           </div>
 
           {video.cameraMovement && (
@@ -225,7 +280,7 @@ export const VideoPlayer916: React.FC<VideoPlayer916Props> = ({ video, autoPlay 
           className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 rounded-lg text-xs font-medium transition-colors cursor-pointer"
         >
           <Download className="w-3.5 h-3.5 text-sky-400" />
-          <span>Export 9:16</span>
+          <span>Export {video.aspectRatio || '9:16'}</span>
         </button>
 
         {video.srtContent && (
@@ -240,10 +295,15 @@ export const VideoPlayer916: React.FC<VideoPlayer916Props> = ({ video, autoPlay 
         )}
       </div>
 
-      {/* Model Provider Info */}
-      <div className="mt-1.5 text-[11px] text-slate-400 text-center flex items-center gap-2">
-        <span>Rendu Vidéo 9:16 Andrea</span>
+      {/* Model Provider & Audio Tracks Info */}
+      <div className="mt-1.5 text-[11px] text-slate-400 text-center flex flex-wrap items-center justify-center gap-2">
+        <span>Rendu Vidéo {video.aspectRatio || '9:16'} Andrea</span>
         {video.isCached && <span className="text-emerald-400 font-mono text-[10px]">(Cache rapide)</span>}
+        {video.timedAudioTracks && video.timedAudioTracks.length > 0 && (
+          <span className="text-sky-300 font-mono text-[10px]">
+            · {video.timedAudioTracks.length} piste(s) audio synchronisée(s)
+          </span>
+        )}
       </div>
     </div>
   );

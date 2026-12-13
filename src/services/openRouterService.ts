@@ -1,10 +1,14 @@
 import { AppLanguage, ChatMessage } from '../types';
+import { getAuthHeaders } from './authClient';
 
 export const OPENROUTER_MODEL = 'qwen/qwen3.8-27b:free';
-export const GROQ_FALLBACK_MODEL = 'llama-3.3-70b-versatile';
-
-const OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
-const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+export const GROQ_FALLBACK_HIERARCHY = [
+  'qwen/qwen3-32b',
+  'openai/gpt-oss-120b',
+  'meta-llama/llama-4-maverick-17b-128e-instruct',
+  'llama-3.3-70b-versatile',
+  'llama-3.1-8b-instant',
+] as const;
 
 export interface ChatEngineParams {
   prompt: string;
@@ -35,15 +39,6 @@ function stripReasoningBlocks(raw: string): string {
 }
 
 function buildMessages(params: ChatEngineParams) {
-  const name = (params.displayName || 'Utilisateur').trim();
-  const profile = params.userProfile || 'createur';
-  const langLabel = LANGUAGE_LABELS[params.language || 'fr'] || 'français';
-
-  const systemInstruction = `Tu es Andrea, une intelligence stratégique et créative bienveillante.
-Tu t'adresses à ${name} (profil : ${profile}) et tu réponds exclusivement en ${langLabel}.
-Posture par défaut : explique les concepts avec pédagogie, clarté et profondeur (comme un enseignant attentif), en prose fluide et structurée sans imposer de plan rigide en 3 étapes sauf si on te le demande.
-Adapte immédiatement ton style si ${name} te le demande dans la conversation (par exemple des idées de jeu, un ton plus court, ludique ou interactif).`;
-
   const recentHistory = (params.history || [])
     .slice(-10)
     .filter((m) => m.text && m.text.trim())
@@ -52,7 +47,7 @@ Adapte immédiatement ton style si ${name} te le demande dans la conversation (p
       content: m.text,
     }));
 
-  const messages = [{ role: 'system' as const, content: systemInstruction }, ...recentHistory];
+  const messages = [...recentHistory];
   const lastMsg = messages[messages.length - 1];
   if (!lastMsg || lastMsg.role !== 'user' || lastMsg.content !== params.prompt) {
     messages.push({ role: 'user' as const, content: params.prompt });
@@ -61,25 +56,27 @@ Adapte immédiatement ton style si ${name} te le demande dans la conversation (p
 }
 
 /**
- * Pipeline interne de chat :
- * 1) Proxy serveur /api/andrea/chat (OpenRouter qwen/qwen3.8-27b:free -> fallback Groq llama-3.3-70b-versatile)
- * 2) Repli direct client si variables VITE_* fournies (OpenRouter -> Groq)
- * 3) Retourne null si aucun fournisseur distant actif afin de basculer proprement sur le moteur local
+ * Pipeline interne sécurisé côté serveur (/api/andrea/chat) :
+ * 1) OpenRouter qwen/qwen3.8-27b:free
+ * 2) Groq en repli selon hiérarchie décroissante (qwen3-32b -> gpt-oss-120b -> llama-4-maverick -> llama-3.3-70b -> llama-3.1-8b)
+ * 3) Moteur pédagogique local si aucun fournisseur distant configuré
  */
 export async function sendOpenRouterChat(params: ChatEngineParams): Promise<ChatEngineResult> {
   const messages = buildMessages(params);
+  const langLabel = LANGUAGE_LABELS[params.language || 'fr'] || 'français';
 
-  // 1. Essai via la route serveur /api/andrea/chat
   try {
     const srvRes = await fetch('/api/andrea/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         message: params.prompt,
         messages,
         profileType: params.userProfile || 'createur',
         callName: params.displayName || 'Utilisateur',
         language: params.language || 'fr',
+        languageLabel: langLabel,
         modelChoice: params.modelChoice || 'puissant',
       }),
     });
@@ -95,86 +92,7 @@ export async function sendOpenRouterChat(params: ChatEngineParams): Promise<Chat
       }
     }
   } catch {
-    // Continue vers tentative directe si configurée
-  }
-
-  // 2. Tentative directe OpenRouter (si VITE_OPENROUTER_KEY présent)
-  const envOrKey =
-    (typeof import.meta !== 'undefined' &&
-      ((import.meta.env?.VITE_OPENROUTER_KEY as string) ||
-        (import.meta.env?.VITE_OPENROUTER_API_KEY as string))) ||
-    '';
-
-  if (envOrKey.trim()) {
-    try {
-      const response = await fetch(OPENROUTER_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${envOrKey.trim()}`,
-          'Content-Type': 'application/json',
-          ...(typeof window !== 'undefined' ? { 'HTTP-Referer': window.location.origin } : {}),
-          'X-Title': 'Andrea Studio',
-        },
-        body: JSON.stringify({
-          model: OPENROUTER_MODEL,
-          messages,
-          temperature: params.modelChoice === 'rapide' ? 0.5 : 0.7,
-          max_tokens: 2048,
-        }),
-      });
-
-      if (response.ok) {
-        const data = await response.json().catch(() => null);
-        const content = data?.choices?.[0]?.message?.content;
-        if (typeof content === 'string' && stripReasoningBlocks(content)) {
-          return {
-            text: stripReasoningBlocks(content),
-            provider: 'openrouter',
-            modelUsed: OPENROUTER_MODEL,
-          };
-        }
-      }
-    } catch {
-      // Bascule sur Groq en 2e recours
-    }
-  }
-
-  // 3. 2e recours : Groq (si VITE_GROQ_API_KEY présent)
-  const envGroqKey =
-    (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_GROQ_API_KEY as string)) || '';
-
-  if (envGroqKey.trim()) {
-    try {
-      const groqModel =
-        params.modelChoice === 'rapide' ? 'llama-3.1-8b-instant' : GROQ_FALLBACK_MODEL;
-      const groqRes = await fetch(GROQ_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${envGroqKey.trim()}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: groqModel,
-          messages,
-          temperature: params.modelChoice === 'rapide' ? 0.5 : 0.7,
-          max_tokens: 2048,
-        }),
-      });
-
-      if (groqRes.ok) {
-        const data = await groqRes.json().catch(() => null);
-        const content = data?.choices?.[0]?.message?.content;
-        if (typeof content === 'string' && stripReasoningBlocks(content)) {
-          return {
-            text: stripReasoningBlocks(content),
-            provider: 'groq',
-            modelUsed: groqModel,
-          };
-        }
-      }
-    } catch {
-      // Bascule moteur pédagogique local
-    }
+    // Bascule sur le moteur local
   }
 
   return { text: null, provider: 'local' };

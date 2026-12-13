@@ -357,6 +357,7 @@ export const CodeUltraView: React.FC = () => {
                 <iframe
                   title="Site Preview"
                   srcDoc={generatedHtml}
+                  sandbox="allow-scripts"
                   className="w-full h-full border-0"
                 />
               </div>

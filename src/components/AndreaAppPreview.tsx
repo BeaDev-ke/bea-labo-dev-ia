@@ -65,7 +65,6 @@ import {
   inspectPromptSecurity, 
   sanitizeXSS, 
   checkRateLimit, 
-  signData, 
   verifyData, 
   isHoneypotTriggered 
 } from '../utils/security';
@@ -133,7 +132,8 @@ export const AndreaAppPreview: React.FC<AndreaAppPreviewProps> = ({
   const handleToggleVoiceRecording = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      alert("La dictée vocale nécessite un navigateur compatible (ex. Chrome, Edge ou Safari).");
+      setShareTextContent("La dictée vocale nécessite un navigateur compatible (Chrome, Edge ou Safari).");
+      setIsShareModalOpen(true);
       return;
     }
     
@@ -245,8 +245,7 @@ export const AndreaAppPreview: React.FC<AndreaAppPreviewProps> = ({
     }
   }, [currentUser]);
 
-  // Check if current user is the developer administrator
-  const isDevAdmin = userProfile.email?.toLowerCase().trim() === 'saydoukebe31@gmail.com';
+  const isDevAdmin = Boolean((userProfile as unknown as { role?: string })?.role === 'admin');
 
   // Active use case mode synchronisé avec le profil utilisateur
   const useCase: UseCaseType = userProfile.useCase;
@@ -483,12 +482,11 @@ if __name__ == "__main__":
     };
   }, [currentPage]);
 
-  // Sauvegarde sécurisée du profil avec scellement d'intégrité
+  // Sauvegarde locale du profil (sanitisé)
   const handleUpdateProfile = (updated: UserProfile) => {
     setUserProfile(updated);
     try {
-      const envelope = signData(updated);
-      localStorage.setItem('andrea_user_profile_secure', JSON.stringify(envelope));
+      localStorage.setItem('andrea_user_profile_secure', JSON.stringify({ data: updated }));
     } catch (e) {
       console.error('Erreur sauvegarde profil', e);
     }
@@ -843,7 +841,7 @@ if __name__ == "__main__":
           </nav>
         </div>
 
-        {/* Dev Lab Launcher : STRICTEMENT VISIBLE POUR saydoukebe31@gmail.com */}
+        {/* Dev Lab Launcher : réservé aux administrateurs vérifiés côté serveur */}
         {isDevAdmin && (
           <div className="pt-2 border-t border-[#5A33FF22] space-y-1 shrink-0">
             <button

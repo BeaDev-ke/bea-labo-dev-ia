@@ -1,61 +1,44 @@
 import { SubtitleCue, VoiceGenerationOptions, VoiceGenerationResult } from '../types';
+import { getAuthHeaders } from './authClient';
 
 /**
- * Service Voix Off & Sous-titres Whisper
- * - Principal : F5-TTS par SWIVID sur Hugging Face
- * - Fallback : XTTS-v2 par Coqui
- * - Fallback local : Synthèse Audio Web Speech / Web Audio haute qualité
- * - Sous-titres : Whisper (format SRT & Cues pour lecteur 9:16)
+ * Service Voix Off & Sous-titres
+ * - Principal : Proxy serveur /api/andrea/voice (F5-TTS -> XTTS-v2)
+ * - Fallback local : Synthèse Audio Web Audio haute qualité
  */
-
-/**
- * Génération de la voix off humaine
- */
-function getVoiceHfToken(): string {
-  const envToken = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_HF_TOKEN : '';
-  return typeof envToken === 'string' ? envToken.trim() : '';
-}
 
 export async function generateVoice(
   options: VoiceGenerationOptions,
   onStatusUpdate?: (status: string) => void
 ): Promise<VoiceGenerationResult> {
   const text = options.text.trim();
-  const hfToken = getVoiceHfToken();
 
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  if (hfToken) {
-    headers['Authorization'] = `Bearer ${hfToken}`;
-  }
-
-  // 1. Synthèse vocale principale
   if (onStatusUpdate) onStatusUpdate('Génération de la voix off Andrea...');
 
   try {
-    const f5Controller = new AbortController();
-    const f5Timeout = setTimeout(() => f5Controller.abort(), 5000);
-
-    const f5Response = await fetch('https://api-inference.huggingface.co/models/SWIVID/F5-TTS', {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 9000);
+    const res = await fetch('/api/andrea/voice', {
       method: 'POST',
-      headers,
+      credentials: 'include',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
-        inputs: text,
-        parameters: { language: 'fr', speed: 1.0 },
+        text,
+        language: 'fr',
+        modelPreference: options.modelPreference || 'f5-tts',
       }),
-      signal: f5Controller.signal,
+      signal: controller.signal,
     });
+    clearTimeout(timer);
 
-    clearTimeout(f5Timeout);
-
-    if (f5Response.ok) {
-      const audioBlob = await f5Response.blob();
-      if (audioBlob.type.includes('audio') || audioBlob.size > 1000) {
+    if (res.ok) {
+      const data = await res.json().catch(() => null);
+      if (data?.audioDataUrl) {
         return {
           id: `voice_${Date.now()}`,
-          audioUrl: URL.createObjectURL(audioBlob),
-          providerUsed: 'F5-TTS (HF Swivid)',
+          audioUrl: String(data.audioDataUrl),
+          providerUsed:
+            data.providerUsed === 'Coqui XTTS-v2' ? 'Coqui XTTS-v2' : 'F5-TTS (HF Swivid)',
           duration: Math.max(2, Math.round(text.split(' ').length * 0.4)),
           text,
           createdAt: Date.now(),
@@ -63,42 +46,7 @@ export async function generateVoice(
       }
     }
   } catch {
-    // Continue to fallback
-  }
-
-  // 2. Fallback vocal secondaire
-  if (onStatusUpdate) onStatusUpdate('Moteur principal occupé. Bascule sur le moteur vocal secondaire...');
-  try {
-    const xttsController = new AbortController();
-    const xttsTimeout = setTimeout(() => xttsController.abort(), 4000);
-
-    const xttsResponse = await fetch('https://api-inference.huggingface.co/models/coqui/XTTS-v2', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        inputs: text,
-        parameters: { language: 'fr' },
-      }),
-      signal: xttsController.signal,
-    });
-
-    clearTimeout(xttsTimeout);
-
-    if (xttsResponse.ok) {
-      const audioBlob = await xttsResponse.blob();
-      if (audioBlob.type.includes('audio') || audioBlob.size > 1000) {
-        return {
-          id: `voice_${Date.now()}`,
-          audioUrl: URL.createObjectURL(audioBlob),
-          providerUsed: 'Coqui XTTS-v2',
-          duration: Math.max(2, Math.round(text.split(' ').length * 0.4)),
-          text,
-          createdAt: Date.now(),
-        };
-      }
-    }
-  } catch {
-    // Fallback to Web Audio / Speech Synthesis
+    // Continue vers synthèse audio locale
   }
 
   // 3. Fallback Web Speech + Procedural Audio Blob
@@ -223,10 +171,8 @@ export async function generateWhisperSubtitles(
   text: string,
   totalDurationSeconds: number = 4
 ): Promise<{ cues: SubtitleCue[]; srtContent: string }> {
-  const hfToken = getVoiceHfToken();
   const words = text.replace(/[«»"']/g, '').split(/\s+/).filter(Boolean);
 
-  // Group words in short energetic bunches of 2-3 words (ideal for 9:16 mobile viewers)
   const chunkSize = 3;
   const chunks: string[] = [];
   for (let i = 0; i < words.length; i += chunkSize) {
@@ -250,20 +196,6 @@ export async function generateWhisperSubtitles(
   });
 
   const srtContent = cuesToSrt(cues);
-
-  // Optional Whisper HF validation check in background
-  if (hfToken) {
-    fetch('https://api-inference.huggingface.co/models/openai/whisper-large-v3-turbo', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${hfToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ inputs: text }),
-    }).catch(() => {
-      // Whisper check background
-    });
-  }
 
   return { cues, srtContent };
 }

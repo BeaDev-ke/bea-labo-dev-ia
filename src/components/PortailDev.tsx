@@ -60,16 +60,16 @@ export const PortailDev: React.FC<PortailDevProps> = ({ onNavigateHome, initialT
 
   const [preferences, setPreferences] = useState<UserPreferences>({
     profile: 'createur',
-    displayName: 'Saydou',
+    displayName: 'Membre',
     tone: 'Stratégique et direct (recommandé)',
-    objective: 'Créer des vidéos 9:16 virales avec Wan 2.1 et F5-TTS',
+    objective: 'Créer des vidéos 9:16 et des visuels avec Andrea',
   });
+  const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
   const [aiParams, setAiParams] = useState<AIParameters>({
     modelSpeed: 'puissant',
     creativity: 0.7,
     useMemory: true,
-    hfToken: '',
   });
 
   const [chatUsage, setChatUsage] = useState({ used: 42, limit: 1000 });
@@ -77,6 +77,12 @@ export const PortailDev: React.FC<PortailDevProps> = ({ onNavigateHome, initialT
 
   return (
     <div className="min-h-screen bg-[#0c0b17] text-slate-100 flex flex-col font-sans">
+      {statusBanner && (
+        <div className="bg-emerald-950/90 border-b border-emerald-500/40 px-4 py-2 text-xs text-emerald-200 flex items-center justify-between">
+          <span>{statusBanner}</span>
+          <button type="button" onClick={() => setStatusBanner(null)} className="text-emerald-300 font-bold cursor-pointer">✕</button>
+        </div>
+      )}
       {/* Top Bar Header */}
       <header className="border-b border-[#5A33FF33] bg-[#0c0b17]/90 backdrop-blur-md sticky top-0 z-50 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
         {/* Brand Zone */}
@@ -390,7 +396,7 @@ export const PortailDev: React.FC<PortailDevProps> = ({ onNavigateHome, initialT
             codeLimit={codeUsage.limit}
             onClearHistory={() => {
               setChatUsage({ used: 0, limit: chatUsage.limit });
-              alert('Historique des conversations effacé avec succès.');
+              setStatusBanner('Historique des conversations effacé avec succès.');
             }}
           />
         )}

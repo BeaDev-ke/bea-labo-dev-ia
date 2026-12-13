@@ -324,7 +324,7 @@ export const WebsiteGenerator: React.FC = () => {
                 title="Aperçu Site Généré"
                 srcDoc={currentSite.htmlCode}
                 className="w-full h-full border-none bg-black"
-                sandbox="allow-scripts allow-same-origin"
+                sandbox="allow-scripts"
               />
             </div>
           ) : (
