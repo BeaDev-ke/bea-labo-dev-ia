@@ -1,0 +1,3359 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-23T21:27:18.706544+00:00",
+  "modeles": {
+    "kokoro_82m_fr": {
+      "id": "kokoro_82m_fr",
+      "categorie": "voix",
+      "niveau": "fr",
+      "licence": "Apache-2.0",
+      "source": "onnx-community/Kokoro-82M-v1.0-ONNX",
+      "releaseTag": "model-kokoro-82m-fr-v1",
+      "multimodal": false,
+      "aLaDemandeUniquement": false,
+      "totalBytes": 92897280,
+      "morceaux": [
+        {
+          "id": "kokoro_82m_fr_001",
+          "fichier": "kokoro_82m_fr.part000.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-kokoro-82m-fr-v1/kokoro_82m_fr.part000.bin",
+          "tailleBytes": 26214400,
+          "sha256": "da0347e9b19d123a804e42b49bb28f169d6d08b534f3adefd5dc1db18517376d"
+        },
+        {
+          "id": "kokoro_82m_fr_002",
+          "fichier": "kokoro_82m_fr.part001.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-kokoro-82m-fr-v1/kokoro_82m_fr.part001.bin",
+          "tailleBytes": 26214400,
+          "sha256": "8f60a4ef24989357f3b98dcf0c994f48ef5be319b0800aff1d13676c20198321"
+        },
+        {
+          "id": "kokoro_82m_fr_003",
+          "fichier": "kokoro_82m_fr.part002.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-kokoro-82m-fr-v1/kokoro_82m_fr.part002.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d02390824dae1f01693842c81dc285a0e9cc376ba2716923da11d2b8f10d2ef4"
+        },
+        {
+          "id": "kokoro_82m_fr_004",
+          "fichier": "kokoro_82m_fr.part003.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-kokoro-82m-fr-v1/kokoro_82m_fr.part003.bin",
+          "tailleBytes": 14254080,
+          "sha256": "0d5644a4820ed147dbbfd8177cf5367cbc4640a94dc26dd0ec09b0d9e78dd8b1"
+        }
+      ]
+    },
+    "qwen3_5_2b": {
+      "id": "qwen3_5_2b",
+      "categorie": "principal",
+      "niveau": "2b",
+      "licence": "Apache-2.0",
+      "source": "onnx-community/Qwen3.5-2B-ONNX",
+      "releaseTag": "model-qwen35-2b-v1",
+      "multimodal": true,
+      "aLaDemandeUniquement": false,
+      "totalBytes": 1601433600,
+      "morceaux": [
+        {
+          "id": "qwen3_5_2b_001",
+          "fichier": "qwen3_5_2b.part000.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part000.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5db967729a667500bc2018022d37ed948c74a4ab85616d09e036160012f257f9"
+        },
+        {
+          "id": "qwen3_5_2b_002",
+          "fichier": "qwen3_5_2b.part001.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part001.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9ee7f60d6c97cbe4136dca68474a862b23e58a0c6fc5bc640b50ec7c3838d60d"
+        },
+        {
+          "id": "qwen3_5_2b_003",
+          "fichier": "qwen3_5_2b.part002.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part002.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c84b69b66ac0b4b154de0f90ab1550dd6f67405bb20b5e0962b6da7136ed5e77"
+        },
+        {
+          "id": "qwen3_5_2b_004",
+          "fichier": "qwen3_5_2b.part003.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part003.bin",
+          "tailleBytes": 26214400,
+          "sha256": "973449f019551131b084da32b2fbaf77a728ee5004a6bf748e9218fcdb97204d"
+        },
+        {
+          "id": "qwen3_5_2b_005",
+          "fichier": "qwen3_5_2b.part004.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part004.bin",
+          "tailleBytes": 26214400,
+          "sha256": "587d37eca93f793ce1e77a1a6c1cf757163d4a83228f878604f04fc1dff7dc16"
+        },
+        {
+          "id": "qwen3_5_2b_006",
+          "fichier": "qwen3_5_2b.part005.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part005.bin",
+          "tailleBytes": 26214400,
+          "sha256": "4a7f69f83825ee1cc476f87f397ea26b9c6051a1481ebde4f2b0cb69ac79b02c"
+        },
+        {
+          "id": "qwen3_5_2b_007",
+          "fichier": "qwen3_5_2b.part006.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part006.bin",
+          "tailleBytes": 26214400,
+          "sha256": "7bbf31536079c4ad580c0e6fb5b191eb3f37b8582c25cbd6a346f21f0fab27b5"
+        },
+        {
+          "id": "qwen3_5_2b_008",
+          "fichier": "qwen3_5_2b.part007.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part007.bin",
+          "tailleBytes": 26214400,
+          "sha256": "312a7e4bfe0a0f707ee4ac33a82eb7df0de9310e53cb7da1b355b04a066cf499"
+        },
+        {
+          "id": "qwen3_5_2b_009",
+          "fichier": "qwen3_5_2b.part008.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part008.bin",
+          "tailleBytes": 26214400,
+          "sha256": "301e8cbbfc5561e5cbc07d389842c83e112aff6d28f0a8ffb195b9341a68442d"
+        },
+        {
+          "id": "qwen3_5_2b_010",
+          "fichier": "qwen3_5_2b.part009.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part009.bin",
+          "tailleBytes": 26214400,
+          "sha256": "dcbed50f3eeee414f6a0105cd84717d0cb3f958a838983d9bf377f7592a2ba9a"
+        },
+        {
+          "id": "qwen3_5_2b_011",
+          "fichier": "qwen3_5_2b.part010.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part010.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f9abea01f6a044e4dbb7fc3721c83f27f85315a47feb90fab27fadeb086ca774"
+        },
+        {
+          "id": "qwen3_5_2b_012",
+          "fichier": "qwen3_5_2b.part011.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part011.bin",
+          "tailleBytes": 26214400,
+          "sha256": "7cf21ccb365058c8864d3fa781f42cbddb48c51bc9ae729be32179a30f7880bc"
+        },
+        {
+          "id": "qwen3_5_2b_013",
+          "fichier": "qwen3_5_2b.part012.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part012.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e4980fde0ce9a88d8fa5142b5ab88dca49542b8ec6f25e1e02f028eb41013f4f"
+        },
+        {
+          "id": "qwen3_5_2b_014",
+          "fichier": "qwen3_5_2b.part013.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part013.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b1437a684aa034ba97d25126cc9a4733fd784e30636cb48d5f6b669beb410db3"
+        },
+        {
+          "id": "qwen3_5_2b_015",
+          "fichier": "qwen3_5_2b.part014.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part014.bin",
+          "tailleBytes": 26214400,
+          "sha256": "73166251263a25c3bbf0e3702c2bae52af74072690deecf98d183b8e5cc1e8d4"
+        },
+        {
+          "id": "qwen3_5_2b_016",
+          "fichier": "qwen3_5_2b.part015.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part015.bin",
+          "tailleBytes": 26214400,
+          "sha256": "86b12d8a03cc11908ba96cf0f70b97e24cf9fd7e7413c2e62577a4c95104cc50"
+        },
+        {
+          "id": "qwen3_5_2b_017",
+          "fichier": "qwen3_5_2b.part016.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part016.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a822d316f1da517d750c1140f879771129cd4673a6d75b4834209bad5d507fb3"
+        },
+        {
+          "id": "qwen3_5_2b_018",
+          "fichier": "qwen3_5_2b.part017.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part017.bin",
+          "tailleBytes": 26214400,
+          "sha256": "4a90a051fc922f1a4ee0c8221b2ffad1a6ba0e5372928be9497b473e18a82b44"
+        },
+        {
+          "id": "qwen3_5_2b_019",
+          "fichier": "qwen3_5_2b.part018.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part018.bin",
+          "tailleBytes": 26214400,
+          "sha256": "da90ffd9e0910bad42515590c5d8997f3c27ff54bb8677bb33bc48a42ad0d99a"
+        },
+        {
+          "id": "qwen3_5_2b_020",
+          "fichier": "qwen3_5_2b.part019.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part019.bin",
+          "tailleBytes": 26214400,
+          "sha256": "8d4b1dc22a4068488776926038112dcbaa91b31285f15daee15c2676f1a96e8c"
+        },
+        {
+          "id": "qwen3_5_2b_021",
+          "fichier": "qwen3_5_2b.part020.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part020.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9e2fcfe6217d64096436467ffd5cb87a0958b9b900a92dbac55a72734ad0a222"
+        },
+        {
+          "id": "qwen3_5_2b_022",
+          "fichier": "qwen3_5_2b.part021.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part021.bin",
+          "tailleBytes": 26214400,
+          "sha256": "8a69a4197671f5d2c488aef530bdb98a8b2b461872ef017d3cdac10a0d323eeb"
+        },
+        {
+          "id": "qwen3_5_2b_023",
+          "fichier": "qwen3_5_2b.part022.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part022.bin",
+          "tailleBytes": 26214400,
+          "sha256": "33c16605bbdf69bb5c41e7395a3d570108363ce4c0ba1ec836ce162391345d25"
+        },
+        {
+          "id": "qwen3_5_2b_024",
+          "fichier": "qwen3_5_2b.part023.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part023.bin",
+          "tailleBytes": 26214400,
+          "sha256": "53f6821add965be2ae1223f78df2c844acd54fb76bb3020748f9d2c8c4d9de31"
+        },
+        {
+          "id": "qwen3_5_2b_025",
+          "fichier": "qwen3_5_2b.part024.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part024.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b09a6d046e950ff5c8c3c3d5c5507d71c15b500b3bcb166e7b53344b207958e1"
+        },
+        {
+          "id": "qwen3_5_2b_026",
+          "fichier": "qwen3_5_2b.part025.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part025.bin",
+          "tailleBytes": 26214400,
+          "sha256": "3494e22717d8a9bae7b12caca37fe6b8df8057fd35dbc6283cd1bc84b19e0e22"
+        },
+        {
+          "id": "qwen3_5_2b_027",
+          "fichier": "qwen3_5_2b.part026.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part026.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9ab5d0671bd2fe45059d742ef6fa12b4986b1cdcacf32b01ec43887a7de80859"
+        },
+        {
+          "id": "qwen3_5_2b_028",
+          "fichier": "qwen3_5_2b.part027.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part027.bin",
+          "tailleBytes": 26214400,
+          "sha256": "aec4929b6825487be3a11512a3d0e2ffd54007410366c8b4fd04487d0a7af135"
+        },
+        {
+          "id": "qwen3_5_2b_029",
+          "fichier": "qwen3_5_2b.part028.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part028.bin",
+          "tailleBytes": 26214400,
+          "sha256": "0d940b6cdf52043dfb4412c08262abcb33b28426ebe7499c330111cb231da63d"
+        },
+        {
+          "id": "qwen3_5_2b_030",
+          "fichier": "qwen3_5_2b.part029.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part029.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e506cfb099b40fa7483912b0a4449afaed8fceb5ce7792db9e5ce04cac3c0af7"
+        },
+        {
+          "id": "qwen3_5_2b_031",
+          "fichier": "qwen3_5_2b.part030.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part030.bin",
+          "tailleBytes": 26214400,
+          "sha256": "8497d6a906029387b2e6be9a1a1e4318aecc1fde3f487c6e0f38361b55c673f4"
+        },
+        {
+          "id": "qwen3_5_2b_032",
+          "fichier": "qwen3_5_2b.part031.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part031.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e422855b0838c5e4428919eddabb869557e92d9c91fc66fc578fbd2d94ad2399"
+        },
+        {
+          "id": "qwen3_5_2b_033",
+          "fichier": "qwen3_5_2b.part032.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part032.bin",
+          "tailleBytes": 26214400,
+          "sha256": "8f8b4c314cc9cd112fcbcb704ac8f2d7fe1688f0736c73135addb21735c51ebe"
+        },
+        {
+          "id": "qwen3_5_2b_034",
+          "fichier": "qwen3_5_2b.part033.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part033.bin",
+          "tailleBytes": 26214400,
+          "sha256": "cafeb41c1e6de2938d3498e0abdb39932870a8da2bb4c88b3dcd1d50bef45947"
+        },
+        {
+          "id": "qwen3_5_2b_035",
+          "fichier": "qwen3_5_2b.part034.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part034.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e8e4d020854aa1f39f084994375628b1499bb881ca2563b417d1a230d7b1c7f8"
+        },
+        {
+          "id": "qwen3_5_2b_036",
+          "fichier": "qwen3_5_2b.part035.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part035.bin",
+          "tailleBytes": 26214400,
+          "sha256": "373596bd4ad02dd5c4762672bf581b4403d6e06318624df852d6e2d1678eceaf"
+        },
+        {
+          "id": "qwen3_5_2b_037",
+          "fichier": "qwen3_5_2b.part036.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part036.bin",
+          "tailleBytes": 26214400,
+          "sha256": "cf6a443e98eb87f46f9fe82b138e434b46fa26a3d448e3583e37f3a74fd2664e"
+        },
+        {
+          "id": "qwen3_5_2b_038",
+          "fichier": "qwen3_5_2b.part037.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part037.bin",
+          "tailleBytes": 26214400,
+          "sha256": "75948122d231ea2ef476da64ed73bcae88ebdf71e0ff1087695a11d516156ed2"
+        },
+        {
+          "id": "qwen3_5_2b_039",
+          "fichier": "qwen3_5_2b.part038.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part038.bin",
+          "tailleBytes": 26214400,
+          "sha256": "07333e5a440d5d5351ee118362551c88c27f809ad04a1596b7e8e8377b9c4442"
+        },
+        {
+          "id": "qwen3_5_2b_040",
+          "fichier": "qwen3_5_2b.part039.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part039.bin",
+          "tailleBytes": 26214400,
+          "sha256": "8b7077355125fc72252bde6f2b68762c63916b7bf325fcee19b798daa8893ed5"
+        },
+        {
+          "id": "qwen3_5_2b_041",
+          "fichier": "qwen3_5_2b.part040.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part040.bin",
+          "tailleBytes": 26214400,
+          "sha256": "61a60eb53d3366bf19295c19db854a70a46ec3eb3aadc506c4df39a14af5a585"
+        },
+        {
+          "id": "qwen3_5_2b_042",
+          "fichier": "qwen3_5_2b.part041.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part041.bin",
+          "tailleBytes": 26214400,
+          "sha256": "0089e916455c7f80fc3a7e369762dc9e4e93e83cee1624f4681d8691c35f69af"
+        },
+        {
+          "id": "qwen3_5_2b_043",
+          "fichier": "qwen3_5_2b.part042.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part042.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d8b242e654b3cc757ce0602938c4e99dbebefe21acd0bee2cc282e7989c0befa"
+        },
+        {
+          "id": "qwen3_5_2b_044",
+          "fichier": "qwen3_5_2b.part043.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part043.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d608beb953a8b4d9867f55c57adfd48c5f143d1845d971ac5f45de94fae63539"
+        },
+        {
+          "id": "qwen3_5_2b_045",
+          "fichier": "qwen3_5_2b.part044.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part044.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6a3432354b20aa7d063f64189185ea14bdeb378b9b8d4456a04b32a629f12d7d"
+        },
+        {
+          "id": "qwen3_5_2b_046",
+          "fichier": "qwen3_5_2b.part045.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part045.bin",
+          "tailleBytes": 26214400,
+          "sha256": "2806e55ed99e5b34ae28c1008a10e4464b461c2e4140ea66d919533feb9c144a"
+        },
+        {
+          "id": "qwen3_5_2b_047",
+          "fichier": "qwen3_5_2b.part046.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part046.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a8f0a5cc0ac7651ace9e3f162883154197731d36433b3f2b771f7f92dc2a74bf"
+        },
+        {
+          "id": "qwen3_5_2b_048",
+          "fichier": "qwen3_5_2b.part047.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part047.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d23ee87fcd50ea399b73e51c5f5913042c9594798e0355426fdb3bbcf1b7284e"
+        },
+        {
+          "id": "qwen3_5_2b_049",
+          "fichier": "qwen3_5_2b.part048.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part048.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6bb801857d7fcd39b2101896e9ebf3ef9b94396c5752df71ee8869755f45b4ce"
+        },
+        {
+          "id": "qwen3_5_2b_050",
+          "fichier": "qwen3_5_2b.part049.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part049.bin",
+          "tailleBytes": 26214400,
+          "sha256": "8095d0cdce06fda8e4b1c6cb89cccbf5e3daaf152d2621e85f8abcef0ff7aeb4"
+        },
+        {
+          "id": "qwen3_5_2b_051",
+          "fichier": "qwen3_5_2b.part050.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part050.bin",
+          "tailleBytes": 26214400,
+          "sha256": "48bab7e1559063fd36f2f75a51c5b467f13e103a1c67e8d8d72d5c514855a9c5"
+        },
+        {
+          "id": "qwen3_5_2b_052",
+          "fichier": "qwen3_5_2b.part051.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part051.bin",
+          "tailleBytes": 26214400,
+          "sha256": "fd82072029a6221f246c9c64f4ce0b097c3c5645a1e44bbe6a91e934b8562230"
+        },
+        {
+          "id": "qwen3_5_2b_053",
+          "fichier": "qwen3_5_2b.part052.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part052.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6d78e011e9dd4a06901f2112f8e42bc1b094ea9be30a76b4305247e9abe7b226"
+        },
+        {
+          "id": "qwen3_5_2b_054",
+          "fichier": "qwen3_5_2b.part053.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part053.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f2e1444ada1c2882bcfea2298bb9d1c614b6096c381d47f997a792e859167a45"
+        },
+        {
+          "id": "qwen3_5_2b_055",
+          "fichier": "qwen3_5_2b.part054.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part054.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b20bfb33a55cd6a35d6ad738f19c9f11f5b69c32632b575407e933df0ab0645f"
+        },
+        {
+          "id": "qwen3_5_2b_056",
+          "fichier": "qwen3_5_2b.part055.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part055.bin",
+          "tailleBytes": 26214400,
+          "sha256": "bb2b67b87ae6d9a6d756f39946ad40ab62fb3cc40e845c05bf67b96e8d4ddea4"
+        },
+        {
+          "id": "qwen3_5_2b_057",
+          "fichier": "qwen3_5_2b.part056.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part056.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a44dde6fbbda8d7c1866648dc4b5d5a9f7d465bf3aeaae814434a9ef8a016c70"
+        },
+        {
+          "id": "qwen3_5_2b_058",
+          "fichier": "qwen3_5_2b.part057.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part057.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6ec02a7b3346b9abf0816c44547c253a745ef6355b12f2f1023f2a98fe2c6e29"
+        },
+        {
+          "id": "qwen3_5_2b_059",
+          "fichier": "qwen3_5_2b.part058.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part058.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a3547f6b1a2745b4b34a0db573453899ecc90ed7a089aef836869e15b362af16"
+        },
+        {
+          "id": "qwen3_5_2b_060",
+          "fichier": "qwen3_5_2b.part059.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part059.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5ced1653055faddf88dd2e3ce2e0bd5673adeb8cac87da107311d3a6d6ef0320"
+        },
+        {
+          "id": "qwen3_5_2b_061",
+          "fichier": "qwen3_5_2b.part060.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part060.bin",
+          "tailleBytes": 26214400,
+          "sha256": "86d7058a5e2fc22c8f4606d8a40f2e35d6767869ccf1279ff9fcc9f5d4e7f156"
+        },
+        {
+          "id": "qwen3_5_2b_062",
+          "fichier": "qwen3_5_2b.part061.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-2b-v1/qwen3_5_2b.part061.bin",
+          "tailleBytes": 2355200,
+          "sha256": "8e61151b76980dbe9e8dd7095db79ed0ec51fb06f5db8af605a2d2063a45b8e7"
+        }
+      ]
+    },
+    "qwen3_5_4b": {
+      "id": "qwen3_5_4b",
+      "categorie": "principal",
+      "niveau": "4b",
+      "licence": "Apache-2.0",
+      "source": "onnx-community/Qwen3.5-4B-ONNX",
+      "releaseTag": "model-qwen35-4b-v1",
+      "multimodal": true,
+      "aLaDemandeUniquement": false,
+      "totalBytes": 3021465600,
+      "morceaux": [
+        {
+          "id": "qwen3_5_4b_001",
+          "fichier": "qwen3_5_4b.part000.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part000.bin",
+          "tailleBytes": 26214400,
+          "sha256": "bf5fe069b89a6b86efd7fef8a5685dd56669410c4684371746f5b66a1e451150"
+        },
+        {
+          "id": "qwen3_5_4b_002",
+          "fichier": "qwen3_5_4b.part001.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part001.bin",
+          "tailleBytes": 26214400,
+          "sha256": "3cb501ac121b9f7c3effc54b924f48439605535ca01ee4b9707d0a8a465016a4"
+        },
+        {
+          "id": "qwen3_5_4b_003",
+          "fichier": "qwen3_5_4b.part002.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part002.bin",
+          "tailleBytes": 26214400,
+          "sha256": "71077892713b994db3b16a063fec062ad565a86089012053f9cd187d55362f83"
+        },
+        {
+          "id": "qwen3_5_4b_004",
+          "fichier": "qwen3_5_4b.part003.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part003.bin",
+          "tailleBytes": 26214400,
+          "sha256": "cc9001a778791057a6b6f0314ca4b0475200ac74a86ab3eb024d4342ee05be1b"
+        },
+        {
+          "id": "qwen3_5_4b_005",
+          "fichier": "qwen3_5_4b.part004.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part004.bin",
+          "tailleBytes": 26214400,
+          "sha256": "1468a34f3e4565ee0f9549b14d74b088740cfae22bbc54a0615271e89bf5d3a2"
+        },
+        {
+          "id": "qwen3_5_4b_006",
+          "fichier": "qwen3_5_4b.part005.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part005.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d73edaea797e6b4895982baee9a3ec1d144e3a9c15494384e67599c3d49cc622"
+        },
+        {
+          "id": "qwen3_5_4b_007",
+          "fichier": "qwen3_5_4b.part006.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part006.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f355bf1896a08cb87a7bf87cdd2875847cd0edd40e539400a46f36ee9ad50391"
+        },
+        {
+          "id": "qwen3_5_4b_008",
+          "fichier": "qwen3_5_4b.part007.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part007.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ed606a9a8be728bdc2eac6f77af17f1fa78c98398922fcee5429fe7e6cd7d766"
+        },
+        {
+          "id": "qwen3_5_4b_009",
+          "fichier": "qwen3_5_4b.part008.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part008.bin",
+          "tailleBytes": 26214400,
+          "sha256": "eca7fcd2d0afb9d6c9ff0e9b43d3bcbf6667f7525354dc19cef709a1dcc237f3"
+        },
+        {
+          "id": "qwen3_5_4b_010",
+          "fichier": "qwen3_5_4b.part009.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part009.bin",
+          "tailleBytes": 26214400,
+          "sha256": "bec4d0fcda34112568236df5e94e31001b596c32e9cb32d0f3544f07a88e8826"
+        },
+        {
+          "id": "qwen3_5_4b_011",
+          "fichier": "qwen3_5_4b.part010.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part010.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9e34a4009f4d18afcb9a63d69077e999a226366d0f55b8819e606001227837da"
+        },
+        {
+          "id": "qwen3_5_4b_012",
+          "fichier": "qwen3_5_4b.part011.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part011.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a72b2564637eb2eb78055a3402df2e45edf298be15b16a41fbf98b4fdb1cca77"
+        },
+        {
+          "id": "qwen3_5_4b_013",
+          "fichier": "qwen3_5_4b.part012.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part012.bin",
+          "tailleBytes": 26214400,
+          "sha256": "7eb4f8801c3592f61f13aee5c9548da8c880eb8feca9567bf4ba7d31635c8447"
+        },
+        {
+          "id": "qwen3_5_4b_014",
+          "fichier": "qwen3_5_4b.part013.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part013.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6e6400a14196661133e398650fa84ae24ab755b5fcb5b3ca9f01f222f55be6f2"
+        },
+        {
+          "id": "qwen3_5_4b_015",
+          "fichier": "qwen3_5_4b.part014.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part014.bin",
+          "tailleBytes": 26214400,
+          "sha256": "4b591cb550a7582217fa98bddc16a5e8fe3c0bc04b3b3a795b6c07e3de8a872c"
+        },
+        {
+          "id": "qwen3_5_4b_016",
+          "fichier": "qwen3_5_4b.part015.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part015.bin",
+          "tailleBytes": 26214400,
+          "sha256": "07ee2388d966bd775ef62077c7b8cb8c851d49b0fd87ffd2c10c87d835510990"
+        },
+        {
+          "id": "qwen3_5_4b_017",
+          "fichier": "qwen3_5_4b.part016.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part016.bin",
+          "tailleBytes": 26214400,
+          "sha256": "fc3f61bcaacb96d00991c7e3a9d1208d55d6b2626259568cd9d7cbc17f994149"
+        },
+        {
+          "id": "qwen3_5_4b_018",
+          "fichier": "qwen3_5_4b.part017.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part017.bin",
+          "tailleBytes": 26214400,
+          "sha256": "854317eb1092088fa99766cdebd3cc621fcda2fb27287ce97cc71d733f4f7c19"
+        },
+        {
+          "id": "qwen3_5_4b_019",
+          "fichier": "qwen3_5_4b.part018.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part018.bin",
+          "tailleBytes": 26214400,
+          "sha256": "77941d5008c693afef3f5456453efe2ab4d0777f1910e74fdd62f3672c10ca94"
+        },
+        {
+          "id": "qwen3_5_4b_020",
+          "fichier": "qwen3_5_4b.part019.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part019.bin",
+          "tailleBytes": 26214400,
+          "sha256": "db8c1f883d71a30aa5f62e1cfbc1189468a98d1c52836c1cb44a3cd462524156"
+        },
+        {
+          "id": "qwen3_5_4b_021",
+          "fichier": "qwen3_5_4b.part020.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part020.bin",
+          "tailleBytes": 26214400,
+          "sha256": "0299f73c3a5d0c5156c6575cd99cc889f861a6ed325d04fdd99ad9bb3f1c7c54"
+        },
+        {
+          "id": "qwen3_5_4b_022",
+          "fichier": "qwen3_5_4b.part021.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part021.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e509fa9086e68fd01ae1a0396db9d53548d9f17203653893f9d0fad628a35575"
+        },
+        {
+          "id": "qwen3_5_4b_023",
+          "fichier": "qwen3_5_4b.part022.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part022.bin",
+          "tailleBytes": 26214400,
+          "sha256": "29fb3eed0f43fa83a4228b88fba231275f67a409e8dd2f58fd97caf19e86790f"
+        },
+        {
+          "id": "qwen3_5_4b_024",
+          "fichier": "qwen3_5_4b.part023.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part023.bin",
+          "tailleBytes": 26214400,
+          "sha256": "1e268cf9a18a06243709e61c12369a6497e7cf951adeafeb3e862fabe1e1453a"
+        },
+        {
+          "id": "qwen3_5_4b_025",
+          "fichier": "qwen3_5_4b.part024.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part024.bin",
+          "tailleBytes": 26214400,
+          "sha256": "29e4b778102e1fd7084acf4326cea729bd2e776e07557bd5db25a9f37edcc467"
+        },
+        {
+          "id": "qwen3_5_4b_026",
+          "fichier": "qwen3_5_4b.part025.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part025.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ef95dfe1b43a7eed7f277b1314980ff6736cbf30dd7f3069e359f1cf7e958b0e"
+        },
+        {
+          "id": "qwen3_5_4b_027",
+          "fichier": "qwen3_5_4b.part026.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part026.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e511ea77d31445b2d2e57c4dd1e51832e6804995efc9fed0cc93133486f33a36"
+        },
+        {
+          "id": "qwen3_5_4b_028",
+          "fichier": "qwen3_5_4b.part027.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part027.bin",
+          "tailleBytes": 26214400,
+          "sha256": "be6269378514429f9755975d6b424e754feeda0822fe614083c607849e97b5d4"
+        },
+        {
+          "id": "qwen3_5_4b_029",
+          "fichier": "qwen3_5_4b.part028.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part028.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6dbf35469f0634adce7e6e195e5906ea01adc631102609a62271f4dc88f230ba"
+        },
+        {
+          "id": "qwen3_5_4b_030",
+          "fichier": "qwen3_5_4b.part029.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part029.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9e27ca2c2d9bcdfb3c9c17675fb35ce549b1699f21008cfc290a72d5a48f8865"
+        },
+        {
+          "id": "qwen3_5_4b_031",
+          "fichier": "qwen3_5_4b.part030.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part030.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b7efb8056567bdd6079a2389782eda1efd1aa2846f1867d738edcdefddd04020"
+        },
+        {
+          "id": "qwen3_5_4b_032",
+          "fichier": "qwen3_5_4b.part031.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part031.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9fcaa1a3e0342384ebac0043dc4fa52a5ddc45956617ac120b3f54ed6774fa7d"
+        },
+        {
+          "id": "qwen3_5_4b_033",
+          "fichier": "qwen3_5_4b.part032.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part032.bin",
+          "tailleBytes": 26214400,
+          "sha256": "022ce684c264522263268dbe875fc0cbc5e8f14ce9b6d526b094842d7ebc846e"
+        },
+        {
+          "id": "qwen3_5_4b_034",
+          "fichier": "qwen3_5_4b.part033.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part033.bin",
+          "tailleBytes": 26214400,
+          "sha256": "4c88e4b55b87054d1d78581606dd1a3a3214dc172a4badc81cde25d1a798738f"
+        },
+        {
+          "id": "qwen3_5_4b_035",
+          "fichier": "qwen3_5_4b.part034.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part034.bin",
+          "tailleBytes": 26214400,
+          "sha256": "97ac8c84c41c35df8dd89c9e4a5b23123e1eae509cdf5b853cedbdd6fe02e381"
+        },
+        {
+          "id": "qwen3_5_4b_036",
+          "fichier": "qwen3_5_4b.part035.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part035.bin",
+          "tailleBytes": 26214400,
+          "sha256": "1f1b336e7b7fd9746f2d1b6f52354b9aaea95bfcc1ac0e2fc09c22fb486d0859"
+        },
+        {
+          "id": "qwen3_5_4b_037",
+          "fichier": "qwen3_5_4b.part036.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part036.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f140740d0f7543e639afe713041e5a694baae7f2393ed0b941ff4ff04c87af68"
+        },
+        {
+          "id": "qwen3_5_4b_038",
+          "fichier": "qwen3_5_4b.part037.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part037.bin",
+          "tailleBytes": 26214400,
+          "sha256": "2d1e74617ddb3ec10256879a4ab26c1f4ea755a24c0d5627a2668f9eca9bd91d"
+        },
+        {
+          "id": "qwen3_5_4b_039",
+          "fichier": "qwen3_5_4b.part038.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part038.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d5ca56cceb9d7645de09e94d9fe608694a66173fa2c3f01f39dde44f0119e078"
+        },
+        {
+          "id": "qwen3_5_4b_040",
+          "fichier": "qwen3_5_4b.part039.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part039.bin",
+          "tailleBytes": 26214400,
+          "sha256": "81502627518222b4dbce52c5f3463aded77472036ed3e597b2c41d69067e86c1"
+        },
+        {
+          "id": "qwen3_5_4b_041",
+          "fichier": "qwen3_5_4b.part040.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part040.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e6ffc1171ae05042fc7bd2fd3db3068995dd97dd8a3c794043fb354158a510b3"
+        },
+        {
+          "id": "qwen3_5_4b_042",
+          "fichier": "qwen3_5_4b.part041.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part041.bin",
+          "tailleBytes": 26214400,
+          "sha256": "51be1b5929403ee0d04f0dc7cfbc67a7bebd96b2a9e5159401f8cd0062a04b1d"
+        },
+        {
+          "id": "qwen3_5_4b_043",
+          "fichier": "qwen3_5_4b.part042.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part042.bin",
+          "tailleBytes": 26214400,
+          "sha256": "1139926f6eca5097ba34217b623865ba84898daef1d6b64b4ff364b3b8eab248"
+        },
+        {
+          "id": "qwen3_5_4b_044",
+          "fichier": "qwen3_5_4b.part043.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part043.bin",
+          "tailleBytes": 26214400,
+          "sha256": "59500ea9f5ecb571866b393106b8a7714612a6310f7e8ce9aeb80c6c8a64d93e"
+        },
+        {
+          "id": "qwen3_5_4b_045",
+          "fichier": "qwen3_5_4b.part044.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part044.bin",
+          "tailleBytes": 26214400,
+          "sha256": "4a37a097c5f2efa5edfc03af26e7ed70f2cf3a9470188190e174703f8f1caa57"
+        },
+        {
+          "id": "qwen3_5_4b_046",
+          "fichier": "qwen3_5_4b.part045.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part045.bin",
+          "tailleBytes": 26214400,
+          "sha256": "35365818e0195c000f760452c5b6610c67a5ede792dcad129390783ca04af8e8"
+        },
+        {
+          "id": "qwen3_5_4b_047",
+          "fichier": "qwen3_5_4b.part046.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part046.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5856d5d2b5a15a23f7ca87b29007925fe6b8734441021172d54707c3ab5fa6aa"
+        },
+        {
+          "id": "qwen3_5_4b_048",
+          "fichier": "qwen3_5_4b.part047.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part047.bin",
+          "tailleBytes": 26214400,
+          "sha256": "346a233f4bf8aec29c75812033a4ff78a29c9703444bd2b3f584ad172b3e887c"
+        },
+        {
+          "id": "qwen3_5_4b_049",
+          "fichier": "qwen3_5_4b.part048.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part048.bin",
+          "tailleBytes": 26214400,
+          "sha256": "dc9769de76ee8b1f04bc928290ab915965e09f24c1ab5511bff7cb7a9b662ab0"
+        },
+        {
+          "id": "qwen3_5_4b_050",
+          "fichier": "qwen3_5_4b.part049.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part049.bin",
+          "tailleBytes": 26214400,
+          "sha256": "7679548bf7edd85079a4019d97f8c31825e5aeb5e10e6db6e411a3d596d551ca"
+        },
+        {
+          "id": "qwen3_5_4b_051",
+          "fichier": "qwen3_5_4b.part050.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part050.bin",
+          "tailleBytes": 26214400,
+          "sha256": "4d857ee0d6001af299f6e92b1c9565a6cdfe1a9c97d52cb936de5766b4edf7b7"
+        },
+        {
+          "id": "qwen3_5_4b_052",
+          "fichier": "qwen3_5_4b.part051.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part051.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f1157507e285779263b21457267c818d8302f7515cac8f944f2fa56bd0837990"
+        },
+        {
+          "id": "qwen3_5_4b_053",
+          "fichier": "qwen3_5_4b.part052.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part052.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ec32f3c9910ad6c5053605007ebaa83fe63bef16dcb7f46e1ec5951304314fd8"
+        },
+        {
+          "id": "qwen3_5_4b_054",
+          "fichier": "qwen3_5_4b.part053.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part053.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9170e7b7b719a8080ad40c319e3335c5f5f6644b58459111efca539e4bcbe778"
+        },
+        {
+          "id": "qwen3_5_4b_055",
+          "fichier": "qwen3_5_4b.part054.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part054.bin",
+          "tailleBytes": 26214400,
+          "sha256": "90c3a15e36b711bdfcda7221986dbda0fd24b735d822a7d00be5e14846c562d4"
+        },
+        {
+          "id": "qwen3_5_4b_056",
+          "fichier": "qwen3_5_4b.part055.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part055.bin",
+          "tailleBytes": 26214400,
+          "sha256": "aa02b0bd6cb35ca5f9bf1f427ab1ea401a6ca75c5f67e43aa76c5d7e87c48845"
+        },
+        {
+          "id": "qwen3_5_4b_057",
+          "fichier": "qwen3_5_4b.part056.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part056.bin",
+          "tailleBytes": 26214400,
+          "sha256": "97e575a8ddf909053b5e48654dee17543a4a55976fcef6eb24fef276c8b72e06"
+        },
+        {
+          "id": "qwen3_5_4b_058",
+          "fichier": "qwen3_5_4b.part057.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part057.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a73aeb686d4af459dded4710fc2be43473a69f56c5a34280da83aae0b739622b"
+        },
+        {
+          "id": "qwen3_5_4b_059",
+          "fichier": "qwen3_5_4b.part058.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part058.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6258f126ed21f4344bb250042398f1756721ffebc0a0e73cc1da217a0f17f20b"
+        },
+        {
+          "id": "qwen3_5_4b_060",
+          "fichier": "qwen3_5_4b.part059.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part059.bin",
+          "tailleBytes": 26214400,
+          "sha256": "430267f53380ddb15b43878e0e7b0e4dfa7ac0239dc4df5c70b56d31c28b15fd"
+        },
+        {
+          "id": "qwen3_5_4b_061",
+          "fichier": "qwen3_5_4b.part060.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part060.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6baee0606f654c52930753ccc1fb1b6126f581df57523fee8ef6d75c5d299fe5"
+        },
+        {
+          "id": "qwen3_5_4b_062",
+          "fichier": "qwen3_5_4b.part061.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part061.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5c39f12530ef7f44054f770d8d5afd707d080be2b3d2107496207d9bf12d5e2e"
+        },
+        {
+          "id": "qwen3_5_4b_063",
+          "fichier": "qwen3_5_4b.part062.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part062.bin",
+          "tailleBytes": 26214400,
+          "sha256": "dc8017f9bbc2f6f39e4c322769c9246da22f7352ff5bf44c7e0fb13b812c66d8"
+        },
+        {
+          "id": "qwen3_5_4b_064",
+          "fichier": "qwen3_5_4b.part063.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part063.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5807ec46d66a374dc19e4b2842b03caa37e76f72b6ba1d9725cd1a2c091a4799"
+        },
+        {
+          "id": "qwen3_5_4b_065",
+          "fichier": "qwen3_5_4b.part064.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part064.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ca4b092487a0aa2d21deee6843ed2dce9bb9ef38373cda0cdc35464379477126"
+        },
+        {
+          "id": "qwen3_5_4b_066",
+          "fichier": "qwen3_5_4b.part065.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part065.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6bd9ebf169228578cdbcb6b54f8c4004e35c00e7f70e9854c3a1461935dd2fde"
+        },
+        {
+          "id": "qwen3_5_4b_067",
+          "fichier": "qwen3_5_4b.part066.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part066.bin",
+          "tailleBytes": 26214400,
+          "sha256": "63201505ac712c19cbcb31665bbd5b0ca573534b06fabef3d6192a433b5ff694"
+        },
+        {
+          "id": "qwen3_5_4b_068",
+          "fichier": "qwen3_5_4b.part067.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part067.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c5e2823ddae6f115ce7984f2b3e94413fc939bcb16cedf6f0804d42dfb54e3a3"
+        },
+        {
+          "id": "qwen3_5_4b_069",
+          "fichier": "qwen3_5_4b.part068.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part068.bin",
+          "tailleBytes": 26214400,
+          "sha256": "96f5167a3771430ebae3aab393a209d6368938403c346979bfbd8ee13e87e3b3"
+        },
+        {
+          "id": "qwen3_5_4b_070",
+          "fichier": "qwen3_5_4b.part069.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part069.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d06442636675639c39c88cd95c3337296a1ced0e3dfba84b1a8570caf3233273"
+        },
+        {
+          "id": "qwen3_5_4b_071",
+          "fichier": "qwen3_5_4b.part070.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part070.bin",
+          "tailleBytes": 26214400,
+          "sha256": "07d2aa075fd5ce2f2b1e6bba20f666448ba6d5672780baf31632e78ee3f46b93"
+        },
+        {
+          "id": "qwen3_5_4b_072",
+          "fichier": "qwen3_5_4b.part071.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part071.bin",
+          "tailleBytes": 26214400,
+          "sha256": "09bdb1680585491d98c9acad4fc3b26f643198065bd3543ac922a1d14307601b"
+        },
+        {
+          "id": "qwen3_5_4b_073",
+          "fichier": "qwen3_5_4b.part072.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part072.bin",
+          "tailleBytes": 26214400,
+          "sha256": "154975dad729d105ba368c4f45844e84dfd8c579eb16b289e48124ee0693b922"
+        },
+        {
+          "id": "qwen3_5_4b_074",
+          "fichier": "qwen3_5_4b.part073.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part073.bin",
+          "tailleBytes": 26214400,
+          "sha256": "86fa11dba6652d55db1294d829f8ecbab4df5f03a0787786bf28ee7d88c219c4"
+        },
+        {
+          "id": "qwen3_5_4b_075",
+          "fichier": "qwen3_5_4b.part074.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part074.bin",
+          "tailleBytes": 26214400,
+          "sha256": "2827a7abc662da3f14e2b7b5d5a8ad23ba88c861a689f0caec9600792a4cf952"
+        },
+        {
+          "id": "qwen3_5_4b_076",
+          "fichier": "qwen3_5_4b.part075.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part075.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a4a4eb07c7322f33a5f8855720c6102bfd09b70ccfc7fffd2b57f5fbd752915d"
+        },
+        {
+          "id": "qwen3_5_4b_077",
+          "fichier": "qwen3_5_4b.part076.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part076.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e4881b7a924574ee300dd8adccf02b7dbfee8fe050810df8bae85368da3afb6b"
+        },
+        {
+          "id": "qwen3_5_4b_078",
+          "fichier": "qwen3_5_4b.part077.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part077.bin",
+          "tailleBytes": 26214400,
+          "sha256": "57dc9cb1f6481e0b1356aec815a16c32cfc23eb1f700744d562603a01dece9cb"
+        },
+        {
+          "id": "qwen3_5_4b_079",
+          "fichier": "qwen3_5_4b.part078.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part078.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c15b961cb5c444d3b8a24d9382029a49283600925b6a52c9ee9f40451c9b8aea"
+        },
+        {
+          "id": "qwen3_5_4b_080",
+          "fichier": "qwen3_5_4b.part079.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part079.bin",
+          "tailleBytes": 26214400,
+          "sha256": "518d00179d4079964572e3219b943452a3c0074ca1bdfd75f61994504e3ab553"
+        },
+        {
+          "id": "qwen3_5_4b_081",
+          "fichier": "qwen3_5_4b.part080.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part080.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e30f1818000bc53cf019e1b63c9e8a3c53c8e6d320b46e96558b12ad6c99b4b1"
+        },
+        {
+          "id": "qwen3_5_4b_082",
+          "fichier": "qwen3_5_4b.part081.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part081.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a8e42743f0442181b9ebc2f38c8a5af8b20a58f49cf352b4d323a439859b7d2e"
+        },
+        {
+          "id": "qwen3_5_4b_083",
+          "fichier": "qwen3_5_4b.part082.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part082.bin",
+          "tailleBytes": 26214400,
+          "sha256": "43ce21887b4819c90372a49cc70dacbeee4d92513e7384b830f650990c15cd3c"
+        },
+        {
+          "id": "qwen3_5_4b_084",
+          "fichier": "qwen3_5_4b.part083.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part083.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c8ef9dbcd712dc739bc68d512d600ddcc5fe91bdebe9a9bcd4359ff1fa61001d"
+        },
+        {
+          "id": "qwen3_5_4b_085",
+          "fichier": "qwen3_5_4b.part084.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part084.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e23b4608e99ce9c9ed325addcf6930c01ba0ab21f4768d3ae1d4e83b5aa1c873"
+        },
+        {
+          "id": "qwen3_5_4b_086",
+          "fichier": "qwen3_5_4b.part085.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part085.bin",
+          "tailleBytes": 26214400,
+          "sha256": "93da27e22e3b68f25fcd2f09e3c0fa0fcac106d125063d1afad5e1860fb3d8dc"
+        },
+        {
+          "id": "qwen3_5_4b_087",
+          "fichier": "qwen3_5_4b.part086.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part086.bin",
+          "tailleBytes": 26214400,
+          "sha256": "4926b1352b9efa1dc8c1159e0d567c528cc21f07bb751799f1b116cba7b84d89"
+        },
+        {
+          "id": "qwen3_5_4b_088",
+          "fichier": "qwen3_5_4b.part087.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part087.bin",
+          "tailleBytes": 26214400,
+          "sha256": "0afed3b769803ed298adc28d04f0531d71ce423075e060801372960d7b7ae644"
+        },
+        {
+          "id": "qwen3_5_4b_089",
+          "fichier": "qwen3_5_4b.part088.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part088.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d52ff9210e9f9307cb9979068df8f1bffb7bc1b991ad6a6f90ea72d819842cf7"
+        },
+        {
+          "id": "qwen3_5_4b_090",
+          "fichier": "qwen3_5_4b.part089.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part089.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ec1045f187f4a3d9ca4b5010d80741baaa871e07603f63e899747e6cf86b9ce7"
+        },
+        {
+          "id": "qwen3_5_4b_091",
+          "fichier": "qwen3_5_4b.part090.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part090.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f65ae1e6f75ee863369a8448fbbb9ae2133e0b7a74e51caf4d99c4de6d826553"
+        },
+        {
+          "id": "qwen3_5_4b_092",
+          "fichier": "qwen3_5_4b.part091.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part091.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5fc34e658bd48e39472f727d8c694d34734395c5b75210fbc34629330543a8d1"
+        },
+        {
+          "id": "qwen3_5_4b_093",
+          "fichier": "qwen3_5_4b.part092.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part092.bin",
+          "tailleBytes": 26214400,
+          "sha256": "701d282053e81540f5e8771ae43afa8574d3d59f9be7fc60b2224497c0016a91"
+        },
+        {
+          "id": "qwen3_5_4b_094",
+          "fichier": "qwen3_5_4b.part093.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part093.bin",
+          "tailleBytes": 26214400,
+          "sha256": "0a1bc800953c6afd8b63b7ba8f3a240e7c796ba9ccaf636a235ff87078898494"
+        },
+        {
+          "id": "qwen3_5_4b_095",
+          "fichier": "qwen3_5_4b.part094.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part094.bin",
+          "tailleBytes": 26214400,
+          "sha256": "3d55c160ec8f3942d41851d429342ed3d888a7894e0dfb9fd97efa93a3f7bab4"
+        },
+        {
+          "id": "qwen3_5_4b_096",
+          "fichier": "qwen3_5_4b.part095.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part095.bin",
+          "tailleBytes": 26214400,
+          "sha256": "8f3913bef809dcbadea1dbf83e9e92029c8f177e31784e4d70b1cc379c5d64f4"
+        },
+        {
+          "id": "qwen3_5_4b_097",
+          "fichier": "qwen3_5_4b.part096.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part096.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c86972186ff904003d146a26f46c3248b1df00771a474f98ce515631b7bf1174"
+        },
+        {
+          "id": "qwen3_5_4b_098",
+          "fichier": "qwen3_5_4b.part097.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part097.bin",
+          "tailleBytes": 26214400,
+          "sha256": "05cfc7c6e88eac58815d21efe49b8f383f60cd4263292013753528a3bcf87a60"
+        },
+        {
+          "id": "qwen3_5_4b_099",
+          "fichier": "qwen3_5_4b.part098.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part098.bin",
+          "tailleBytes": 26214400,
+          "sha256": "7859336aa810ab3427804e5153f15582e0277ae293777dff334225b576d3a194"
+        },
+        {
+          "id": "qwen3_5_4b_100",
+          "fichier": "qwen3_5_4b.part099.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part099.bin",
+          "tailleBytes": 26214400,
+          "sha256": "bb8702021a995498ab8b15e53480a4257c25ea9d3cb31daccd7ee30ef2a01e07"
+        },
+        {
+          "id": "qwen3_5_4b_101",
+          "fichier": "qwen3_5_4b.part100.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part100.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6603ee07f835e7d2bdce723d6c718607092288f26de18b16846f1f41cb637420"
+        },
+        {
+          "id": "qwen3_5_4b_102",
+          "fichier": "qwen3_5_4b.part101.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part101.bin",
+          "tailleBytes": 26214400,
+          "sha256": "225dda592564a77acc78299219f0e25714bb37df8b5adea10cc19e52415e0886"
+        },
+        {
+          "id": "qwen3_5_4b_103",
+          "fichier": "qwen3_5_4b.part102.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part102.bin",
+          "tailleBytes": 26214400,
+          "sha256": "4f80d261e40540acf26ac4a44b6742e161df16434d65a4b5b9df237d62b16c7c"
+        },
+        {
+          "id": "qwen3_5_4b_104",
+          "fichier": "qwen3_5_4b.part103.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part103.bin",
+          "tailleBytes": 26214400,
+          "sha256": "fc0566eeabd2e553c285187cb7ece73f5b988994d354e00a6ce8e85ae7d46687"
+        },
+        {
+          "id": "qwen3_5_4b_105",
+          "fichier": "qwen3_5_4b.part104.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part104.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a602702b9f01438c72063fe1f0511f203469950427cebcf3dd513873db238610"
+        },
+        {
+          "id": "qwen3_5_4b_106",
+          "fichier": "qwen3_5_4b.part105.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part105.bin",
+          "tailleBytes": 26214400,
+          "sha256": "888cc8fa9d0584867e24265507c723f2f9dce5e117a589da2f9717b0191de9d3"
+        },
+        {
+          "id": "qwen3_5_4b_107",
+          "fichier": "qwen3_5_4b.part106.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part106.bin",
+          "tailleBytes": 26214400,
+          "sha256": "16c7d7d10f0add5cbff815476d88847e667722e9073b635839d52c801ef8a18a"
+        },
+        {
+          "id": "qwen3_5_4b_108",
+          "fichier": "qwen3_5_4b.part107.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part107.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f5818658c36148f3f66c7a8d44ea8ac748334db4423312002e96bc36ed98c5af"
+        },
+        {
+          "id": "qwen3_5_4b_109",
+          "fichier": "qwen3_5_4b.part108.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part108.bin",
+          "tailleBytes": 26214400,
+          "sha256": "76fd44385b2c5b6cc9e4e0f84d3b3ac39b3193ef6932fb7ff91ffbf7a8915cc4"
+        },
+        {
+          "id": "qwen3_5_4b_110",
+          "fichier": "qwen3_5_4b.part109.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part109.bin",
+          "tailleBytes": 26214400,
+          "sha256": "aed72a99c4c025e7816dd668045cf30c91314b4720111570094f9ee1534f3c59"
+        },
+        {
+          "id": "qwen3_5_4b_111",
+          "fichier": "qwen3_5_4b.part110.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part110.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d1747bfd51e066bf61cd716ba9b8ecc74d4d50fe800796955000c09a25404ee2"
+        },
+        {
+          "id": "qwen3_5_4b_112",
+          "fichier": "qwen3_5_4b.part111.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part111.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d3be53ea13ef77f84016c6bb4b47fd8243d96efc351f0deee2dae771605a28b7"
+        },
+        {
+          "id": "qwen3_5_4b_113",
+          "fichier": "qwen3_5_4b.part112.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part112.bin",
+          "tailleBytes": 26214400,
+          "sha256": "10386c7f0135e98085c015291be5ffe3c7dbedff511e2345d768f4b581550897"
+        },
+        {
+          "id": "qwen3_5_4b_114",
+          "fichier": "qwen3_5_4b.part113.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part113.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d608ee1bc59761723de012f6998bcf6046166641493b0095ccce90f54cc0a2cf"
+        },
+        {
+          "id": "qwen3_5_4b_115",
+          "fichier": "qwen3_5_4b.part114.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part114.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b1b8d6366ca6a9544f7deaed6ca06424408d1d34286e91d8d5fa35b4a055b6fd"
+        },
+        {
+          "id": "qwen3_5_4b_116",
+          "fichier": "qwen3_5_4b.part115.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-4b-v1/qwen3_5_4b.part115.bin",
+          "tailleBytes": 6809600,
+          "sha256": "1639f33ec7539fd116af7b51e32b8541262427b5cbf4283eeae6722ffe519767"
+        }
+      ]
+    },
+    "qwen3_5_9b": {
+      "id": "qwen3_5_9b",
+      "categorie": "principal",
+      "niveau": "9b",
+      "licence": "Apache-2.0",
+      "source": "onnx-community/Qwen3.5-9B-Onnx",
+      "releaseTag": "model-qwen35-9b-v1",
+      "multimodal": true,
+      "aLaDemandeUniquement": false,
+      "totalBytes": 19998720,
+      "morceaux": [
+        {
+          "id": "qwen3_5_9b_001",
+          "fichier": "qwen3_5_9b.part000.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-qwen35-9b-v1/qwen3_5_9b.part000.bin",
+          "tailleBytes": 19998720,
+          "sha256": "c6a2006d8a55d91e50d39c8c2d309b99a34b1e6bb71358c181aac9bcd90ca210"
+        }
+      ]
+    },
+    "whisper_base": {
+      "id": "whisper_base",
+      "categorie": "ecoute",
+      "niveau": "base",
+      "licence": "MIT",
+      "source": "onnx-community/whisper-base",
+      "releaseTag": "model-whisper-base-v1",
+      "multimodal": false,
+      "aLaDemandeUniquement": false,
+      "totalBytes": 184596480,
+      "morceaux": [
+        {
+          "id": "whisper_base_001",
+          "fichier": "whisper_base.part000.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-base-v1/whisper_base.part000.bin",
+          "tailleBytes": 26214400,
+          "sha256": "905b164d399273a11c8c6dc046dfb90a0a87becc5bd1e38b5f25c0af6b4b524c"
+        },
+        {
+          "id": "whisper_base_002",
+          "fichier": "whisper_base.part001.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-base-v1/whisper_base.part001.bin",
+          "tailleBytes": 26214400,
+          "sha256": "17e227124bde4b10e09dd3b0fd1b79da00fe9cade2bd4350e8eb5760a397e871"
+        },
+        {
+          "id": "whisper_base_003",
+          "fichier": "whisper_base.part002.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-base-v1/whisper_base.part002.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5007a9d91c735cdcbf7cf1ab1349b42128fb1c7e3e47323dad4a8b981b1b795e"
+        },
+        {
+          "id": "whisper_base_004",
+          "fichier": "whisper_base.part003.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-base-v1/whisper_base.part003.bin",
+          "tailleBytes": 26214400,
+          "sha256": "3b58b04d1bf370d53c3a7edb515a01543f5ae43da9711727e8c9eed8180111ee"
+        },
+        {
+          "id": "whisper_base_005",
+          "fichier": "whisper_base.part004.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-base-v1/whisper_base.part004.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b734d6085337997d127ac18c2a94791ffd5cece49e5523231ad834b8868603cb"
+        },
+        {
+          "id": "whisper_base_006",
+          "fichier": "whisper_base.part005.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-base-v1/whisper_base.part005.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b041865de86e7ac655e93dfc19a5d08e10cafcdf745295c6a67acb73bcf47637"
+        },
+        {
+          "id": "whisper_base_007",
+          "fichier": "whisper_base.part006.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-base-v1/whisper_base.part006.bin",
+          "tailleBytes": 26214400,
+          "sha256": "aeebf27ace232095ca545d306b1cec3debad87f520d1ebc5d7855f0c0b3800cc"
+        },
+        {
+          "id": "whisper_base_008",
+          "fichier": "whisper_base.part007.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-base-v1/whisper_base.part007.bin",
+          "tailleBytes": 1095680,
+          "sha256": "479272d18dda09db4e257196b5a3cb2a2289731b973ee8c8141324d12af99c13"
+        }
+      ]
+    },
+    "whisper_small": {
+      "id": "whisper_small",
+      "categorie": "ecoute",
+      "niveau": "small",
+      "licence": "MIT",
+      "source": "onnx-community/whisper-small",
+      "releaseTag": "model-whisper-small-v1",
+      "multimodal": false,
+      "aLaDemandeUniquement": false,
+      "totalBytes": 551034880,
+      "morceaux": [
+        {
+          "id": "whisper_small_001",
+          "fichier": "whisper_small.part000.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part000.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5f73938d48fbc937ce7cadd9ce3ae02dfbb01b427def495efba2a80133d1ad70"
+        },
+        {
+          "id": "whisper_small_002",
+          "fichier": "whisper_small.part001.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part001.bin",
+          "tailleBytes": 26214400,
+          "sha256": "079885c0ba746731fd4ce8a38434a113aa85a621e6572887cecd4be4a13205b3"
+        },
+        {
+          "id": "whisper_small_003",
+          "fichier": "whisper_small.part002.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part002.bin",
+          "tailleBytes": 26214400,
+          "sha256": "da37d6bc2674ffa341c0bf1dc780641fca2a6030a5eb2757a89d186baa58b280"
+        },
+        {
+          "id": "whisper_small_004",
+          "fichier": "whisper_small.part003.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part003.bin",
+          "tailleBytes": 26214400,
+          "sha256": "34af97b162230da8fdcb8e966ddd8491336edb994366d436ad0f891af497feab"
+        },
+        {
+          "id": "whisper_small_005",
+          "fichier": "whisper_small.part004.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part004.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5b661d752048bbf95f174baf6db72542c056c1efa9d263173eef72145803f7f4"
+        },
+        {
+          "id": "whisper_small_006",
+          "fichier": "whisper_small.part005.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part005.bin",
+          "tailleBytes": 26214400,
+          "sha256": "db56b518173e2b6536122c9d219e038f8bbd078059e985d9923423f794eb726c"
+        },
+        {
+          "id": "whisper_small_007",
+          "fichier": "whisper_small.part006.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part006.bin",
+          "tailleBytes": 26214400,
+          "sha256": "21feae1eaf0d17a5860555196a1415e698125a2d99eb15a5f5c941dd0e07330b"
+        },
+        {
+          "id": "whisper_small_008",
+          "fichier": "whisper_small.part007.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part007.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ce98439edc9f63f8c90afc57ff6d4a18959491e7cbbf8d3c180eb47a80ca41a3"
+        },
+        {
+          "id": "whisper_small_009",
+          "fichier": "whisper_small.part008.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part008.bin",
+          "tailleBytes": 26214400,
+          "sha256": "cfd9d7e99c2a0587679b5d3aa56ecb64dc7ba5888ce26c17de86e6e06e6cd036"
+        },
+        {
+          "id": "whisper_small_010",
+          "fichier": "whisper_small.part009.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part009.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9e5b5cf6226a7dcc867be215e86bc9b2715ac14cae0e1d8d4dcc40c1fd5c8973"
+        },
+        {
+          "id": "whisper_small_011",
+          "fichier": "whisper_small.part010.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part010.bin",
+          "tailleBytes": 26214400,
+          "sha256": "928616f048c3233578cf99550f1fc11708202ab740534ca0b874dc0d74db5a62"
+        },
+        {
+          "id": "whisper_small_012",
+          "fichier": "whisper_small.part011.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part011.bin",
+          "tailleBytes": 26214400,
+          "sha256": "09a24ec99afe5293f5a1bb17000183f6e1ea8c555fcc4df5e4f9418748d0e2fe"
+        },
+        {
+          "id": "whisper_small_013",
+          "fichier": "whisper_small.part012.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part012.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b9e2a96be79e39e676dfaf4fb1cc8e98a04c78f7186b9f06d99ff575a5260ee2"
+        },
+        {
+          "id": "whisper_small_014",
+          "fichier": "whisper_small.part013.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part013.bin",
+          "tailleBytes": 26214400,
+          "sha256": "865036ae59155ef2b68f72b1fe6a26734117e7c76054d41c50db238fd1cac59a"
+        },
+        {
+          "id": "whisper_small_015",
+          "fichier": "whisper_small.part014.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part014.bin",
+          "tailleBytes": 26214400,
+          "sha256": "995fe6e387ab2a12b487e7b8a4fa0c37a21e807d324cf186289ef730171df44a"
+        },
+        {
+          "id": "whisper_small_016",
+          "fichier": "whisper_small.part015.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part015.bin",
+          "tailleBytes": 26214400,
+          "sha256": "03e4da7eb0fc0af2af02c795ad5817effdd1aedabd8cedf8477d7c57567a23d7"
+        },
+        {
+          "id": "whisper_small_017",
+          "fichier": "whisper_small.part016.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part016.bin",
+          "tailleBytes": 26214400,
+          "sha256": "0a30be89a0020f134f33317a16f8e4357b38db4835f045e249d08187b1e6d468"
+        },
+        {
+          "id": "whisper_small_018",
+          "fichier": "whisper_small.part017.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part017.bin",
+          "tailleBytes": 26214400,
+          "sha256": "70b69919d185933228aeed5b258ea9ec76fe0b060544f5c78f37f80a4639f296"
+        },
+        {
+          "id": "whisper_small_019",
+          "fichier": "whisper_small.part018.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part018.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ce55aa1a7d011fa69d52c0b4b11fac1f66d9fcd1ce01c3da77d76c41197c9840"
+        },
+        {
+          "id": "whisper_small_020",
+          "fichier": "whisper_small.part019.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part019.bin",
+          "tailleBytes": 26214400,
+          "sha256": "085bda4a90f87d46b6c4728f81daa71510b1b8095b092bc160b5bafe2cd88e6f"
+        },
+        {
+          "id": "whisper_small_021",
+          "fichier": "whisper_small.part020.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part020.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f611054a011e69a96f5bb235b9f12d39680643cf05484931d8e8003144c267f5"
+        },
+        {
+          "id": "whisper_small_022",
+          "fichier": "whisper_small.part021.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-whisper-small-v1/whisper_small.part021.bin",
+          "tailleBytes": 532480,
+          "sha256": "eaf2ade8ea91059573e2a292194430566116929cd7ae195e5cb559c9cae32c8e"
+        }
+      ]
+    },
+    "z_image_turbo": {
+      "id": "z_image_turbo",
+      "categorie": "image",
+      "niveau": "pc_puissant",
+      "licence": "Apache-2.0",
+      "source": "webnn/Z-Image-Turbo",
+      "releaseTag": "model-z-image-turbo-v1",
+      "multimodal": false,
+      "aLaDemandeUniquement": true,
+      "totalBytes": 6611937280,
+      "morceaux": [
+        {
+          "id": "z_image_turbo_001",
+          "fichier": "z_image_turbo.part000.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part000.bin",
+          "tailleBytes": 26214400,
+          "sha256": "2022a715a9d50524bdbda8b91d3e3eab377b8fce258cd332d2b94e1fad7b67b3"
+        },
+        {
+          "id": "z_image_turbo_002",
+          "fichier": "z_image_turbo.part001.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part001.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c80da1dccfbfce787658060f8962725f9607cd71581977704d8794741c0a2dba"
+        },
+        {
+          "id": "z_image_turbo_003",
+          "fichier": "z_image_turbo.part002.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part002.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e7c74f2a76bc9966e3e715e582a358b415429a4d6ed0c959f0517d29336304ca"
+        },
+        {
+          "id": "z_image_turbo_004",
+          "fichier": "z_image_turbo.part003.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part003.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f0f7e9be391d99c2a847fff93cacdc2706bfeb13b3604519a07301d890210d28"
+        },
+        {
+          "id": "z_image_turbo_005",
+          "fichier": "z_image_turbo.part004.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part004.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d535c4b3fa562d82fbc42530305faba265eac21b412dd1b91eda9ef7eb79b8f1"
+        },
+        {
+          "id": "z_image_turbo_006",
+          "fichier": "z_image_turbo.part005.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part005.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e4c45b39ffb7b5bd71e9f216b86e83cc94b2c6940441374473334b04ac52966b"
+        },
+        {
+          "id": "z_image_turbo_007",
+          "fichier": "z_image_turbo.part006.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part006.bin",
+          "tailleBytes": 26214400,
+          "sha256": "76721b16efe19ce7b12b198f1bb677ba4af30eee77ce571db21e084a9a6b027c"
+        },
+        {
+          "id": "z_image_turbo_008",
+          "fichier": "z_image_turbo.part007.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part007.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e95531416a598b10df3f2666c4b0920ade4e5329677a858584d330997174da66"
+        },
+        {
+          "id": "z_image_turbo_009",
+          "fichier": "z_image_turbo.part008.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part008.bin",
+          "tailleBytes": 26214400,
+          "sha256": "39f1e83302a7c78cbf765e11baad0f4e26f04763f961d470983ca4d08ce90000"
+        },
+        {
+          "id": "z_image_turbo_010",
+          "fichier": "z_image_turbo.part009.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part009.bin",
+          "tailleBytes": 26214400,
+          "sha256": "0554734f6bb7170b9f27a461b0d7c614f71beb7ea4a2318e439631eaafadd4ab"
+        },
+        {
+          "id": "z_image_turbo_011",
+          "fichier": "z_image_turbo.part010.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part010.bin",
+          "tailleBytes": 26214400,
+          "sha256": "39c90b77e6655880bde29fc0d04ee42af6ea85f56603f65ac60d122684e06a82"
+        },
+        {
+          "id": "z_image_turbo_012",
+          "fichier": "z_image_turbo.part011.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part011.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9bf0f191e7663e5a8b73ca8fc763a07b74076b5d246dda89ab94ef90d5f9fcd3"
+        },
+        {
+          "id": "z_image_turbo_013",
+          "fichier": "z_image_turbo.part012.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part012.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6fccb6e61fb42184a051fbe5f00434fa132c0801bb83dac3b37ffd1b5e181420"
+        },
+        {
+          "id": "z_image_turbo_014",
+          "fichier": "z_image_turbo.part013.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part013.bin",
+          "tailleBytes": 26214400,
+          "sha256": "0cf30dd42c572bb44cd1a61ddb7a58f6766571a6d1d1ea1a9de5835a2558b20d"
+        },
+        {
+          "id": "z_image_turbo_015",
+          "fichier": "z_image_turbo.part014.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part014.bin",
+          "tailleBytes": 26214400,
+          "sha256": "bfedb71ac715255406d28c77b7b5e0a6961270869da8dcc4619127823948c5bc"
+        },
+        {
+          "id": "z_image_turbo_016",
+          "fichier": "z_image_turbo.part015.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part015.bin",
+          "tailleBytes": 26214400,
+          "sha256": "7e1e3fb3ed5b4be3a490a082144765d3ecc98a50be03f4899181aba776e8e15d"
+        },
+        {
+          "id": "z_image_turbo_017",
+          "fichier": "z_image_turbo.part016.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part016.bin",
+          "tailleBytes": 26214400,
+          "sha256": "463c8914f19256a1f6c1b9061a8bf00d43bc35412bcedbdb8d4c7693c0f3aee6"
+        },
+        {
+          "id": "z_image_turbo_018",
+          "fichier": "z_image_turbo.part017.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part017.bin",
+          "tailleBytes": 26214400,
+          "sha256": "fc4868dfe78c766c7d1b295e09532ed0fd128cbc6271e5a7c4b4f1355f2b59c3"
+        },
+        {
+          "id": "z_image_turbo_019",
+          "fichier": "z_image_turbo.part018.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part018.bin",
+          "tailleBytes": 26214400,
+          "sha256": "30b472ab2ff27ef4dff4d53a20e566e03d888458cbb4d5b09f53ae90197c5773"
+        },
+        {
+          "id": "z_image_turbo_020",
+          "fichier": "z_image_turbo.part019.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part019.bin",
+          "tailleBytes": 26214400,
+          "sha256": "2841ff84b241516cad2e63d8f9863b79b2e1c51cf78189db56b5fc4bc6305d2c"
+        },
+        {
+          "id": "z_image_turbo_021",
+          "fichier": "z_image_turbo.part020.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part020.bin",
+          "tailleBytes": 26214400,
+          "sha256": "cef3e1eea84812e3853c32875641e8768e8f7e5bfa19352b565bdc33b0d06920"
+        },
+        {
+          "id": "z_image_turbo_022",
+          "fichier": "z_image_turbo.part021.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part021.bin",
+          "tailleBytes": 26214400,
+          "sha256": "0e0a522afdcc54720c9e92896cb54d9ede2c249f0aaf097f7747fa42b7fb740c"
+        },
+        {
+          "id": "z_image_turbo_023",
+          "fichier": "z_image_turbo.part022.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part022.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b89e0f7c19c517053a544d3f655f48105a5da5e17d0607a8c7ea7c7336a31a51"
+        },
+        {
+          "id": "z_image_turbo_024",
+          "fichier": "z_image_turbo.part023.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part023.bin",
+          "tailleBytes": 26214400,
+          "sha256": "60c00cbc7a3b805ed37ae76759ad9582dcb25d0d75a16e2bfed913125330571a"
+        },
+        {
+          "id": "z_image_turbo_025",
+          "fichier": "z_image_turbo.part024.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part024.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c052c5b7cb325bb4429392090af789d7d17d4fbcd9d3eed7da1d574067a037cf"
+        },
+        {
+          "id": "z_image_turbo_026",
+          "fichier": "z_image_turbo.part025.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part025.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d93a5324e73c4d2445678d2f2c0dc0cb4e01d13ba63ff3f98eed58ba8ea47bb2"
+        },
+        {
+          "id": "z_image_turbo_027",
+          "fichier": "z_image_turbo.part026.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part026.bin",
+          "tailleBytes": 26214400,
+          "sha256": "56a1ec24203bf35a1c9e467dc653292db1b3744ddb0f6328889e170335e27152"
+        },
+        {
+          "id": "z_image_turbo_028",
+          "fichier": "z_image_turbo.part027.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part027.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f23abc7406bb0d9fe5c0716c829266736f47cd71dd14ff61436cacb0e46305ab"
+        },
+        {
+          "id": "z_image_turbo_029",
+          "fichier": "z_image_turbo.part028.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part028.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b724a6997830012ec2eef631142487717d9e57642d1e4f3647d9cc13066f42fe"
+        },
+        {
+          "id": "z_image_turbo_030",
+          "fichier": "z_image_turbo.part029.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part029.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5515da97bf9157ab20ca0b07a097b5ec0a0318be71c90da387b6188621b4b4d4"
+        },
+        {
+          "id": "z_image_turbo_031",
+          "fichier": "z_image_turbo.part030.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part030.bin",
+          "tailleBytes": 26214400,
+          "sha256": "7285261ff4c1e713f8a3a2da8bfabc0c2ffc7380cfe000d679194db6c707d097"
+        },
+        {
+          "id": "z_image_turbo_032",
+          "fichier": "z_image_turbo.part031.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part031.bin",
+          "tailleBytes": 26214400,
+          "sha256": "45dbe195d10ea6353c1c9a6c760314e61fc0002e8954e8bfb71ee069d5b06d0a"
+        },
+        {
+          "id": "z_image_turbo_033",
+          "fichier": "z_image_turbo.part032.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part032.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e0c84d9adb5b221c2260a0b0cdad8a6cf8ecf6822b05cbe39ce71954d04e6b52"
+        },
+        {
+          "id": "z_image_turbo_034",
+          "fichier": "z_image_turbo.part033.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part033.bin",
+          "tailleBytes": 26214400,
+          "sha256": "4eafc027a61e646cd550c10ad98d8a72a82fa38c18e11c8a640d4d47056c1ff7"
+        },
+        {
+          "id": "z_image_turbo_035",
+          "fichier": "z_image_turbo.part034.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part034.bin",
+          "tailleBytes": 26214400,
+          "sha256": "236062703b7257e25cfa3e307d836dadf30c68bd813e9bb822d1352c1751cacd"
+        },
+        {
+          "id": "z_image_turbo_036",
+          "fichier": "z_image_turbo.part035.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part035.bin",
+          "tailleBytes": 26214400,
+          "sha256": "dc03459356748d8e7f64b078458d9b320ebd4f9f0a172cd132c41808e06bb9bf"
+        },
+        {
+          "id": "z_image_turbo_037",
+          "fichier": "z_image_turbo.part036.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part036.bin",
+          "tailleBytes": 26214400,
+          "sha256": "71ead38b57c4a2fa94ef3eeaaccb600d1391aad2611b7ab1259ef4cb01370075"
+        },
+        {
+          "id": "z_image_turbo_038",
+          "fichier": "z_image_turbo.part037.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part037.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f749a3f2f4fc4d8e1198f4d42be42ac4e0ba21400f7598459da4a9c03705f536"
+        },
+        {
+          "id": "z_image_turbo_039",
+          "fichier": "z_image_turbo.part038.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part038.bin",
+          "tailleBytes": 26214400,
+          "sha256": "865f620dd7e513be4dd6229ad421d4c6cb001292a790f5ca51e45dbb6956d0d8"
+        },
+        {
+          "id": "z_image_turbo_040",
+          "fichier": "z_image_turbo.part039.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part039.bin",
+          "tailleBytes": 26214400,
+          "sha256": "cf524f7edc4b1d17d45d44c7a1e55e9445effde26d7b8703870fa9920b961244"
+        },
+        {
+          "id": "z_image_turbo_041",
+          "fichier": "z_image_turbo.part040.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part040.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a37844633d87c7220c9425530f35dd394c5323f719a7315caf8d36e1a2817ee0"
+        },
+        {
+          "id": "z_image_turbo_042",
+          "fichier": "z_image_turbo.part041.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part041.bin",
+          "tailleBytes": 26214400,
+          "sha256": "932dbac6f7fe18d1a19285e1c298d649d239fe216ef6fe165a1412ebe0de5f69"
+        },
+        {
+          "id": "z_image_turbo_043",
+          "fichier": "z_image_turbo.part042.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part042.bin",
+          "tailleBytes": 26214400,
+          "sha256": "2a1fa1f7b5413408c1779386c638099839a9001b3a42d45ac2e9bf348e0bb931"
+        },
+        {
+          "id": "z_image_turbo_044",
+          "fichier": "z_image_turbo.part043.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part043.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b165aa2ef258e982b1e422982dce54a447671017aed1016f1a7d8050efb89843"
+        },
+        {
+          "id": "z_image_turbo_045",
+          "fichier": "z_image_turbo.part044.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part044.bin",
+          "tailleBytes": 26214400,
+          "sha256": "67db9b21ad519debb6885cf44310fdf645a910876732c25b28102120bd6945e9"
+        },
+        {
+          "id": "z_image_turbo_046",
+          "fichier": "z_image_turbo.part045.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part045.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f493023ea37714b4ed26e10414c27d30653ee78edf97b83bb9e84e449937252a"
+        },
+        {
+          "id": "z_image_turbo_047",
+          "fichier": "z_image_turbo.part046.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part046.bin",
+          "tailleBytes": 26214400,
+          "sha256": "98fd71d10cb73fc9b09a52e1ef8e7dbc5a4bf30762e551497fd3b3e9be3c3bb8"
+        },
+        {
+          "id": "z_image_turbo_048",
+          "fichier": "z_image_turbo.part047.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part047.bin",
+          "tailleBytes": 26214400,
+          "sha256": "0eb71fc424e3cd32672b49e5fc9c0c916d1b1417ebe81854fba3e04aa5c21ba7"
+        },
+        {
+          "id": "z_image_turbo_049",
+          "fichier": "z_image_turbo.part048.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part048.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c926a472021ab582c5666e309da0eb31cf18a1181b15c4220707e419d8103d68"
+        },
+        {
+          "id": "z_image_turbo_050",
+          "fichier": "z_image_turbo.part049.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part049.bin",
+          "tailleBytes": 26214400,
+          "sha256": "1314d87d4355f14ffeafd1b42160159df92ab800fbc35125ad5c5e046ce95663"
+        },
+        {
+          "id": "z_image_turbo_051",
+          "fichier": "z_image_turbo.part050.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part050.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a0cd3f02b64343cf2b384e2f97caa34aceab43f98f03b3000919668b1de52cfa"
+        },
+        {
+          "id": "z_image_turbo_052",
+          "fichier": "z_image_turbo.part051.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part051.bin",
+          "tailleBytes": 26214400,
+          "sha256": "cc66952dad484f6e78cdd6d9ce60c1a0f6a646c4d97119e75bc3041fba5b37dd"
+        },
+        {
+          "id": "z_image_turbo_053",
+          "fichier": "z_image_turbo.part052.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part052.bin",
+          "tailleBytes": 26214400,
+          "sha256": "8d3a4c252b47289350f1d69268648a49ca9c4bdffbc47c8cac75096b9cb3f062"
+        },
+        {
+          "id": "z_image_turbo_054",
+          "fichier": "z_image_turbo.part053.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part053.bin",
+          "tailleBytes": 26214400,
+          "sha256": "dc76e23180e199a498fc23022e17b7aaac7f06dcabf2717f2c8354683b0bb22d"
+        },
+        {
+          "id": "z_image_turbo_055",
+          "fichier": "z_image_turbo.part054.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part054.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f49131eff91548e4be29ea270d35af2cde4b9b7ca9c58f61a76a2ea205fefa5c"
+        },
+        {
+          "id": "z_image_turbo_056",
+          "fichier": "z_image_turbo.part055.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part055.bin",
+          "tailleBytes": 26214400,
+          "sha256": "2cc3710ea912f61375543affbded8c8af7c3919702def56b4747e6ac85ec56a5"
+        },
+        {
+          "id": "z_image_turbo_057",
+          "fichier": "z_image_turbo.part056.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part056.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b1557c54012917d970d804c754d1aa724c5963eff6e92414d76064c6487605ac"
+        },
+        {
+          "id": "z_image_turbo_058",
+          "fichier": "z_image_turbo.part057.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part057.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d6345aa235bfc28f0ed884ce6ce49ef720c48c89a2788be93246f7e5e5ad4ad5"
+        },
+        {
+          "id": "z_image_turbo_059",
+          "fichier": "z_image_turbo.part058.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part058.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c4574ba0deb7850781b241a437fe2a06a42fc1b336d09f1a072c2e5b0dd74700"
+        },
+        {
+          "id": "z_image_turbo_060",
+          "fichier": "z_image_turbo.part059.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part059.bin",
+          "tailleBytes": 26214400,
+          "sha256": "580522699ad2aaa675be53eb44e30f409c3dc8fe992eff72ae57f95ad01b2768"
+        },
+        {
+          "id": "z_image_turbo_061",
+          "fichier": "z_image_turbo.part060.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part060.bin",
+          "tailleBytes": 26214400,
+          "sha256": "135578387c937ed294dd5ec999006b932c4239b35e15731cff5a9cae3239cbcb"
+        },
+        {
+          "id": "z_image_turbo_062",
+          "fichier": "z_image_turbo.part061.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part061.bin",
+          "tailleBytes": 26214400,
+          "sha256": "4ed3936c4bc95a7bb55305169f21042b342433c3e9b9e5a1500ce533f080455e"
+        },
+        {
+          "id": "z_image_turbo_063",
+          "fichier": "z_image_turbo.part062.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part062.bin",
+          "tailleBytes": 26214400,
+          "sha256": "28faed50764810469e246495e7cf7cb9fbf6cfcdf64a4cb8b7a510296d4defc6"
+        },
+        {
+          "id": "z_image_turbo_064",
+          "fichier": "z_image_turbo.part063.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part063.bin",
+          "tailleBytes": 26214400,
+          "sha256": "195c1da66817028cee2aa080875d685a235994d7ad1c722fc8bbe744b68fdfaf"
+        },
+        {
+          "id": "z_image_turbo_065",
+          "fichier": "z_image_turbo.part064.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part064.bin",
+          "tailleBytes": 26214400,
+          "sha256": "22b5d9a3393572d1960df3aa5cd2f7902fddb04bfae992b7f86daef80e23e29f"
+        },
+        {
+          "id": "z_image_turbo_066",
+          "fichier": "z_image_turbo.part065.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part065.bin",
+          "tailleBytes": 26214400,
+          "sha256": "63e21a2ef825b4e6b1ebf4ee3daead66393001cca5f886ee7865da25f738dd87"
+        },
+        {
+          "id": "z_image_turbo_067",
+          "fichier": "z_image_turbo.part066.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part066.bin",
+          "tailleBytes": 26214400,
+          "sha256": "722f1b0002a0a7015341348c69787325f850f9e0dccc29c7ef7ab5409829046e"
+        },
+        {
+          "id": "z_image_turbo_068",
+          "fichier": "z_image_turbo.part067.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part067.bin",
+          "tailleBytes": 26214400,
+          "sha256": "8660e9300f2c6e903cacd66ecc68aa208f4fb90ac245258b3149e0278ffe5077"
+        },
+        {
+          "id": "z_image_turbo_069",
+          "fichier": "z_image_turbo.part068.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part068.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5ae615d912e233f0d1d9505a56964f21c9a42cdc5c719e6c2c71cf3f54c69b80"
+        },
+        {
+          "id": "z_image_turbo_070",
+          "fichier": "z_image_turbo.part069.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part069.bin",
+          "tailleBytes": 26214400,
+          "sha256": "37ed5e4e38b960122197d52e51c49008dcce8fd56aa28a09d584deb5449822c0"
+        },
+        {
+          "id": "z_image_turbo_071",
+          "fichier": "z_image_turbo.part070.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part070.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5e59ac15e3bff0e00f2fb7f7d87d5b221bb12484f0e917d3786c250f25735734"
+        },
+        {
+          "id": "z_image_turbo_072",
+          "fichier": "z_image_turbo.part071.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part071.bin",
+          "tailleBytes": 26214400,
+          "sha256": "858b6f53e4a5116137ff1ec7934db9ec9548ab2deddf188b1c09c5b71657678a"
+        },
+        {
+          "id": "z_image_turbo_073",
+          "fichier": "z_image_turbo.part072.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part072.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6264d5765353160ffcdae7cabb269a7d02b84308a6e843ec9fda70e59138449a"
+        },
+        {
+          "id": "z_image_turbo_074",
+          "fichier": "z_image_turbo.part073.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part073.bin",
+          "tailleBytes": 26214400,
+          "sha256": "81d4da2b6a182e53427d1f7c4a2299a44e1869ba89792b066d10700f8c30a684"
+        },
+        {
+          "id": "z_image_turbo_075",
+          "fichier": "z_image_turbo.part074.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part074.bin",
+          "tailleBytes": 26214400,
+          "sha256": "39330d09cbc50c3c00ceb18179ec46c6b6e4813e56040940e8d2f362fda3c330"
+        },
+        {
+          "id": "z_image_turbo_076",
+          "fichier": "z_image_turbo.part075.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part075.bin",
+          "tailleBytes": 26214400,
+          "sha256": "eb3ee3729e927b5f2ff192a743e3fc2cd0f68c7b045c0a1c0b6b46aab3a1461c"
+        },
+        {
+          "id": "z_image_turbo_077",
+          "fichier": "z_image_turbo.part076.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part076.bin",
+          "tailleBytes": 26214400,
+          "sha256": "02d0f66fb02ea063249b4779cd3fe260a570ac7ea679cdd5c7d35aa494269dde"
+        },
+        {
+          "id": "z_image_turbo_078",
+          "fichier": "z_image_turbo.part077.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part077.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a7b3100ef1d78b26661bc78bc916e3b36259a731a04dc40595a1b611f1eb6313"
+        },
+        {
+          "id": "z_image_turbo_079",
+          "fichier": "z_image_turbo.part078.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part078.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f1d86b8374848d3746b1ae23daabf3248c9becde48669ed0efe7e5fdce701766"
+        },
+        {
+          "id": "z_image_turbo_080",
+          "fichier": "z_image_turbo.part079.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part079.bin",
+          "tailleBytes": 26214400,
+          "sha256": "042abb351d3edd37828cc10731e8f8a5974adf3bd725c1c4dc63f99abd4e07fd"
+        },
+        {
+          "id": "z_image_turbo_081",
+          "fichier": "z_image_turbo.part080.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part080.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d889d7f3ed1086a5bd75896985f2554dba3bb4d061ee3fa3da0513ea8823829a"
+        },
+        {
+          "id": "z_image_turbo_082",
+          "fichier": "z_image_turbo.part081.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part081.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f37073dc2fef41dd3bbbc145d026ce8ffda50ddeea5e6d3f57af44e243a5cb91"
+        },
+        {
+          "id": "z_image_turbo_083",
+          "fichier": "z_image_turbo.part082.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part082.bin",
+          "tailleBytes": 26214400,
+          "sha256": "807283cdf93a2c378eccdf45adc17ed2454765bcedaabc841e15bd9190f117b2"
+        },
+        {
+          "id": "z_image_turbo_084",
+          "fichier": "z_image_turbo.part083.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part083.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6c9b2bfd999c0ab2c9f6bd4a5d8e0fdfd679cb92dfd356a9f13673c326ff307e"
+        },
+        {
+          "id": "z_image_turbo_085",
+          "fichier": "z_image_turbo.part084.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part084.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6b5314ae99bab308b041e0e10271d332692282aefc73f80efe57b73d296916f6"
+        },
+        {
+          "id": "z_image_turbo_086",
+          "fichier": "z_image_turbo.part085.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part085.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b86a864b2f9e45b3660094a0c5ae3f00fd9fdd53c93d9f9f4a45d4fbca51671e"
+        },
+        {
+          "id": "z_image_turbo_087",
+          "fichier": "z_image_turbo.part086.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part086.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f14f984791350a9a4b0153e65dd95293a1e7a55d0c812b414ee78f2ec41d6e60"
+        },
+        {
+          "id": "z_image_turbo_088",
+          "fichier": "z_image_turbo.part087.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part087.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5e2927d2503deda2264c5393ac88eb6159e2a42c294e4f2217bbad1261c98229"
+        },
+        {
+          "id": "z_image_turbo_089",
+          "fichier": "z_image_turbo.part088.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part088.bin",
+          "tailleBytes": 26214400,
+          "sha256": "7cce342b1f780efa89a219e8d4b83149e3b90ecd395336774713091f9c718e4c"
+        },
+        {
+          "id": "z_image_turbo_090",
+          "fichier": "z_image_turbo.part089.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part089.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ce12d06caf6522778e048e09ecb49178ab8f129f3662a71506922942b339c902"
+        },
+        {
+          "id": "z_image_turbo_091",
+          "fichier": "z_image_turbo.part090.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part090.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f9c3358cb3a525534758106b50887903a8b989de42f4d92c8418853917544c2e"
+        },
+        {
+          "id": "z_image_turbo_092",
+          "fichier": "z_image_turbo.part091.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part091.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a98861ee3433d88ee2ee514664ac56455501174675d3bae49076708758c3fe31"
+        },
+        {
+          "id": "z_image_turbo_093",
+          "fichier": "z_image_turbo.part092.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part092.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9314aa927de5dd25f606ca719d39451a623ac96a55106b63648608272dcae2e9"
+        },
+        {
+          "id": "z_image_turbo_094",
+          "fichier": "z_image_turbo.part093.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part093.bin",
+          "tailleBytes": 26214400,
+          "sha256": "7bf67e9e19da0da168a6f2aae21622f0947dea267701e56f58816c6a3d7be2ea"
+        },
+        {
+          "id": "z_image_turbo_095",
+          "fichier": "z_image_turbo.part094.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part094.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c2e32b446f4753b54ba836093e7348f500e43981c4ea4104bee2599c5311b4b4"
+        },
+        {
+          "id": "z_image_turbo_096",
+          "fichier": "z_image_turbo.part095.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part095.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c86229d8b701c370a82480417bbaf6e02e0dbe61d065d81d77bdc261799b1491"
+        },
+        {
+          "id": "z_image_turbo_097",
+          "fichier": "z_image_turbo.part096.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part096.bin",
+          "tailleBytes": 26214400,
+          "sha256": "17ddda9c2fe793c97146e9aa19a42eb671e58c475f31f80019b36816eda38e2a"
+        },
+        {
+          "id": "z_image_turbo_098",
+          "fichier": "z_image_turbo.part097.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part097.bin",
+          "tailleBytes": 26214400,
+          "sha256": "153aa913814d19038fe54b3f54d17aef465e487842f057a37bbd974b71a55764"
+        },
+        {
+          "id": "z_image_turbo_099",
+          "fichier": "z_image_turbo.part098.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part098.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e478af29d81ddc5328fad86822dd354a935a844d784a6c5b56828bb512e38994"
+        },
+        {
+          "id": "z_image_turbo_100",
+          "fichier": "z_image_turbo.part099.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part099.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c8eec715da996fbb0933d3e2a161c8b9007adaea00f6cddbf1816a6e4afd5b2c"
+        },
+        {
+          "id": "z_image_turbo_101",
+          "fichier": "z_image_turbo.part100.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part100.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a9daed58584c6c20a5a9a30718dc7ce78238303c8203057aee873a9bfee1c9e6"
+        },
+        {
+          "id": "z_image_turbo_102",
+          "fichier": "z_image_turbo.part101.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part101.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a9ad1f09e7758b0ba0bcea7c90f8e0c397d518b2d1b14070c72cfae195811b61"
+        },
+        {
+          "id": "z_image_turbo_103",
+          "fichier": "z_image_turbo.part102.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part102.bin",
+          "tailleBytes": 26214400,
+          "sha256": "43c77704632557b75c7362c58e1a569326e18801876e24a57dad375a1985b87d"
+        },
+        {
+          "id": "z_image_turbo_104",
+          "fichier": "z_image_turbo.part103.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part103.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b7910bbc4edd8e61dc3ab573e14a5579b0843fe6aba029ec7e1933b60270fd27"
+        },
+        {
+          "id": "z_image_turbo_105",
+          "fichier": "z_image_turbo.part104.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part104.bin",
+          "tailleBytes": 26214400,
+          "sha256": "80329646a244d33802b2aeab57c0a6560a77e15301a137dc1589962c84b4f975"
+        },
+        {
+          "id": "z_image_turbo_106",
+          "fichier": "z_image_turbo.part105.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part105.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b4b75524c0438faa90f2b4555ed52987ac9f1280df48720231e8e966f39a951d"
+        },
+        {
+          "id": "z_image_turbo_107",
+          "fichier": "z_image_turbo.part106.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part106.bin",
+          "tailleBytes": 26214400,
+          "sha256": "8b08f868d9a7422cf18ce048690fbc851c76f823a7831998cdfc4732c9ae88cd"
+        },
+        {
+          "id": "z_image_turbo_108",
+          "fichier": "z_image_turbo.part107.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part107.bin",
+          "tailleBytes": 26214400,
+          "sha256": "4d1a5aaac77aa2ebf40114bbddeb1f114066c6d2eaae65aa56db8d9b38aead6f"
+        },
+        {
+          "id": "z_image_turbo_109",
+          "fichier": "z_image_turbo.part108.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part108.bin",
+          "tailleBytes": 26214400,
+          "sha256": "efe784760a6d4331610cdd06b30b2fd6390248c01fe531baef909b2bb7d9df1d"
+        },
+        {
+          "id": "z_image_turbo_110",
+          "fichier": "z_image_turbo.part109.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part109.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e6cf1ba94c7ee12e47b082579133afcfc72de5e16c748cbf5d0ea3e9c653e94a"
+        },
+        {
+          "id": "z_image_turbo_111",
+          "fichier": "z_image_turbo.part110.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part110.bin",
+          "tailleBytes": 26214400,
+          "sha256": "91fa352b579583bb709c6e50b8d6feedbaaa53039b3400b4c5fd5d69585ea636"
+        },
+        {
+          "id": "z_image_turbo_112",
+          "fichier": "z_image_turbo.part111.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part111.bin",
+          "tailleBytes": 26214400,
+          "sha256": "cdced3f5208dc12f428e9607eb221a92501f04f2778430617aea51beed8138b5"
+        },
+        {
+          "id": "z_image_turbo_113",
+          "fichier": "z_image_turbo.part112.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part112.bin",
+          "tailleBytes": 26214400,
+          "sha256": "72712a9eced0a2d5c00637abef33abbf1b71859c3bc34e36f540f336eb857ad7"
+        },
+        {
+          "id": "z_image_turbo_114",
+          "fichier": "z_image_turbo.part113.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part113.bin",
+          "tailleBytes": 26214400,
+          "sha256": "dc87c7c89cb217a9e5fc4b5608c44aad5d84ad28c6df131a15440b8a89ce01bb"
+        },
+        {
+          "id": "z_image_turbo_115",
+          "fichier": "z_image_turbo.part114.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part114.bin",
+          "tailleBytes": 26214400,
+          "sha256": "bd7f7508781a8f6e751ff40877c5b381f5c76eaa2c9263caefe76552e7c09f2c"
+        },
+        {
+          "id": "z_image_turbo_116",
+          "fichier": "z_image_turbo.part115.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part115.bin",
+          "tailleBytes": 26214400,
+          "sha256": "160650f5deda3a4085235dafc3ca68bff8d973ede6a2fcebe4e42db49a6c06f6"
+        },
+        {
+          "id": "z_image_turbo_117",
+          "fichier": "z_image_turbo.part116.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part116.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d4dd0a63764d5634dc793ef506b33e0301832edcd1a2dd6aead7eee14d58571b"
+        },
+        {
+          "id": "z_image_turbo_118",
+          "fichier": "z_image_turbo.part117.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part117.bin",
+          "tailleBytes": 26214400,
+          "sha256": "dfc6fd242cb03ac71a8df030a02cf963fc423bc9cb3bcb7afd38cb236963c6da"
+        },
+        {
+          "id": "z_image_turbo_119",
+          "fichier": "z_image_turbo.part118.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part118.bin",
+          "tailleBytes": 26214400,
+          "sha256": "122e93230525476a30ab41c61890d0023a2cd4f175b6bf80f9624320d65c58c9"
+        },
+        {
+          "id": "z_image_turbo_120",
+          "fichier": "z_image_turbo.part119.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part119.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e4e257ccfc4db2b183f9fe514162dfc8931c3a43a29a7f3cbbcb0db10675b4aa"
+        },
+        {
+          "id": "z_image_turbo_121",
+          "fichier": "z_image_turbo.part120.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part120.bin",
+          "tailleBytes": 26214400,
+          "sha256": "1edb8f6ca28a90934e760f5e2ea5334f894bb02b70ef598df8a6e264bd73df65"
+        },
+        {
+          "id": "z_image_turbo_122",
+          "fichier": "z_image_turbo.part121.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part121.bin",
+          "tailleBytes": 26214400,
+          "sha256": "72cf6b678eb65c0cfdd9af13c0e39cca9d6a85803630acd0e79bb5314b6cb72d"
+        },
+        {
+          "id": "z_image_turbo_123",
+          "fichier": "z_image_turbo.part122.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part122.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ac6b82a23829db1f4f8e3e339a100dc6ea387365a0536a0cecf44ac01b645da8"
+        },
+        {
+          "id": "z_image_turbo_124",
+          "fichier": "z_image_turbo.part123.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part123.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5f155cc3fdd0e70e13f22b37e140ddc15c658314bcb22ced070bf7a4b2bef010"
+        },
+        {
+          "id": "z_image_turbo_125",
+          "fichier": "z_image_turbo.part124.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part124.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a4b9058ff38bbe1385d1164a9ce1aba58f31cb2623a6b69e7b3ff831bc755189"
+        },
+        {
+          "id": "z_image_turbo_126",
+          "fichier": "z_image_turbo.part125.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part125.bin",
+          "tailleBytes": 26214400,
+          "sha256": "829a948fa5ffe5689bcd98b8f883117f4b78a46c949554a151d9a1ebe3e43c5c"
+        },
+        {
+          "id": "z_image_turbo_127",
+          "fichier": "z_image_turbo.part126.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part126.bin",
+          "tailleBytes": 26214400,
+          "sha256": "8c88b81fa67fb9fc61a31eaf6f2f5b5ee730a32aa620b4ff3386bab22bf49626"
+        },
+        {
+          "id": "z_image_turbo_128",
+          "fichier": "z_image_turbo.part127.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part127.bin",
+          "tailleBytes": 26214400,
+          "sha256": "0895f663e3f52cfdf6b1e299ba6c3d2ffb2fa9c817419163a3ab15f885a5b457"
+        },
+        {
+          "id": "z_image_turbo_129",
+          "fichier": "z_image_turbo.part128.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part128.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f03a401d0395bd360e328398cc69601f47faed96cf001ab8534fe15eff8756af"
+        },
+        {
+          "id": "z_image_turbo_130",
+          "fichier": "z_image_turbo.part129.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part129.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d6961124035c2406622a3910a06466868d8cf716774dbecb5cd844d0aa7642d0"
+        },
+        {
+          "id": "z_image_turbo_131",
+          "fichier": "z_image_turbo.part130.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part130.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b037cb751bd2f755e118392c05684a16b345a8aed7617aaf32fa57692b1d1ee3"
+        },
+        {
+          "id": "z_image_turbo_132",
+          "fichier": "z_image_turbo.part131.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part131.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b7d3cb2e9ca73b9132dec03845f2628d17463b28c1b9720971b904e736fe66cd"
+        },
+        {
+          "id": "z_image_turbo_133",
+          "fichier": "z_image_turbo.part132.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part132.bin",
+          "tailleBytes": 26214400,
+          "sha256": "da0bacb96f07d7aa3c4f8aef6f03aaa1591b6905172d7ae4715c6d3209a901c4"
+        },
+        {
+          "id": "z_image_turbo_134",
+          "fichier": "z_image_turbo.part133.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part133.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f1d6016ed8395d27a5ef01182563089521f734cd75f92085ec9b595489077fcf"
+        },
+        {
+          "id": "z_image_turbo_135",
+          "fichier": "z_image_turbo.part134.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part134.bin",
+          "tailleBytes": 26214400,
+          "sha256": "bc7f7c1b71f2697723d019e71d34bb17731cebcf97981b8acb7d4fdb2304e209"
+        },
+        {
+          "id": "z_image_turbo_136",
+          "fichier": "z_image_turbo.part135.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part135.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f826caad732876d0874d66d48eff18f0392bf14fc3d66bae914c60a9a55c1466"
+        },
+        {
+          "id": "z_image_turbo_137",
+          "fichier": "z_image_turbo.part136.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part136.bin",
+          "tailleBytes": 26214400,
+          "sha256": "4012871baefd6efdb0516895889f03dea09d9a1cd2fc8ccbcbddb981324e2e0a"
+        },
+        {
+          "id": "z_image_turbo_138",
+          "fichier": "z_image_turbo.part137.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part137.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f24f18f4cc38d16ed00225588e820d5698fca6c0363f43dfbc1256ba6d750b7c"
+        },
+        {
+          "id": "z_image_turbo_139",
+          "fichier": "z_image_turbo.part138.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part138.bin",
+          "tailleBytes": 26214400,
+          "sha256": "3561e9c47f68f2e8580fc718980e8952cb59465c4633a2213104900a65b425db"
+        },
+        {
+          "id": "z_image_turbo_140",
+          "fichier": "z_image_turbo.part139.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part139.bin",
+          "tailleBytes": 26214400,
+          "sha256": "92714f565de90db457e3220245236b0ef3f77565ec299814e42f7bd796610ca5"
+        },
+        {
+          "id": "z_image_turbo_141",
+          "fichier": "z_image_turbo.part140.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part140.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6797903895900c85fc575bc8cb59bc8bce687764a6de1713df0c541835fee5f2"
+        },
+        {
+          "id": "z_image_turbo_142",
+          "fichier": "z_image_turbo.part141.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part141.bin",
+          "tailleBytes": 26214400,
+          "sha256": "701fa58fde624af646d2f45284bf869bb0fffc8bf6f3f12259f00d2acf8d5e0d"
+        },
+        {
+          "id": "z_image_turbo_143",
+          "fichier": "z_image_turbo.part142.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part142.bin",
+          "tailleBytes": 26214400,
+          "sha256": "3b68430bcb82da45c302cb10fff959c746d9faf647fd907651f140ff18e00e60"
+        },
+        {
+          "id": "z_image_turbo_144",
+          "fichier": "z_image_turbo.part143.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part143.bin",
+          "tailleBytes": 26214400,
+          "sha256": "fa44e38a45d687c8816ee17e21243e9350220eb11b2ea1adaaae6569dde08764"
+        },
+        {
+          "id": "z_image_turbo_145",
+          "fichier": "z_image_turbo.part144.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part144.bin",
+          "tailleBytes": 26214400,
+          "sha256": "1fd06925ba5ec106961b7d24ed869dfbf8a9d5cbb092c8bf1c5e9c2f16efd0ba"
+        },
+        {
+          "id": "z_image_turbo_146",
+          "fichier": "z_image_turbo.part145.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part145.bin",
+          "tailleBytes": 26214400,
+          "sha256": "21b11130a119af7fdf27f69df36105e5b9344677ee935ccc073d19ab46492955"
+        },
+        {
+          "id": "z_image_turbo_147",
+          "fichier": "z_image_turbo.part146.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part146.bin",
+          "tailleBytes": 26214400,
+          "sha256": "1132c08b4516ba73544e3c3ddb7b13f86946d2b6c53d425cb0069a218980acbf"
+        },
+        {
+          "id": "z_image_turbo_148",
+          "fichier": "z_image_turbo.part147.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part147.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6fb9ec2ce6af1e11f200ea2278cb198aefd9f2efcd28c7197d5ff7d9769aed39"
+        },
+        {
+          "id": "z_image_turbo_149",
+          "fichier": "z_image_turbo.part148.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part148.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f2ecb02be73eb8d29b5ce17aa098895d59d587e50da13c63c58b22817fd08f51"
+        },
+        {
+          "id": "z_image_turbo_150",
+          "fichier": "z_image_turbo.part149.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part149.bin",
+          "tailleBytes": 26214400,
+          "sha256": "92f0ceb5cf9c33da87e4cd1ebd43ad7a5fc182c846262b306f0bbc321b0dd0cd"
+        },
+        {
+          "id": "z_image_turbo_151",
+          "fichier": "z_image_turbo.part150.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part150.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ba29046a832d8d9863bbf015875abc123ae20fb74c9a082fb820e752cef5f78f"
+        },
+        {
+          "id": "z_image_turbo_152",
+          "fichier": "z_image_turbo.part151.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part151.bin",
+          "tailleBytes": 26214400,
+          "sha256": "66a970b91c954861d1ae871d3070260e3b76b141ca41ede81e60803da4f9ca27"
+        },
+        {
+          "id": "z_image_turbo_153",
+          "fichier": "z_image_turbo.part152.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part152.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b8dab52331000d8e95228bf728f5c6ebdc162e36456ba804b0beded4ccd4d2fb"
+        },
+        {
+          "id": "z_image_turbo_154",
+          "fichier": "z_image_turbo.part153.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part153.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ab348eec046f6901d9c2f38dab8a7f2d7a13936486b5aebe1fa96f2d59141ab1"
+        },
+        {
+          "id": "z_image_turbo_155",
+          "fichier": "z_image_turbo.part154.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part154.bin",
+          "tailleBytes": 26214400,
+          "sha256": "7d3d24ee2df42f48aca97e55e3b882b98d22d9ad8894c9559a8c3abf3b34016f"
+        },
+        {
+          "id": "z_image_turbo_156",
+          "fichier": "z_image_turbo.part155.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part155.bin",
+          "tailleBytes": 26214400,
+          "sha256": "0c01662c3a56b4336fe88b5b3e9b94b83e4210603301823f6c4c4d9cc726af42"
+        },
+        {
+          "id": "z_image_turbo_157",
+          "fichier": "z_image_turbo.part156.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part156.bin",
+          "tailleBytes": 26214400,
+          "sha256": "08a46f3d9801dd78e899c436a8f1966c16b873d2d2964fa05b77c6a5528dd9fe"
+        },
+        {
+          "id": "z_image_turbo_158",
+          "fichier": "z_image_turbo.part157.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part157.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b8cfb54f500664598ca9a7010e7174a03802f7da64f7924cfb0fd77c498f0a44"
+        },
+        {
+          "id": "z_image_turbo_159",
+          "fichier": "z_image_turbo.part158.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part158.bin",
+          "tailleBytes": 26214400,
+          "sha256": "81477305c30de8c2f21a4f899a321d078ab40b71ef2023818608f1e0b2cb05f3"
+        },
+        {
+          "id": "z_image_turbo_160",
+          "fichier": "z_image_turbo.part159.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part159.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ba6d9b9a6153e1f6a7fb5daaf9689861ae145245f5eb5d2e5b96c01456b40163"
+        },
+        {
+          "id": "z_image_turbo_161",
+          "fichier": "z_image_turbo.part160.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part160.bin",
+          "tailleBytes": 26214400,
+          "sha256": "7db5ddc6118131e637bd7a58aa4d946b01410f109f271095b334050ee63c3e47"
+        },
+        {
+          "id": "z_image_turbo_162",
+          "fichier": "z_image_turbo.part161.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part161.bin",
+          "tailleBytes": 26214400,
+          "sha256": "06319f77ab32bf9493e5d020367007afcd1ae4c30b1eaffbcdb2bd1d66165ac1"
+        },
+        {
+          "id": "z_image_turbo_163",
+          "fichier": "z_image_turbo.part162.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part162.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9ed3b4d614879cccca1ceb7c069cd78145e91e19eda06a8ce5a458964b8e81c6"
+        },
+        {
+          "id": "z_image_turbo_164",
+          "fichier": "z_image_turbo.part163.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part163.bin",
+          "tailleBytes": 26214400,
+          "sha256": "fe27ca4fe7d3e42853fce049976642df13b6af37ea74c7e2dd7a6898d3b929b3"
+        },
+        {
+          "id": "z_image_turbo_165",
+          "fichier": "z_image_turbo.part164.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part164.bin",
+          "tailleBytes": 26214400,
+          "sha256": "76f4055f3faced7cbb09542a9682c82402bf96d1c1285d65f3c1082e337cc2d7"
+        },
+        {
+          "id": "z_image_turbo_166",
+          "fichier": "z_image_turbo.part165.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part165.bin",
+          "tailleBytes": 26214400,
+          "sha256": "29d68341dad61b836043d98a3abf3f3f9ac6a2667d2971b4ff1d41651930a9de"
+        },
+        {
+          "id": "z_image_turbo_167",
+          "fichier": "z_image_turbo.part166.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part166.bin",
+          "tailleBytes": 26214400,
+          "sha256": "65b252dba511e7bac6ce18d6d2f729119ab3e11ac2ed17f4f06ed42548fd7d61"
+        },
+        {
+          "id": "z_image_turbo_168",
+          "fichier": "z_image_turbo.part167.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part167.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6587a692e4d7d0090838df5288fd1b35c2ec95c782da52de64a6d2a48eff3d74"
+        },
+        {
+          "id": "z_image_turbo_169",
+          "fichier": "z_image_turbo.part168.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part168.bin",
+          "tailleBytes": 26214400,
+          "sha256": "10e6dec74f950339f2c2d3dba9586b436e927bb137ee41be9e9fe6e7aab1b18d"
+        },
+        {
+          "id": "z_image_turbo_170",
+          "fichier": "z_image_turbo.part169.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part169.bin",
+          "tailleBytes": 26214400,
+          "sha256": "486c4dfe11db9489c67fe88bcdc2672dc644ac4ae68f75ad22270f5e163bf476"
+        },
+        {
+          "id": "z_image_turbo_171",
+          "fichier": "z_image_turbo.part170.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part170.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5a7341713d52519ddcc2573dba29080e8a0f911f687710b5d700b7342c97f78d"
+        },
+        {
+          "id": "z_image_turbo_172",
+          "fichier": "z_image_turbo.part171.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part171.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e03be7c8745debe5722a301c0421cf073ba5e95e8810748cea2427171d2c05f4"
+        },
+        {
+          "id": "z_image_turbo_173",
+          "fichier": "z_image_turbo.part172.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part172.bin",
+          "tailleBytes": 26214400,
+          "sha256": "bbf01a4ad931fe3b0da728276408dff57c9aee4b954559ae4fd1657f7a18c6b7"
+        },
+        {
+          "id": "z_image_turbo_174",
+          "fichier": "z_image_turbo.part173.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part173.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a5b3897cec43bddae696df0cd005c400eaf1c4cb7df841d2b0c842c04e6aff86"
+        },
+        {
+          "id": "z_image_turbo_175",
+          "fichier": "z_image_turbo.part174.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part174.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6d83c2c4e304c40e0554a956ddfb050ab6caec75fc02b6b06f74672e457eaf8f"
+        },
+        {
+          "id": "z_image_turbo_176",
+          "fichier": "z_image_turbo.part175.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part175.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5e027d69cdf2781d770c6537cb271a37e25d4306f1e6832635cf496d498a9175"
+        },
+        {
+          "id": "z_image_turbo_177",
+          "fichier": "z_image_turbo.part176.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part176.bin",
+          "tailleBytes": 26214400,
+          "sha256": "4c209a65e22b5d1ee4ca29489ec08a2f88e2e9782b325b1051377dcecaf34dc9"
+        },
+        {
+          "id": "z_image_turbo_178",
+          "fichier": "z_image_turbo.part177.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part177.bin",
+          "tailleBytes": 26214400,
+          "sha256": "df8e225f10ba7f189f5e5da393b8ad8c3ead192e8f213b584e8cf89bbba32f07"
+        },
+        {
+          "id": "z_image_turbo_179",
+          "fichier": "z_image_turbo.part178.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part178.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5422f5c68488e112844eb9b55f9f7daaecd24ee39395a38ba0fb3960769d9ad1"
+        },
+        {
+          "id": "z_image_turbo_180",
+          "fichier": "z_image_turbo.part179.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part179.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5bb75e1179b57456c2042503273e6979dd022d13b9fde316ff6ac7591318174e"
+        },
+        {
+          "id": "z_image_turbo_181",
+          "fichier": "z_image_turbo.part180.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part180.bin",
+          "tailleBytes": 26214400,
+          "sha256": "0d14f2c7fcd2acce6030d0b05fe64247ee4aa3d452c4e69f35fd3333fcf1a1b9"
+        },
+        {
+          "id": "z_image_turbo_182",
+          "fichier": "z_image_turbo.part181.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part181.bin",
+          "tailleBytes": 26214400,
+          "sha256": "1aac3aca58fe7f8a23c65ef054c21a7a1c2c602bc046a44f2335b8f200ee38e3"
+        },
+        {
+          "id": "z_image_turbo_183",
+          "fichier": "z_image_turbo.part182.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part182.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d05d4b223620b9c525d76347513a2df083a5e7053bf7cdbb64cc0b8f6af9ced5"
+        },
+        {
+          "id": "z_image_turbo_184",
+          "fichier": "z_image_turbo.part183.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part183.bin",
+          "tailleBytes": 26214400,
+          "sha256": "654e0abc5d64b1a88413a3f4fd196a55b01d17fb217f8719460b0be991065f32"
+        },
+        {
+          "id": "z_image_turbo_185",
+          "fichier": "z_image_turbo.part184.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part184.bin",
+          "tailleBytes": 26214400,
+          "sha256": "1fa97bdf350e2bdbeac928c432518d5e052940c0a6af5e9268575144e2f46a44"
+        },
+        {
+          "id": "z_image_turbo_186",
+          "fichier": "z_image_turbo.part185.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part185.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c65246fc8ba72ec66ff9a7a5a0f43b6e4801772ee6f9c0c804eb5d5835035ff5"
+        },
+        {
+          "id": "z_image_turbo_187",
+          "fichier": "z_image_turbo.part186.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part186.bin",
+          "tailleBytes": 26214400,
+          "sha256": "863239e2e4c18c29efa9b2f700a3287680146eeafd7f3789be28ca7fdec3e3c2"
+        },
+        {
+          "id": "z_image_turbo_188",
+          "fichier": "z_image_turbo.part187.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part187.bin",
+          "tailleBytes": 26214400,
+          "sha256": "1edda6135d364f01b2aa75a14d544af115f252df18994cdc62974965c3615556"
+        },
+        {
+          "id": "z_image_turbo_189",
+          "fichier": "z_image_turbo.part188.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part188.bin",
+          "tailleBytes": 26214400,
+          "sha256": "bea02cd06e68df057cf22222063e73c78abea2b711d33dac8727d2facc771aa9"
+        },
+        {
+          "id": "z_image_turbo_190",
+          "fichier": "z_image_turbo.part189.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part189.bin",
+          "tailleBytes": 26214400,
+          "sha256": "efcf8460dcfaa52cab33698d9ae524a3e596f7e5a86f8bb8fc60ed4c9aab061b"
+        },
+        {
+          "id": "z_image_turbo_191",
+          "fichier": "z_image_turbo.part190.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part190.bin",
+          "tailleBytes": 26214400,
+          "sha256": "bb23f39c216adbf1fb65596071f10ab78029dfbc0f9898f8f73c13213555268b"
+        },
+        {
+          "id": "z_image_turbo_192",
+          "fichier": "z_image_turbo.part191.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part191.bin",
+          "tailleBytes": 26214400,
+          "sha256": "06bc6a441ebb967fe6523b5c47a4ee410a3eac54e1bdf793977a0a6bc5b0a39f"
+        },
+        {
+          "id": "z_image_turbo_193",
+          "fichier": "z_image_turbo.part192.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part192.bin",
+          "tailleBytes": 26214400,
+          "sha256": "91f6a9a9163ce768246b4f2eee56de0096fa2ae7d6c8b03554184bf2176cadf3"
+        },
+        {
+          "id": "z_image_turbo_194",
+          "fichier": "z_image_turbo.part193.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part193.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9dd214e1cf8ebf975be026a1ba31ca69632f607ea44abfd7e20689dec058ee47"
+        },
+        {
+          "id": "z_image_turbo_195",
+          "fichier": "z_image_turbo.part194.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part194.bin",
+          "tailleBytes": 26214400,
+          "sha256": "d0cb63a6f9b14bcded44c3ea8b5407cb968cf4bf96f97a815b07a80958d18b24"
+        },
+        {
+          "id": "z_image_turbo_196",
+          "fichier": "z_image_turbo.part195.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part195.bin",
+          "tailleBytes": 26214400,
+          "sha256": "21eb8ec2622916187b6b3259c1826a4c13331e868e321bb29cdd40724b6e87de"
+        },
+        {
+          "id": "z_image_turbo_197",
+          "fichier": "z_image_turbo.part196.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part196.bin",
+          "tailleBytes": 26214400,
+          "sha256": "51117705fea36bec048c06169545f07b4f656a5703eb146a91773fdc8aa2c70b"
+        },
+        {
+          "id": "z_image_turbo_198",
+          "fichier": "z_image_turbo.part197.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part197.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e31e9d8f16e6b0a2122092c5aea79a030298c8ba504414bce0f8f89c8ecfdced"
+        },
+        {
+          "id": "z_image_turbo_199",
+          "fichier": "z_image_turbo.part198.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part198.bin",
+          "tailleBytes": 26214400,
+          "sha256": "2e13b5d28baa85482317d0438dd43585bdb51ec674458b9dafed7d60f13fd574"
+        },
+        {
+          "id": "z_image_turbo_200",
+          "fichier": "z_image_turbo.part199.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part199.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ca5e69ee2d723cefb88dfa4a5c3e440f6ec1fc7c09a6da24244b9be0a9fd0b4e"
+        },
+        {
+          "id": "z_image_turbo_201",
+          "fichier": "z_image_turbo.part200.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part200.bin",
+          "tailleBytes": 26214400,
+          "sha256": "cb05b7218a7fa08bb2cc40c1f3ecbdf155a2dd6b0f4003d96db4e48bbb959f32"
+        },
+        {
+          "id": "z_image_turbo_202",
+          "fichier": "z_image_turbo.part201.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part201.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b60b1d001550b163747f8127cd44712942aa4aaa3a448bca7f8c2204952476fe"
+        },
+        {
+          "id": "z_image_turbo_203",
+          "fichier": "z_image_turbo.part202.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part202.bin",
+          "tailleBytes": 26214400,
+          "sha256": "54146918b8dcf74bafe0fb253d0109c649551e5d3730396913cc5b1e86ac34b9"
+        },
+        {
+          "id": "z_image_turbo_204",
+          "fichier": "z_image_turbo.part203.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part203.bin",
+          "tailleBytes": 26214400,
+          "sha256": "af60517418d56beb6eae907db53fc129688eecfe71082bbbf298a6373a438ac1"
+        },
+        {
+          "id": "z_image_turbo_205",
+          "fichier": "z_image_turbo.part204.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part204.bin",
+          "tailleBytes": 26214400,
+          "sha256": "1dc763a59f637374cb975a379f7e896441e3a32fb0e003dbe3adc9c9cc7f64c5"
+        },
+        {
+          "id": "z_image_turbo_206",
+          "fichier": "z_image_turbo.part205.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part205.bin",
+          "tailleBytes": 26214400,
+          "sha256": "28fdd4081d6ecf2e5ae784a71d2742f8ed1cd67fbe25057f047a86a77657ba41"
+        },
+        {
+          "id": "z_image_turbo_207",
+          "fichier": "z_image_turbo.part206.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part206.bin",
+          "tailleBytes": 26214400,
+          "sha256": "1a584167dd993adefa1e044b30076d8171df6fffc031338a559327b68762774d"
+        },
+        {
+          "id": "z_image_turbo_208",
+          "fichier": "z_image_turbo.part207.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part207.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9f4e90668bf55e6b3b788256bef1a261c7d8b18af19b60de01cba552a4bb4fce"
+        },
+        {
+          "id": "z_image_turbo_209",
+          "fichier": "z_image_turbo.part208.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part208.bin",
+          "tailleBytes": 26214400,
+          "sha256": "290616ea36ce358626e9451ff760f65c761cea58b63a5364ba61f410fb41a3e1"
+        },
+        {
+          "id": "z_image_turbo_210",
+          "fichier": "z_image_turbo.part209.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part209.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9fd2a7d16db253114ffedff270f47cdf898835344e3f62a9cc2b6874bf02bee7"
+        },
+        {
+          "id": "z_image_turbo_211",
+          "fichier": "z_image_turbo.part210.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part210.bin",
+          "tailleBytes": 26214400,
+          "sha256": "140c4fc139d46f5a0c48cc5afca755976f2569ce34dadc38e562d8bdcb923a46"
+        },
+        {
+          "id": "z_image_turbo_212",
+          "fichier": "z_image_turbo.part211.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part211.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5bf0db143ed1b51776c829c7657c9a6db178cd0754d4b0be557f79990aea1af3"
+        },
+        {
+          "id": "z_image_turbo_213",
+          "fichier": "z_image_turbo.part212.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part212.bin",
+          "tailleBytes": 26214400,
+          "sha256": "343491faaebc312b181bd0ebcd6b8befabf04ef8b2db27fe9b5e15e48876e3ad"
+        },
+        {
+          "id": "z_image_turbo_214",
+          "fichier": "z_image_turbo.part213.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part213.bin",
+          "tailleBytes": 26214400,
+          "sha256": "8bc84e33b8f3af183f3d70e5bc1b28f3e203a1cfa0b17d6ac0e4b8da3f30df3c"
+        },
+        {
+          "id": "z_image_turbo_215",
+          "fichier": "z_image_turbo.part214.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part214.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ef7f464194ad30928a8a8e8882edcb445b0823ba552a3716aac2764d83505ce7"
+        },
+        {
+          "id": "z_image_turbo_216",
+          "fichier": "z_image_turbo.part215.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part215.bin",
+          "tailleBytes": 26214400,
+          "sha256": "7cf2c78439dc9102a34c7caeae342c232ef909b5312b950756d9b67a45817f55"
+        },
+        {
+          "id": "z_image_turbo_217",
+          "fichier": "z_image_turbo.part216.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part216.bin",
+          "tailleBytes": 26214400,
+          "sha256": "109a1f24487e867cf7052467a6050dfbd75b300b5523600d61d6f167e879eaf1"
+        },
+        {
+          "id": "z_image_turbo_218",
+          "fichier": "z_image_turbo.part217.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part217.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c7db858e9dda1ab2d2db561d25ff9036b23681da95e509270418a655f8e92cb0"
+        },
+        {
+          "id": "z_image_turbo_219",
+          "fichier": "z_image_turbo.part218.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part218.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c600d0b382929d44736e77986a988bdc66e48df645b99ec8e2ecec8e49f82398"
+        },
+        {
+          "id": "z_image_turbo_220",
+          "fichier": "z_image_turbo.part219.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part219.bin",
+          "tailleBytes": 26214400,
+          "sha256": "1d2c1a4128aebdec1788aee04e60d5292d4da6c6be10dd66c49de530eac4ec75"
+        },
+        {
+          "id": "z_image_turbo_221",
+          "fichier": "z_image_turbo.part220.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part220.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9a53732a579d2521848680127a6ed4036ddb123044274d636ac7ac7bc7c9b00e"
+        },
+        {
+          "id": "z_image_turbo_222",
+          "fichier": "z_image_turbo.part221.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part221.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ec44000df5292ef78906583fb35bc2be3983d0e5453a941d369149e90beab8fc"
+        },
+        {
+          "id": "z_image_turbo_223",
+          "fichier": "z_image_turbo.part222.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part222.bin",
+          "tailleBytes": 26214400,
+          "sha256": "263acdc5428addebb35e160ac25a293487768eadd1de13635990947128e5f82d"
+        },
+        {
+          "id": "z_image_turbo_224",
+          "fichier": "z_image_turbo.part223.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part223.bin",
+          "tailleBytes": 26214400,
+          "sha256": "40b2f0d82b611def28369c59ed21963532add68f5e7a6690a1ba94ef915ac61b"
+        },
+        {
+          "id": "z_image_turbo_225",
+          "fichier": "z_image_turbo.part224.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part224.bin",
+          "tailleBytes": 26214400,
+          "sha256": "82f9c4f15257faf0f2a71b2667c45b494625f205a91d9bb54e4a139e39641edc"
+        },
+        {
+          "id": "z_image_turbo_226",
+          "fichier": "z_image_turbo.part225.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part225.bin",
+          "tailleBytes": 26214400,
+          "sha256": "24e9cf1af05fece31d32ab4114ca4ab46ac8995f01acb68ec4cc6234fbf03541"
+        },
+        {
+          "id": "z_image_turbo_227",
+          "fichier": "z_image_turbo.part226.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part226.bin",
+          "tailleBytes": 26214400,
+          "sha256": "b0b97538c99ef10f3cff6388c8394dc73a9f33ccb06124b704d29e5261535457"
+        },
+        {
+          "id": "z_image_turbo_228",
+          "fichier": "z_image_turbo.part227.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part227.bin",
+          "tailleBytes": 26214400,
+          "sha256": "230498dd6628f6d0614591949e0a752c0b884bfd931dfc675d55ec09b76b406a"
+        },
+        {
+          "id": "z_image_turbo_229",
+          "fichier": "z_image_turbo.part228.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part228.bin",
+          "tailleBytes": 26214400,
+          "sha256": "5234d7b4429deb555a4e7ee5fa9ae689cc479d00b2c2c37342bf9c45973788d3"
+        },
+        {
+          "id": "z_image_turbo_230",
+          "fichier": "z_image_turbo.part229.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part229.bin",
+          "tailleBytes": 26214400,
+          "sha256": "938b4b636809c5dc5caeb500f6c930b2d9e02b7e5a58cbdbc9a8322072a292d5"
+        },
+        {
+          "id": "z_image_turbo_231",
+          "fichier": "z_image_turbo.part230.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part230.bin",
+          "tailleBytes": 26214400,
+          "sha256": "37e9473d106bbce6baf7dddd4c828db2faadd1c9c19e08851ca5de8ae6f7b21f"
+        },
+        {
+          "id": "z_image_turbo_232",
+          "fichier": "z_image_turbo.part231.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part231.bin",
+          "tailleBytes": 26214400,
+          "sha256": "70c6e6174c424bc5b975b966f14fc31ed99fce2b72bed9ced8f493aef0ae8767"
+        },
+        {
+          "id": "z_image_turbo_233",
+          "fichier": "z_image_turbo.part232.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part232.bin",
+          "tailleBytes": 26214400,
+          "sha256": "05080574a9cce50616e45ccd05f131d5b5aa7fd372321712f4ca86d208e43cd1"
+        },
+        {
+          "id": "z_image_turbo_234",
+          "fichier": "z_image_turbo.part233.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part233.bin",
+          "tailleBytes": 26214400,
+          "sha256": "270dcf75f6156316e0c3fed505114f4ad88f8a338292de35bf2ef104503ca9e2"
+        },
+        {
+          "id": "z_image_turbo_235",
+          "fichier": "z_image_turbo.part234.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part234.bin",
+          "tailleBytes": 26214400,
+          "sha256": "320c4e6b9acc9cce5f7621aa184eba6f24ec71d9ef8142a264596adaf18d0190"
+        },
+        {
+          "id": "z_image_turbo_236",
+          "fichier": "z_image_turbo.part235.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part235.bin",
+          "tailleBytes": 26214400,
+          "sha256": "1c92e3c5ba67a8c6ac67f74c40f12145b4ea8be35b88ac63935de5aee5178ebc"
+        },
+        {
+          "id": "z_image_turbo_237",
+          "fichier": "z_image_turbo.part236.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part236.bin",
+          "tailleBytes": 26214400,
+          "sha256": "afea05388b7e521dfa55ff3447956070d845e1357589916e98dd8ef4869f4743"
+        },
+        {
+          "id": "z_image_turbo_238",
+          "fichier": "z_image_turbo.part237.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part237.bin",
+          "tailleBytes": 26214400,
+          "sha256": "f814c25f1b56445dde93cf1c13890e6aabf161c6e3e73de76e86ec08434a86aa"
+        },
+        {
+          "id": "z_image_turbo_239",
+          "fichier": "z_image_turbo.part238.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part238.bin",
+          "tailleBytes": 26214400,
+          "sha256": "9319dac528299b4c96d0a22f61b485995a2417cb3fb7490a4c44ff17560366d5"
+        },
+        {
+          "id": "z_image_turbo_240",
+          "fichier": "z_image_turbo.part239.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part239.bin",
+          "tailleBytes": 26214400,
+          "sha256": "a9b28eefb567692fbceeffea165363e3c94246b8db5c3604e1df453e3def4d23"
+        },
+        {
+          "id": "z_image_turbo_241",
+          "fichier": "z_image_turbo.part240.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part240.bin",
+          "tailleBytes": 26214400,
+          "sha256": "c90e2b557061a332d55e8d79f78ccd83f9b9ecd94267501e58fc32d43e494f7f"
+        },
+        {
+          "id": "z_image_turbo_242",
+          "fichier": "z_image_turbo.part241.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part241.bin",
+          "tailleBytes": 26214400,
+          "sha256": "ab632068bd2a35957e29abf3eb979d04c7f8403335e3fa27c505e4b159989ddc"
+        },
+        {
+          "id": "z_image_turbo_243",
+          "fichier": "z_image_turbo.part242.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part242.bin",
+          "tailleBytes": 26214400,
+          "sha256": "2b86aa8acc2bd605822761e9630b3d0aa0b645afdbd676b7df93b0c5fef74e79"
+        },
+        {
+          "id": "z_image_turbo_244",
+          "fichier": "z_image_turbo.part243.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part243.bin",
+          "tailleBytes": 26214400,
+          "sha256": "20095acc1fe471d1d3c716a09dfbe77ccf8b0bb580f65b53a1d02714ab277ebd"
+        },
+        {
+          "id": "z_image_turbo_245",
+          "fichier": "z_image_turbo.part244.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part244.bin",
+          "tailleBytes": 26214400,
+          "sha256": "8d97dcc9e0bdb8e69c984ea636c7d3ffa6ec54cf9d5d7e1035cd6709baae5982"
+        },
+        {
+          "id": "z_image_turbo_246",
+          "fichier": "z_image_turbo.part245.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part245.bin",
+          "tailleBytes": 26214400,
+          "sha256": "76d1bb57e598d21dc01f384b125134993fc3dd12c5b1e4fa2f4db34639816c93"
+        },
+        {
+          "id": "z_image_turbo_247",
+          "fichier": "z_image_turbo.part246.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part246.bin",
+          "tailleBytes": 26214400,
+          "sha256": "6b43b2bec0da409bfacea2cbe6cd6ff6a3d2fbb756295166734b6ebb20783f7e"
+        },
+        {
+          "id": "z_image_turbo_248",
+          "fichier": "z_image_turbo.part247.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part247.bin",
+          "tailleBytes": 26214400,
+          "sha256": "7fd87bad7e5a8b7e201cf4482236d6998e2e64164a419590501282ad955b75c1"
+        },
+        {
+          "id": "z_image_turbo_249",
+          "fichier": "z_image_turbo.part248.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part248.bin",
+          "tailleBytes": 26214400,
+          "sha256": "e60cf87283b4fab5e0757c41e5e9992f6205e589eafb6c04630e85d69344a124"
+        },
+        {
+          "id": "z_image_turbo_250",
+          "fichier": "z_image_turbo.part249.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part249.bin",
+          "tailleBytes": 26214400,
+          "sha256": "3704fd78a58e5d1bdc48e7044b15fb753ca57b5d1ca648aba2e1fd78e7440a46"
+        },
+        {
+          "id": "z_image_turbo_251",
+          "fichier": "z_image_turbo.part250.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part250.bin",
+          "tailleBytes": 26214400,
+          "sha256": "8dedcf48824c2394ab2f8dccdf445cd12fdda7935f27443d11e1eea3828397fc"
+        },
+        {
+          "id": "z_image_turbo_252",
+          "fichier": "z_image_turbo.part251.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part251.bin",
+          "tailleBytes": 26214400,
+          "sha256": "33df8175e5ef9db917655bc4c6b31abf0950918d857d92af50d186a7130e151f"
+        },
+        {
+          "id": "z_image_turbo_253",
+          "fichier": "z_image_turbo.part252.bin",
+          "url": "https://github.com/BeaDev-ke/bea-labo-dev-ia/releases/download/model-z-image-turbo-v1/z_image_turbo.part252.bin",
+          "tailleBytes": 5908480,
+          "sha256": "54f5d67dd839f29d947f11de994da79533055bc6a4072c3bafca685912466734"
+        }
+      ]
+    }
+  }
+}
