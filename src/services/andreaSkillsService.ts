@@ -4,15 +4,9 @@ import {
   OpuscarStyleId,
   PhototextEraseBox,
   PhototextLayer,
-  ReplicaBlueprint,
 } from '../types';
 import { generateVoice, generateWhisperSubtitles } from './voiceService';
-import { getAuthHeaders } from './authClient';
-import {
-  architectAppCode,
-  GeneratedAppResult,
-  GeneratedCodeFiles,
-} from './andreaCodeArchitect';
+import { getAuthHeaders, notifyTokenQuotaUpdated, TokenQuotaStatus } from './authClient';
 
 export interface ResearchSourceItem {
   title: string;
@@ -34,13 +28,37 @@ export async function runResearchSkill(
       headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ query: query.slice(0, 600), language }),
     });
+    if (res.status === 429) {
+      const errData = (await res.json().catch(() => null)) as {
+        error?: string;
+        quotaExceeded?: boolean;
+        tokenQuota?: TokenQuotaStatus;
+      } | null;
+      if (errData?.tokenQuota) {
+        notifyTokenQuotaUpdated(errData.tokenQuota);
+      }
+      if (errData?.quotaExceeded && errData.error) {
+        return {
+          answer: errData.error,
+          sources: [],
+        };
+      }
+    }
     if (!res.ok) {
       return {
         answer: 'La recherche web en direct est temporairement indisponible.',
         sources: [],
       };
     }
-    const data = (await res.json()) as { answer?: string; sources?: ResearchSourceItem[] };
+    const data = (await res.json()) as {
+      summary?: string;
+      answer?: string;
+      sources?: ResearchSourceItem[];
+      tokenQuota?: TokenQuotaStatus;
+    };
+    if (data?.tokenQuota) {
+      notifyTokenQuotaUpdated(data.tokenQuota);
+    }
     const safeSources = Array.isArray(data.sources)
       ? data.sources.filter(
           (s) =>
@@ -51,7 +69,7 @@ export async function runResearchSkill(
         )
       : [];
     return {
-      answer: data.answer || 'Voici les résultats trouvés sur le web :',
+      answer: data.summary || data.answer || 'Voici les résultats trouvés sur le web :',
       sources: safeSources,
     };
   } catch {
@@ -124,72 +142,7 @@ export const ILLUSTRATION_STYLES: Array<{
   },
 ];
 
-export const OPUSCAR_STYLES = ILLUSTRATION_STYLES;
 
-/**
- * Génère une application ou un site web complet interactif multi-fichiers à partir d'un prompt.
- */
-export function generateAppCodeFromPrompt(
-  prompt: string,
-  previousHtml?: string,
-  previousFiles?: GeneratedCodeFiles
-): GeneratedAppResult {
-  return architectAppCode(prompt, previousHtml, previousFiles);
-}
-
-/**
- * Réplication & restructuration clean-room d'une application
- */
-export async function runReplicaSkill(prompt: string): Promise<ReplicaBlueprint> {
-  const cleanPrompt = prompt.trim();
-  const quotedMatch = cleanPrompt.match(/["«']([^"»']+)["»']/);
-  const targetName = quotedMatch
-    ? quotedMatch[1]
-    : cleanPrompt
-        .replace(/^(replica|clone|cloner|reproduis|reproduire|copie|copier|rebrand|skill)\s*/i, '')
-        .slice(0, 42) || 'Application Web';
-
-  const brandName = `${targetName.split(' ')[0] || 'Nova'} Studio`;
-  const pLower = cleanPrompt.toLowerCase();
-
-  let sector = 'Plateforme Digitale Interactive';
-  let coreFlows = [
-    'Parcours d’accueil instantané orienté action',
-    'Espace de travail interactif avec filtres en temps réel',
-    'Suivi des résultats et personnalisation de marque',
-  ];
-
-  if (pLower.includes('shop') || pLower.includes('boutique') || pLower.includes('ecommerce') || pLower.includes('vente')) {
-    sector = 'E-Commerce Haute Conversion';
-    coreFlows = [
-      'Vitrine produit épurée avec sélection de variantes',
-      'Panier dynamique instantané avec calcul automatique',
-      'Tunnel de commande simplifié sans friction',
-    ];
-  }
-
-  const { html } = generateAppCodeFromPrompt(cleanPrompt);
-
-  return {
-    id: `app_${Date.now()}`,
-    targetName,
-    brandName,
-    sector,
-    architectureStack: [
-      'Interface modulaire responsive',
-      'Composants interactifs sans dépendance externe',
-      'Persistance navigateur intégrée',
-    ],
-    coreFlows,
-    parityChecklist: [
-      { label: 'Structure UI & parcours fonctionnels complets', status: 'verified' },
-      { label: 'Architecture autonome prête à exporter', status: 'done' },
-      { label: 'Contrôle responsive & interactivité vérifiée', status: 'verified' },
-    ],
-    generatedHtml: html,
-    createdAt: Date.now(),
-  };
-}
 
 function splitPastedTextLogically(rawText: string): string[] {
   const normalized = rawText

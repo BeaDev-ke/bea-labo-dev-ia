@@ -1,16 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Code2,
+  Compass,
   Copy,
   Film,
   FolderOpen,
-  MessageSquare,
   Plus,
   Search,
   Trash2,
   ArrowUpRight,
 } from 'lucide-react';
-import { LiveProjectRecord, LiveProjectType } from '../services/projectStorageService';
+import { LiveProjectRecord } from '../services/projectStorageService';
 
 interface LiveProjectsWorkspaceProps {
   projects: LiveProjectRecord[];
@@ -19,7 +18,7 @@ interface LiveProjectsWorkspaceProps {
   onDeleteProject: (projectId: string) => void;
   onDuplicateProject: (projectId: string) => void;
   onCreateMontage: () => void;
-  onCreateDiscussion: () => void;
+  onCreateAccompagnement: () => void;
 }
 
 export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
@@ -29,22 +28,28 @@ export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
   onDeleteProject,
   onDuplicateProject,
   onCreateMontage,
-  onCreateDiscussion,
+  onCreateAccompagnement,
 }) => {
-  const [filterType, setFilterType] = useState<'all' | LiveProjectType>('all');
+  const [filterType, setFilterType] = useState<'all' | 'montage' | 'accompagnement'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const allowedProjects = useMemo(
+    () => projects.filter((p) => p.type === 'montage' || p.type === 'accompagnement'),
+    [projects]
+  );
+
   const counts = useMemo(() => {
-    const c = { all: projects.length, montage: 0, code: 0, discussion: 0 };
-    projects.forEach((p) => {
-      c[p.type]++;
+    const c = { all: allowedProjects.length, montage: 0, accompagnement: 0 };
+    allowedProjects.forEach((p) => {
+      if (p.type === 'montage') c.montage++;
+      else if (p.type === 'accompagnement') c.accompagnement++;
     });
     return c;
-  }, [projects]);
+  }, [allowedProjects]);
 
   const filteredProjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return projects.filter((p) => {
+    return allowedProjects.filter((p) => {
       if (filterType !== 'all' && p.type !== filterType) return false;
       if (!q) return true;
       return (
@@ -52,7 +57,7 @@ export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
         p.previewText.toLowerCase().includes(q)
       );
     });
-  }, [projects, filterType, searchQuery]);
+  }, [allowedProjects, filterType, searchQuery]);
 
   const formatTimestamp = (ts: number) => {
     try {
@@ -67,31 +72,26 @@ export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
     }
   };
 
-  const getTypeMeta = (type: LiveProjectType) => {
-    switch (type) {
-      case 'montage':
-        return { label: 'Montage & Visuel', icon: Film, accent: 'text-sky-300' };
-      case 'code':
-        return { label: 'Site & Code', icon: Code2, accent: 'text-emerald-300' };
-      case 'discussion':
-      default:
-        return { label: 'Discussion', icon: MessageSquare, accent: 'text-[#c4b5fd]' };
+  const getTypeMeta = (type: LiveProjectRecord['type']) => {
+    if (type === 'accompagnement') {
+      return { label: 'Accompagnement', icon: Compass, accent: 'text-[var(--andrea-accent)]' };
     }
+    return { label: 'Montage', icon: Film, accent: 'text-[var(--andrea-accent)]' };
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col max-w-6xl mx-auto w-full rounded-2xl border border-[#1e2754] bg-[#090d1f] overflow-hidden">
+    <div className="flex-1 min-h-0 flex flex-col max-w-6xl mx-auto w-full rounded-2xl border border-[var(--andrea-border)] bg-[var(--andrea-bg)] overflow-hidden">
       {/* Header */}
-      <header className="shrink-0 px-4 sm:px-6 py-4 border-b border-[#1e2754] bg-[#0d122c] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <header className="shrink-0 px-4 sm:px-6 py-4 border-b border-[var(--andrea-border)] bg-[var(--andrea-surface)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <FolderOpen className="w-5 h-5 text-sky-400 shrink-0" />
-            <h1 className="text-base sm:text-lg font-extrabold text-white tracking-tight truncate">
-              Mes Projets enregistrés en direct · {displayName}
+            <FolderOpen className="w-5 h-5 text-[var(--andrea-accent)] shrink-0" />
+            <h1 className="text-base sm:text-lg font-extrabold text-[var(--andrea-text)] tracking-tight truncate">
+              Mes Projets · {displayName}
             </h1>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Chaque montage, page visuelle, site web ou discussion démarré est sauvegardé automatiquement en temps réel.
+          <p className="text-xs text-[var(--andrea-text-sec)] mt-0.5">
+            Retrouvez ici uniquement vos accompagnements et vos montages sauvegardés automatiquement.
           </p>
         </div>
 
@@ -99,30 +99,30 @@ export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
           <button
             type="button"
             onClick={onCreateMontage}
-            className="px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="andrea-cta px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Nouveau Montage</span>
           </button>
           <button
             type="button"
-            onClick={onCreateDiscussion}
-            className="px-3 py-1.5 rounded-lg bg-[#141b3d] hover:bg-[#1b2766] border border-[#273473] text-slate-100 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            onClick={onCreateAccompagnement}
+            className="px-3 py-1.5 rounded-lg bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-[var(--andrea-text)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <MessageSquare className="w-3.5 h-3.5 text-[#c4b5fd]" />
-            <span>Nouvelle Discussion</span>
+            <Compass className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
+            <span>Nouvel Accompagnement</span>
           </button>
         </div>
       </header>
 
       {/* Filter & Search Bar */}
-      <div className="shrink-0 px-4 sm:px-6 py-3 border-b border-[#182047] bg-[#0b1024] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="shrink-0 px-4 sm:px-6 py-3 border-b border-[var(--andrea-border)] bg-[var(--andrea-surface-soft)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
               { id: 'all', label: `Tous (${counts.all})` },
               { id: 'montage', label: `Montages (${counts.montage})` },
-              { id: 'discussion', label: `Discussions (${counts.discussion})` },
+              { id: 'accompagnement', label: `Accompagnements (${counts.accompagnement})` },
             ] as const
           ).map((tab) => (
             <button
@@ -131,8 +131,8 @@ export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
               onClick={() => setFilterType(tab.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 filterType === tab.id
-                  ? 'bg-[#2563eb] text-white'
-                  : 'bg-[#11173b] border border-[#232f6b] text-slate-300 hover:text-white'
+                  ? 'andrea-cta'
+                  : 'bg-[var(--andrea-surface)] border border-[var(--andrea-border)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)]'
               }`}
             >
               {tab.label}
@@ -141,13 +141,13 @@ export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-[var(--andrea-text-sec)] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Rechercher un projet..."
-            className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#11173b] border border-[#273473] text-xs text-white focus:outline-none focus:border-[#38bdf8]"
+            className="andrea-input w-full pl-8 pr-3 py-1.5 rounded-lg text-xs"
           />
         </div>
       </div>
@@ -156,26 +156,26 @@ export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto bea-scroll p-4 sm:p-6">
         {filteredProjects.length === 0 ? (
           <div className="h-full min-h-[260px] flex flex-col items-center justify-center text-center max-w-md mx-auto gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-[#11173b] border border-[#232f6b] flex items-center justify-center text-sky-400">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--andrea-surface)] border border-[var(--andrea-border)] flex items-center justify-center text-[var(--andrea-accent)]">
               <FolderOpen className="w-6 h-6" />
             </div>
             <div className="space-y-1">
-              <h2 className="text-sm font-bold text-white">
-                {projects.length === 0
-                  ? 'Aucun projet démarré pour le moment'
+              <h2 className="text-sm font-bold text-[var(--andrea-text)]">
+                {allowedProjects.length === 0
+                  ? 'Aucun projet enregistré pour le moment'
                   : 'Aucun projet ne correspond à votre recherche'}
               </h2>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Dès que vous démarrez un montage visuel, une discussion ou une application web, votre projet apparaît ici et reste synchronisé en direct.
+              <p className="text-xs text-[var(--andrea-text-sec)] leading-relaxed">
+                Vos espaces d’accompagnement et vos montages apparaissent ici automatiquement. Les simples discussions restent dans votre fil d’échange.
               </p>
             </div>
             <button
               type="button"
               onClick={onCreateMontage}
-              className="px-4 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="andrea-cta px-4 py-2 rounded-lg text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Démarrer un premier montage</span>
+              <span>Démarrer un montage</span>
             </button>
           </div>
         ) : (
@@ -186,7 +186,7 @@ export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
               return (
                 <article
                   key={proj.id}
-                  className="rounded-xl border border-[#232f6b] bg-[#11173b] hover:border-[#3b82f6] transition-colors p-4 flex flex-col justify-between gap-3"
+                  className="rounded-xl border border-[var(--andrea-border)] bg-[var(--andrea-surface)] hover:border-[var(--andrea-accent)] transition-colors p-4 flex flex-col justify-between gap-3"
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -194,25 +194,25 @@ export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
                         <Icon className="w-3.5 h-3.5 shrink-0" />
                         <span>{meta.label}</span>
                       </span>
-                      <span className="text-slate-400 font-mono tabular-nums">
+                      <span className="text-[var(--andrea-text-sec)] font-mono tabular-nums">
                         {formatTimestamp(proj.updatedAt)}
                       </span>
                     </div>
 
-                    <h3 className="text-sm font-bold text-white line-clamp-1">
+                    <h3 className="text-sm font-bold text-[var(--andrea-text)] line-clamp-1">
                       {proj.title}
                     </h3>
 
-                    <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed min-h-[2.25rem]">
+                    <p className="text-xs text-[var(--andrea-text-sec)] line-clamp-2 leading-relaxed min-h-[2.25rem]">
                       {proj.previewText || 'Enregistré automatiquement en direct'}
                     </p>
                   </div>
 
-                  <div className="pt-2.5 border-t border-[#1e2754] flex items-center justify-between gap-2">
+                  <div className="pt-2.5 border-t border-[var(--andrea-border)] flex items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => onOpenProject(proj)}
-                      className="px-3 py-1.5 rounded-lg bg-[#172152] hover:bg-[#2563eb] border border-[#2b3c8a] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                      className="andrea-cta px-3 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                       <span>Ouvrir</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
@@ -224,7 +224,7 @@ export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
                         onClick={() => onDuplicateProject(proj.id)}
                         title="Dupliquer ce projet"
                         aria-label="Dupliquer ce projet"
-                        className="p-1.5 rounded-lg bg-[#0d122c] hover:bg-[#172152] border border-[#232f6b] text-slate-300 hover:text-white cursor-pointer"
+                        className="p-1.5 rounded-lg bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] cursor-pointer"
                       >
                         <Copy className="w-3.5 h-3.5" />
                       </button>
@@ -233,7 +233,7 @@ export const LiveProjectsWorkspace: React.FC<LiveProjectsWorkspaceProps> = ({
                         onClick={() => onDeleteProject(proj.id)}
                         title="Supprimer ce projet"
                         aria-label="Supprimer ce projet"
-                        className="p-1.5 rounded-lg bg-[#0d122c] hover:bg-rose-950 border border-[#232f6b] text-slate-400 hover:text-rose-300 cursor-pointer"
+                        className="p-1.5 rounded-lg bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-soft)] dark:hover:bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] dark:hover:text-[var(--andrea-text)] cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

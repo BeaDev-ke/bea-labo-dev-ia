@@ -102,15 +102,15 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
         onClick={onClose}
       />
 
-      <aside className="w-full max-w-md h-full bg-[#0d122c] border-l border-[#28346e] flex flex-col shadow-2xl overflow-hidden text-slate-100">
-        <header className="shrink-0 px-4 py-3.5 border-b border-[#232f6b] bg-[#0a0f24] flex items-center justify-between gap-2">
+      <aside className="w-full max-w-md h-full bg-[var(--andrea-surface)] border-l border-[var(--andrea-border)] flex flex-col shadow-2xl overflow-hidden text-[var(--andrea-text)]">
+        <header className="shrink-0 px-4 py-3.5 border-b border-[var(--andrea-border)] bg-[var(--andrea-surface-soft)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Sliders className="w-4 h-4 text-sky-400 shrink-0" />
+            <Sliders className="w-4 h-4 text-[var(--andrea-accent)] shrink-0" />
             <div className="min-w-0">
-              <h2 className="text-sm font-extrabold text-white truncate">
+              <h2 className="text-sm font-extrabold text-[var(--andrea-text)] truncate">
                 Personnaliser mon espace
               </h2>
-              <p className="text-[11px] text-slate-400 truncate">
+              <p className="text-[11px] text-[var(--andrea-text-sec)] truncate">
                 Disposition, tailles, ambiance et raccourcis enregistrés automatiquement
               </p>
             </div>
@@ -119,7 +119,7 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="p-1.5 rounded-lg bg-[#141b3d] hover:bg-[#1c2654] text-slate-300 hover:text-white cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg bg-[var(--andrea-surface)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -129,8 +129,8 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
           {/* 1. Modèles d'espace (Presets) */}
           <section className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-bold text-white flex items-center gap-1.5">
-                <LayoutGrid className="w-3.5 h-3.5 text-sky-400" />
+              <h3 className="font-bold text-[var(--andrea-text)] flex items-center gap-1.5">
+                <LayoutGrid className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
                 <span>Modèles d’espace</span>
               </h3>
               <button
@@ -139,7 +139,7 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
                   onResetAllLayout();
                   onChangeConfig(DEFAULT_WORKSPACE_CONFIG);
                 }}
-                className="text-[11px] font-semibold text-sky-300 hover:text-white flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="text-[11px] font-semibold text-[var(--andrea-accent)] hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Tout réinitialiser</span>
@@ -154,8 +154,8 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
                     key={preset.id}
                     className={`rounded-xl border p-2.5 flex items-start justify-between gap-2 transition-colors ${
                       isActive
-                        ? 'bg-[#172152] border-[#2563eb]'
-                        : 'bg-[#11173b] border-[#232f6b] hover:border-[#3b4fa8]'
+                        ? 'bg-[var(--andrea-surface-hover)] border-[var(--andrea-accent)]'
+                        : 'bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] hover:border-[var(--andrea-border-strong)]'
                     }`}
                   >
                     <button
@@ -163,11 +163,11 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
                       onClick={() => onChangeConfig(applyWorkspacePreset(preset))}
                       className="flex-1 text-left cursor-pointer min-w-0"
                     >
-                      <div className="font-bold text-white flex items-center gap-1.5">
-                        {isActive && <Check className="w-3.5 h-3.5 text-sky-400 shrink-0" />}
+                      <div className="font-bold text-[var(--andrea-text)] flex items-center gap-1.5">
+                        {isActive && <Check className="w-3.5 h-3.5 text-[var(--andrea-accent)] shrink-0" />}
                         <span className="truncate">{preset.name}</span>
                       </div>
-                      <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">
+                      <p className="text-[11px] text-[var(--andrea-text-sec)] mt-0.5 leading-snug">
                         {preset.description}
                       </p>
                     </button>
@@ -177,7 +177,7 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
                         type="button"
                         onClick={() => setCustomPresets(deleteCustomWorkspacePreset(preset.id))}
                         aria-label={`Supprimer ${preset.name}`}
-                        className="p-1 text-slate-400 hover:text-rose-400 cursor-pointer shrink-0"
+                        className="p-1 text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] cursor-pointer shrink-0"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -193,28 +193,28 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
                 value={newPresetName}
                 onChange={(e) => setNewPresetName(e.target.value)}
                 placeholder="Nommer ma configuration actuelle..."
-                className="flex-1 rounded-lg bg-[#11173b] border border-[#273473] px-2.5 py-1.5 text-xs text-white"
+                className="andrea-input flex-1 rounded-lg px-2.5 py-1.5 text-xs"
               />
               <button
                 type="submit"
                 disabled={!newPresetName.trim()}
-                className="px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] disabled:opacity-45 text-white font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                className="andrea-cta px-3 py-1.5 rounded-lg disabled:opacity-45 font-extrabold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Sauver</span>
+                <span>Sauvegarder</span>
               </button>
             </form>
           </section>
 
           {/* 2. Blocs affichés & Position du chat */}
-          <section className="space-y-2.5 pt-3 border-t border-[#1e2754]">
-            <h3 className="font-bold text-white flex items-center gap-1.5">
-              <Monitor className="w-3.5 h-3.5 text-sky-400" />
+          <section className="space-y-2.5 pt-3 border-t border-[var(--andrea-border)]">
+            <h3 className="font-bold text-[var(--andrea-text)] flex items-center gap-1.5">
+              <Monitor className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
               <span>Blocs &amp; Emplacement</span>
             </h3>
 
             <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-slate-300">
+              <div className="text-[11px] font-semibold text-[var(--andrea-text-sec)]">
                 Position de la fenêtre Discussion Andrea (Montage)
               </div>
               <div className="grid grid-cols-3 gap-1.5">
@@ -238,8 +238,8 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
                     }
                     className={`py-1.5 px-2 rounded-lg font-bold border cursor-pointer whitespace-nowrap ${
                       config.chatPosition === pos.id
-                        ? 'bg-[#2563eb] border-sky-400 text-white'
-                        : 'bg-[#11173b] border-[#232f6b] text-slate-300 hover:text-white'
+                        ? 'andrea-cta'
+                        : 'bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)]'
                     }`}
                   >
                     {pos.label}
@@ -254,17 +254,17 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
                 return (
                   <label
                     key={mod.id}
-                    className="flex items-center justify-between gap-3 p-2 rounded-lg bg-[#11173b] border border-[#232f6b] cursor-pointer"
+                    className="flex items-center justify-between gap-3 p-2 rounded-lg bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)] cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-white">{mod.label}</div>
-                      <div className="text-[10px] text-slate-400 truncate">{mod.desc}</div>
+                      <div className="font-semibold text-[var(--andrea-text)]">{mod.label}</div>
+                      <div className="text-[10px] text-[var(--andrea-text-sec)] truncate">{mod.desc}</div>
                     </div>
                     <input
                       type="checkbox"
                       checked={enabled}
                       onChange={() => handleToggleModule(mod.id)}
-                      className="w-4 h-4 accent-[#2563eb] cursor-pointer shrink-0"
+                      className="w-4 h-4 accent-[var(--andrea-accent)] cursor-pointer shrink-0"
                     />
                   </label>
                 );
@@ -272,17 +272,17 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
             </div>
           </section>
 
-          {/* 3. Proportions, Densité & Intensité du Bleu */}
-          <section className="space-y-3 pt-3 border-t border-[#1e2754]">
-            <h3 className="font-bold text-white flex items-center gap-1.5">
-              <Palette className="w-3.5 h-3.5 text-sky-400" />
+          {/* 3. Proportions, Densité & Intensité */}
+          <section className="space-y-3 pt-3 border-t border-[var(--andrea-border)]">
+            <h3 className="font-bold text-[var(--andrea-text)] flex items-center gap-1.5">
+              <Palette className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
               <span>Dimensions &amp; Ambiance</span>
             </h3>
 
             <label className="block space-y-1">
-              <span className="flex justify-between text-[11px] text-slate-300">
+              <span className="flex justify-between text-[11px] text-[var(--andrea-text-sec)]">
                 <span>Largeur discussion Andrea</span>
-                <span className="font-mono text-sky-300 tabular-nums">{config.leftPanelWidth} px</span>
+                <span className="font-mono text-[var(--andrea-accent)] tabular-nums">{config.leftPanelWidth} px</span>
               </span>
               <input
                 type="range"
@@ -297,14 +297,14 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
                     leftPanelWidth: Number(e.target.value),
                   })
                 }
-                className="w-full accent-[#2563eb] cursor-pointer"
+                className="w-full accent-[var(--andrea-accent)] cursor-pointer"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="flex justify-between text-[11px] text-slate-300">
+              <span className="flex justify-between text-[11px] text-[var(--andrea-text-sec)]">
                 <span>Largeur panneau Musiques &amp; Sons</span>
-                <span className="font-mono text-sky-300 tabular-nums">{config.rightPanelWidth} px</span>
+                <span className="font-mono text-[var(--andrea-accent)] tabular-nums">{config.rightPanelWidth} px</span>
               </span>
               <input
                 type="range"
@@ -319,14 +319,14 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
                     rightPanelWidth: Number(e.target.value),
                   })
                 }
-                className="w-full accent-[#2563eb] cursor-pointer"
+                className="w-full accent-[var(--andrea-accent)] cursor-pointer"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="flex justify-between text-[11px] text-slate-300">
+              <span className="flex justify-between text-[11px] text-[var(--andrea-text-sec)]">
                 <span>Hauteur de la Timeline</span>
-                <span className="font-mono text-sky-300 tabular-nums">{config.timelineHeight} px</span>
+                <span className="font-mono text-[var(--andrea-accent)] tabular-nums">{config.timelineHeight} px</span>
               </span>
               <input
                 type="range"
@@ -341,14 +341,14 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
                     timelineHeight: Number(e.target.value),
                   })
                 }
-                className="w-full accent-[#2563eb] cursor-pointer"
+                className="w-full accent-[var(--andrea-accent)] cursor-pointer"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="flex justify-between text-[11px] text-slate-300">
-                <span>Intensité de la signature bleue</span>
-                <span className="font-mono text-sky-300 tabular-nums">{config.accentIntensityPct}%</span>
+              <span className="flex justify-between text-[11px] text-[var(--andrea-text-sec)]">
+                <span>Intensité de l&apos;accentuation</span>
+                <span className="font-mono text-[var(--andrea-accent)] tabular-nums">{config.accentIntensityPct}%</span>
               </span>
               <input
                 type="range"
@@ -362,7 +362,7 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
                     accentIntensityPct: Number(e.target.value),
                   })
                 }
-                className="w-full accent-[#2563eb] cursor-pointer"
+                className="w-full accent-[var(--andrea-accent)] cursor-pointer"
               />
             </label>
 
@@ -379,8 +379,8 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
                   onClick={() => onChangeConfig({ ...config, density: d.id })}
                   className={`py-1.5 rounded-lg font-bold border cursor-pointer whitespace-nowrap ${
                     config.density === d.id
-                      ? 'bg-[#2563eb] border-sky-400 text-white'
-                      : 'bg-[#11173b] border-[#232f6b] text-slate-300 hover:text-white'
+                      ? 'andrea-cta'
+                      : 'bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)]'
                   }`}
                 >
                   {d.label}
@@ -390,12 +390,12 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
           </section>
 
           {/* 4. Dock de Raccourcis Rapides */}
-          <section className="space-y-2 pt-3 border-t border-[#1e2754]">
-            <h3 className="font-bold text-white flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+          <section className="space-y-2 pt-3 border-t border-[var(--andrea-border)]">
+            <h3 className="font-bold text-[var(--andrea-text)] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
               <span>Raccourcis épinglés ({config.pinnedShortcuts.length})</span>
             </h3>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-[var(--andrea-text-sec)]">
               Choisissez les boutons d’action immédiate affichés dans votre barre d’outils Montage.
             </p>
             <div className="grid grid-cols-1 gap-1.5">
@@ -404,17 +404,17 @@ export const WorkspaceCustomizerDrawer: React.FC<WorkspaceCustomizerDrawerProps>
                 return (
                   <label
                     key={sc.id}
-                    className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#11173b] border border-[#232f6b] cursor-pointer"
+                    className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)] cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-white">{sc.label}</div>
-                      <div className="text-[10px] text-slate-400 truncate">{sc.description}</div>
+                      <div className="font-semibold text-[var(--andrea-text)]">{sc.label}</div>
+                      <div className="text-[10px] text-[var(--andrea-text-sec)] truncate">{sc.description}</div>
                     </div>
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => handleToggleShortcut(sc.id)}
-                      className="w-4 h-4 accent-[#2563eb] cursor-pointer shrink-0"
+                      className="w-4 h-4 accent-[var(--andrea-accent)] cursor-pointer shrink-0"
                     />
                   </label>
                 );

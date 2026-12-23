@@ -48,7 +48,7 @@ export interface VideoGenerationResult {
   cameraMovement?: CameraMovement;
   aspectRatio: AspectRatio;
   duration: number;
-  providerUsed: 'Wan 2.1 (HF Space)' | 'CogVideoX-5B (HF)' | 'AnimateDiff SD1.5' | 'Client Synthesis Fallback';
+  providerUsed: 'Moteur Vidéo Andrea' | 'Studio Vidéo Andrea';
   hookText?: string;
   subtitles?: SubtitleCue[];
   srtContent?: string;
@@ -60,14 +60,15 @@ export interface VideoGenerationResult {
 
 export interface VoiceGenerationOptions {
   text: string;
+  language?: string;
+  gender?: 'feminine' | 'masculine';
   voiceStyle?: 'natural_french_female' | 'natural_french_male' | 'energetic_creator' | 'deep_narrator';
-  modelPreference?: 'f5-tts' | 'xtts-v2';
 }
 
 export interface VoiceGenerationResult {
   id: string;
   audioUrl: string;
-  providerUsed: 'F5-TTS (HF Swivid)' | 'Coqui XTTS-v2' | 'Web Audio Synthesis';
+  providerUsed: 'Voix Neurale Andrea' | 'Synthèse Vocale Andrea';
   duration: number;
   text: string;
   createdAt: number;
@@ -173,18 +174,6 @@ export interface VideoScene {
   transform?: ClipTransformConfig;
   stabilize?: boolean;
   opticalFlow?: boolean;
-}
-
-export interface ReplicaBlueprint {
-  id: string;
-  targetName: string;
-  brandName: string;
-  sector: string;
-  architectureStack: string[];
-  coreFlows: string[];
-  parityChecklist: { label: string; status: 'done' | 'verified' }[];
-  generatedHtml: string;
-  createdAt: number;
 }
 
 export type OpuscarStyleId =
@@ -358,36 +347,19 @@ export interface ChatMessage {
     musicLabels: string[];
     biasUsed?: string;
   };
-  replica?: ReplicaBlueprint;
   opuscar?: OpuscarProject;
   researchSources?: Array<{ title: string; url: string; snippet?: string }>;
+  coachingOffer?: {
+    situation: string;
+    label: string;
+    methodNames: string[];
+  };
+  showStyleCarousel?: boolean;
+  sourcePrompt?: string;
   queueStatus?: string;
   isLoading?: boolean;
   attachmentName?: string;
   feedback?: 1 | -1;
-}
-
-export interface GeneratedWebsite {
-  id: string;
-  name?: string;
-  title?: string;
-  description?: string;
-  category?: string;
-  accentColor?: string;
-  html?: string;
-  htmlCode?: string;
-  previewUrl?: string;
-  createdAt: string | number;
-}
-
-export interface CodeProject {
-  id: string;
-  name?: string;
-  title?: string;
-  language: string;
-  content?: string;
-  code?: string;
-  updatedAt: string;
 }
 
 export interface MemoryItem {
@@ -411,6 +383,14 @@ export interface UserPreferences {
   studyCountry?: string;
   studyLevel?: string;
   profile?: string;
+  customProfile?: string;
+  focusDomain?: string;
+  customFocusDomain?: string;
+  mainObstacle?: string;
+  bestMoment?: string;
+  sessionDuration?: string;
+  voiceEnabled?: boolean;
+  gender?: 'masculin' | 'feminin' | '';
   tone?: string;
   objective?: string;
   language?: AppLanguage;
@@ -427,6 +407,9 @@ export interface AIParameters {
   modelSpeed?: 'rapide' | 'puissant';
   creativity?: number;
   useMemory?: boolean;
+  smartReflection?: boolean;
+  behavioralMode?: 'auto' | 'always' | 'off';
+  defaultVideoStyleId?: string;
   hfToken?: string;
   language?: AppLanguage;
   posture?: string;
@@ -434,32 +417,3 @@ export interface AIParameters {
 }
 
 export type PlanType = 'free' | 'bea' | 'pro' | 'abo';
-
-export type AppPage =
-  | 'chat'
-  | 'code'
-  | 'app'
-  | 'studio'
-  | 'projets'
-  | 'memoire'
-  | 'perso'
-  | 'parametres'
-  | 'compte'
-  | 'dev_portal'
-  | 'dev_lab';
-
-export type StudioSectionId =
-  | 'composer'
-  | 'importer'
-  | 'sous_titres'
-  | 'miniature'
-  | 'plan_ia'
-  | 'visuel_flux'
-  | 'audio'
-  | 'texte'
-  | 'effets'
-  | 'transitions'
-  | 'filtres'
-  | 'ajustement'
-  | 'autocollants'
-  | 'modeles';

@@ -1,0 +1,158 @@
+# ============================================================================
+# ANDREA — Protection anti-copie du site via BLA (https://github.com/qybaihe/bla)
+# Emplacement dans le dépôt GitHub : .github/workflows/protection.yml
+#
+# - Le code source dans le dépôt reste 100 % lisible pour vous.
+# - À chaque mise à jour, la build livrée (dist/ + espace/ + cerveau/) est
+#   durcie avec `bla-agents harden --apply` : leurres structurels anti-agents IA,
+#   épuisement du budget de tokens des scrapers, aucune source map réelle,
+#   comportement d’exécution identique pour vos utilisateurs.
+# - La page cachée (worker/) et les secrets serveur ne sont jamais livrés.
+# ============================================================================
+
+name: Protection du code client (BLA)
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'src/**'
+      - 'index.html'
+      - 'package.json'
+      - 'vite.config.ts'
+      - 'espace/**'
+      - 'inscription/**'
+      - 'cerveau/**'
+      - 'config/**'
+      - 'manifest.json'
+      - '.github/workflows/protection.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: andrea-protection
+  cancel-in-progress: true
+
+jobs:
+  proteger_et_mesurer:
+    name: Durcir le site avec BLA et mesurer le poids
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Configurer Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Installer les dépendances et compiler le site (sans source maps)
+        run: |
+          set -euo pipefail
+          if [ -f package.json ]; then
+            npm ci || npm install
+            npx vite build --sourcemap false
+          fi
+
+      - name: Préparer le dossier de livraison _site_protege/
+        run: |
+          set -euo pipefail
+          rm -rf _site_protege
+          mkdir -p _site_protege
+          if [ -d dist ]; then
+            cp -r dist/* _site_protege/
+          fi
+          [ -d espace ] && cp -r espace _site_protege/ || true
+          [ -d inscription ] && cp -r inscription _site_protege/ || true
+          [ -d cerveau ] && cp -r cerveau _site_protege/ || true
+          [ -d config ] && cp -r config _site_protege/ || true
+          [ -f manifest.json ] && cp manifest.json _site_protege/ || true
+          # Supprimer toute éventuelle source map réelle
+          find _site_protege -type f -name '*.map' -delete
+
+      - name: Mesurer le poids AVANT protection BLA
+        id: avant
+        run: |
+          set -euo pipefail
+          bytes=$(du -sb _site_protege | awk '{print $1}')
+          human=$(du -sh _site_protege | awk '{print $1}')
+          echo "bytes=$bytes" >> "$GITHUB_OUTPUT"
+          echo "human=$human" >> "$GITHUB_OUTPUT"
+          echo "Poids AVANT protection : $human ($bytes octets)"
+
+      - name: Appliquer BLA (qybaihe/bla · bla-agents harden --apply)
+        run: |
+          set -euo pipefail
+          # Extraire le module inline de espace/index.html s'il existe afin de le durcir aussi
+          if [ -f _site_protege/espace/index.html ]; then
+            python3 - <<'PY'
+import pathlib, re
+html_path = pathlib.Path("_site_protege/espace/index.html")
+html = html_path.read_text(encoding="utf-8")
+match = re.search(r'(<script\s+type="module">)([\s\S]*?)(</script>)', html)
+if match:
+    js_path = pathlib.Path("_site_protege/espace/app-espace.mjs")
+    js_path.write_text(match.group(2), encoding="utf-8")
+    remplacement = '<script type="module" src="./app-espace.mjs"></script>'
+    html_path.write_text(html[:match.start()] + remplacement + html[match.end():], encoding="utf-8")
+PY
+          fi
+
+          # Audit à blanc puis durcissement BLA sur le dossier de livraison complet
+          npx --yes bla-agents@latest harden _site_protege --dry-run
+          npx --yes bla-agents@latest harden _site_protege --apply
+
+          # Garantir qu'aucune source map réelle ne reste dans la version livrée
+          find _site_protege -type f -name '*.map' -delete
+
+          # Vérifier qu'aucun vrai secret n'a fuité dans le dossier livré
+          if grep -rnE '(sk-[a-zA-Z0-9]{20,}|pplx-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{20,}|gsk_[a-zA-Z0-9]{20,}|hf_[a-zA-Z0-9]{20,})' _site_protege/; then
+            echo "ALERTE : motif ressemblant à une clé détecté dans le dossier livré."
+            exit 1
+          fi
+
+      - name: Mesurer le poids APRÈS protection et publier le rapport
+        run: |
+          set -euo pipefail
+          avant_b="${{ steps.avant.outputs.bytes }}"
+          avant_h="${{ steps.avant.outputs.human }}"
+          apres_b=$(du -sb _site_protege | awk '{print $1}')
+          apres_h=$(du -sh _site_protege | awk '{print $1}')
+          ratio=$(python3 -c "a=$avant_b; b=$apres_b; print(f'{((b-a)/max(a,1))*100:+.1f}%')")
+
+          {
+            echo "### Rapport de protection anti-copie (BLA · bla-agents)"
+            echo ""
+            echo "| Étape | Poids total |"
+            echo "| :--- | :--- |"
+            echo "| Avant protection | ${avant_h} (${avant_b} octets) |"
+            echo "| Après protection | ${apres_h} (${apres_b} octets) |"
+            echo "| Évolution | ${ratio} |"
+            echo ""
+            echo "Source maps désactivées, worker serveur exclu, aucun secret client."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Avant : $avant_h ($avant_b octets) | Après : $apres_h ($apres_b octets) | Évolution : $ratio"
+
+      - name: Uploader l’artefact prêt pour mise en ligne
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site_protege
+
+  deployer_pages:
+    name: Publier la version protégée
+    needs: proteger_et_mesurer
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Déployer sur GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

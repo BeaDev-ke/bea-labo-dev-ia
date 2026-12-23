@@ -652,7 +652,7 @@ export async function executeAndreaMontageInstruction(
     }
   }
 
-  // 9B. GÉNÉRATION D'IMAGE SUR MESURE (Z-Image-Turbo)
+  // 9B. GÉNÉRATION D'IMAGE SUR MESURE (Studio Visuel Andrea)
   if (
     (p.includes('génère une image') ||
       p.includes('genere une image') ||

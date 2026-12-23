@@ -9,16 +9,28 @@ import { AIParametersPage } from './components/AIParametersPage';
 import { PersonnalisationHubPage } from './components/PersonnalisationHubPage';
 import { OnboardingModal } from './components/OnboardingModal';
 import { VitrinePage } from './components/VitrinePage';
-import { UserPreferences, PlanType, AIParameters, AppTheme, AppLanguage, ChatMessage } from './types';
+import { UserPreferences, PlanType, AIParameters, AppLanguage, ChatMessage } from './types';
 import { detectDefaultLanguage, isSupportedAppLanguage } from './utils/languageDetection';
-import { apiFetchMe, apiLogout, apiUpdateProfile } from './services/authClient';
 import {
+  apiFetchMe,
+  apiFetchTokenQuota,
+  apiLogout,
+  apiUpdateProfile,
+  TokenQuotaStatus,
+} from './services/authClient';
+import {
+  DiscussionHistoryEntry,
   LiveProjectRecord,
+  MontageTimelineMarker,
+  deleteDiscussionHistory,
   deleteUserProject,
   duplicateUserProject,
+  loadDiscussionHistory,
   loadUserProjects,
+  upsertDiscussionHistory,
   upsertLiveProject,
 } from './services/projectStorageService';
+import { OnlineMusicTrack } from './services/musicSearchService';
 
 import { WorkspaceCustomizerDrawer } from './components/WorkspaceCustomizerDrawer';
 import {
@@ -34,9 +46,9 @@ import {
   savePluginsState,
 } from './services/pluginsService';
 
-export type HeaderItemId = 'security' | 'theme' | 'logout';
+export type HeaderItemId = 'security' | 'logout';
 
-const DEFAULT_HEADER_ORDER: HeaderItemId[] = ['security', 'theme', 'logout'];
+const DEFAULT_HEADER_ORDER: HeaderItemId[] = ['security', 'logout'];
 const DEFAULT_SIDEBAR_ORDER: MainNavTab[] = ['discussion', 'projets', 'tarifs', 'memoire', 'personnalisation', 'parametres'];
 
 export default function App() {
@@ -58,14 +70,6 @@ export default function App() {
       }
     }
     return '/';
-  });
-
-  const [theme, setTheme] = useState<AppTheme>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('andrea_theme');
-      if (saved === 'light' || saved === 'dark') return saved;
-    }
-    return 'dark';
   });
 
   const [userEmail, setUserEmail] = useState<string>(() => {
@@ -131,6 +135,8 @@ export default function App() {
       modelSpeed: 'puissant',
       creativity: 0.7,
       useMemory: true,
+      smartReflection: true,
+      behavioralMode: 'auto',
       language: detectedLang,
       posture: 'Pédagogique & Détaillé',
     };
@@ -146,10 +152,21 @@ export default function App() {
       : []
   );
 
+  // Historique de discussion (séparé de Projets, affiché juste sous Mémoire)
+  const [discussionHistory, setDiscussionHistory] = useState<DiscussionHistoryEntry[]>(() =>
+    typeof window !== 'undefined'
+      ? loadDiscussionHistory(localStorage.getItem('andrea_user_email') || 'guest')
+      : []
+  );
+
   const [chatKey, setChatKey] = useState(1);
   const [activeDiscussionId, setActiveDiscussionId] = useState<string>(() => `disc_${Date.now()}`);
   const [activeDiscussionInitialMessages, setActiveDiscussionInitialMessages] = useState<ChatMessage[]>([]);
   const [openAtelierOnLaunch, setOpenAtelierOnLaunch] = useState(false);
+  const [openCoachOnLaunch, setOpenCoachOnLaunch] = useState(false);
+  const [initialCoachSituation, setInitialCoachSituation] = useState('');
+  const [initialMontageMarkers, setInitialMontageMarkers] = useState<MontageTimelineMarker[]>([]);
+  const [initialMontageAudio, setInitialMontageAudio] = useState<OnlineMusicTrack | null>(null);
   const [isMontageDrawerOpen, setIsMontageDrawerOpen] = useState(false);
 
   const [isLayoutEditMode, setIsLayoutEditMode] = useState(false);
@@ -157,6 +174,7 @@ export default function App() {
 
   const [workspaceConfig, setWorkspaceConfig] = useState<WorkspaceConfig>(() => loadWorkspaceConfig());
   const [pluginsState, setPluginsState] = useState<PluginsState>(() => loadPluginsState());
+  const [tokenQuota, setTokenQuota] = useState<TokenQuotaStatus | null>(null);
 
   const [headerOrder, setHeaderOrder] = useState<HeaderItemId[]>(() => {
     if (typeof window !== 'undefined') {
@@ -203,6 +221,9 @@ export default function App() {
         setIsLoggedIn(true);
         setUserEmail(me.user.email);
         setPlan(me.user.plan || 'free');
+        if (me.user.tokenQuota) {
+          setTokenQuota(me.user.tokenQuota);
+        }
         if (typeof window !== 'undefined') {
           localStorage.setItem('andrea_user_email', me.user.email);
           localStorage.setItem('andrea_plan', me.user.plan || 'free');
@@ -219,6 +240,7 @@ export default function App() {
         setIsLoggedIn(false);
         setUserEmail('');
         setPlan('free');
+        setTokenQuota(null);
         if (typeof window !== 'undefined') {
           localStorage.setItem('andrea_logged_in', 'false');
           localStorage.setItem('andrea_plan', 'free');
@@ -232,12 +254,30 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('theme-light', theme === 'light');
-      document.documentElement.classList.toggle('dark', theme === 'dark');
-      localStorage.setItem('andrea_theme', theme);
+    if (typeof window === 'undefined') return;
+    const onQuotaEvent = (evt: Event) => {
+      const detail = (evt as CustomEvent<TokenQuotaStatus>).detail;
+      if (detail && typeof detail.limit === 'number') {
+        setTokenQuota(detail);
+      }
+    };
+    window.addEventListener('andrea-token-quota-updated', onQuotaEvent);
+    return () => window.removeEventListener('andrea-token-quota-updated', onQuotaEvent);
+  }, []);
+
+  useEffect(() => {
+    if (isLoggedIn && activeTab === 'tarifs') {
+      void apiFetchTokenQuota();
     }
-  }, [theme]);
+  }, [isLoggedIn, activeTab]);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.remove('theme-light');
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('andrea_theme', 'dark');
+    }
+  }, []);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -252,8 +292,10 @@ export default function App() {
   useEffect(() => {
     if (isLoggedIn) {
       setProjects(loadUserProjects(userEmail));
+      setDiscussionHistory(loadDiscussionHistory(userEmail));
     } else {
       setProjects([]);
+      setDiscussionHistory(loadDiscussionHistory('guest'));
       if (activeTab === 'projets') {
         setActiveTab('discussion');
       }
@@ -271,10 +313,6 @@ export default function App() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [currentPath]);
-
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
 
   const handleReorderHeader = (next: HeaderItemId[]) => {
     setHeaderOrder(next);
@@ -330,7 +368,18 @@ export default function App() {
     }
     void apiUpdateProfile({
       displayName: newPrefs.displayName,
+      profile: newPrefs.profile,
       profileType: newPrefs.profile,
+      customProfile: newPrefs.customProfile,
+      focusDomain: newPrefs.focusDomain,
+      customFocusDomain: newPrefs.customFocusDomain,
+      mainObstacle: newPrefs.mainObstacle,
+      bestMoment: newPrefs.bestMoment,
+      sessionDuration: newPrefs.sessionDuration,
+      voiceEnabled: newPrefs.voiceEnabled,
+      gender: newPrefs.gender,
+      tone: newPrefs.tone,
+      objective: newPrefs.objective,
       language: newPrefs.language,
     });
     setProjects(loadUserProjects(email));
@@ -359,6 +408,7 @@ export default function App() {
     setIsLoggedIn(false);
     setUserEmail('');
     setPlan('free');
+    setTokenQuota(null);
     setPreferences({
       displayName: '',
       profile: 'createur',
@@ -371,15 +421,51 @@ export default function App() {
       localStorage.setItem('andrea_plan', 'free');
       localStorage.removeItem('andrea_user_email');
       localStorage.removeItem('andrea_preferences');
-      if (localStorage.getItem('andrea_remember_me') !== 'true') {
-        localStorage.removeItem('andrea_remembered_email');
-      }
+      localStorage.removeItem('andrea_remembered_email');
     }
     navigateTo('/');
   };
 
+  const handleMessagesChange = useCallback(
+    (msgs: ChatMessage[]) => {
+      if (msgs.length === 0) return;
+      const keyEmail = isLoggedIn ? userEmail : 'guest';
+      const updated = upsertDiscussionHistory(keyEmail, activeDiscussionId, msgs);
+      setDiscussionHistory(updated);
+    },
+    [isLoggedIn, userEmail, activeDiscussionId]
+  );
+
+  const handleOpenDiscussion = (entry: DiscussionHistoryEntry) => {
+    setOpenAtelierOnLaunch(false);
+    setOpenCoachOnLaunch(false);
+    setInitialCoachSituation('');
+    setInitialMontageMarkers([]);
+    setInitialMontageAudio(null);
+    setIsMontageDrawerOpen(false);
+    setActiveDiscussionId(entry.id);
+    setActiveDiscussionInitialMessages(entry.messages || []);
+    setChatKey((prev) => prev + 1);
+    setActiveTab('discussion');
+  };
+
+  const handleDeleteDiscussion = (discussionId: string) => {
+    const keyEmail = isLoggedIn ? userEmail : 'guest';
+    const next = deleteDiscussionHistory(keyEmail, discussionId);
+    setDiscussionHistory(next);
+    if (discussionId === activeDiscussionId) {
+      setActiveDiscussionId(`disc_${Date.now()}`);
+      setActiveDiscussionInitialMessages([]);
+      setChatKey((prev) => prev + 1);
+    }
+  };
+
   const handleNewChat = () => {
     setOpenAtelierOnLaunch(false);
+    setOpenCoachOnLaunch(false);
+    setInitialCoachSituation('');
+    setInitialMontageMarkers([]);
+    setInitialMontageAudio(null);
     setIsMontageDrawerOpen(false);
     setActiveDiscussionId(`disc_${Date.now()}`);
     setActiveDiscussionInitialMessages([]);
@@ -389,8 +475,25 @@ export default function App() {
 
   const handleNewMontage = () => {
     setOpenAtelierOnLaunch(true);
+    setOpenCoachOnLaunch(false);
+    setInitialCoachSituation('');
+    setInitialMontageMarkers([]);
+    setInitialMontageAudio(null);
     setIsMontageDrawerOpen(true);
-    setActiveDiscussionId(`disc_${Date.now()}`);
+    setActiveDiscussionId(`mont_${Date.now()}`);
+    setActiveDiscussionInitialMessages([]);
+    setChatKey((prev) => prev + 1);
+    setActiveTab('discussion');
+  };
+
+  const handleNewAccompagnement = () => {
+    setOpenAtelierOnLaunch(false);
+    setOpenCoachOnLaunch(true);
+    setInitialCoachSituation('');
+    setInitialMontageMarkers([]);
+    setInitialMontageAudio(null);
+    setIsMontageDrawerOpen(true);
+    setActiveDiscussionId(`acc_${Date.now()}`);
     setActiveDiscussionInitialMessages([]);
     setChatKey((prev) => prev + 1);
     setActiveTab('discussion');
@@ -408,28 +511,76 @@ export default function App() {
     }
   };
 
-  // Sauvegarde en direct : Discussions
-  const handleLiveSaveDiscussion = useCallback(
-    (msgs: ChatMessage[]) => {
-      if (!isLoggedIn || msgs.length === 0) return;
-      const firstUser = msgs.find((m) => m.sender === 'user');
-      const lastMsg = msgs[msgs.length - 1];
-      const title = firstUser?.text.trim().slice(0, 48) || 'Discussion avec Andrea';
+  // Seuls les montages et les accompagnements figurent dans Projets (jamais les discussions)
+  const handleLiveSaveMontage = useCallback(
+    (payload: {
+      title: string;
+      previewText: string;
+      markers: MontageTimelineMarker[];
+      backgroundAudio: OnlineMusicTrack | null;
+      messages: ChatMessage[];
+    }) => {
+      if (!isLoggedIn) return;
       const updated = upsertLiveProject(userEmail, {
-        id: activeDiscussionId,
-        type: 'discussion',
-        title,
-        previewText: lastMsg?.text.slice(0, 110) || '',
-        discussionMessages: msgs,
+        id: activeDiscussionId.startsWith('mont_') ? activeDiscussionId : `mont_${activeDiscussionId}`,
+        type: 'montage',
+        title: payload.title || 'Montage guidé',
+        previewText: payload.previewText || `${payload.markers.length} repère(s) sur la piste`,
+        montageSnapshot: {
+          scenes: [],
+          slides: [],
+          activeSlideId: '',
+          aspectRatio: '9:16',
+          subtitles: [],
+          activeMusicTrack: payload.backgroundAudio,
+          hasInsertedMultimedia: true,
+          customBgHex: '#07080A',
+          markers: payload.markers,
+        },
+        discussionMessages: payload.messages,
       });
       setProjects(updated);
     },
     [isLoggedIn, userEmail, activeDiscussionId]
   );
 
+  const handleLiveSaveAccompagnement = useCallback(
+    (payload: {
+      situation: string;
+      methodName?: string;
+      messages: ChatMessage[];
+    }) => {
+      if (!isLoggedIn || !payload.situation.trim()) return;
+      const cleanTitle = payload.situation.trim().slice(0, 48);
+      const updated = upsertLiveProject(userEmail, {
+        id: activeDiscussionId.startsWith('acc_') ? activeDiscussionId : `acc_${activeDiscussionId}`,
+        type: 'accompagnement',
+        title: cleanTitle,
+        previewText: payload.methodName
+          ? `Accompagnement · ${payload.methodName}`
+          : 'Espace de concentration personnalisé',
+        accompagnementSnapshot: {
+          situation: payload.situation.trim(),
+          methodName: payload.methodName,
+        },
+        discussionMessages: payload.messages,
+      });
+      setProjects(updated);
+    },
+    [isLoggedIn, userEmail, activeDiscussionId]
+  );
+
+  const visibleProjects = projects.filter(
+    (p) => p.type === 'montage' || p.type === 'accompagnement'
+  );
+
   const handleOpenSavedProject = (project: LiveProjectRecord) => {
     if (project.type === 'montage') {
       setOpenAtelierOnLaunch(true);
+      setOpenCoachOnLaunch(false);
+      setInitialCoachSituation('');
+      setInitialMontageMarkers(project.montageSnapshot?.markers || []);
+      setInitialMontageAudio(project.montageSnapshot?.activeMusicTrack || null);
       setIsMontageDrawerOpen(true);
       setActiveDiscussionId(project.id);
       setActiveDiscussionInitialMessages(project.discussionMessages || []);
@@ -437,18 +588,24 @@ export default function App() {
       setActiveTab('discussion');
       return;
     }
-    setOpenAtelierOnLaunch(false);
-    setIsMontageDrawerOpen(false);
-    setActiveDiscussionId(project.id);
-    setActiveDiscussionInitialMessages(project.discussionMessages || []);
-    setChatKey((prev) => prev + 1);
-    setActiveTab('discussion');
+    if (project.type === 'accompagnement') {
+      setOpenAtelierOnLaunch(false);
+      setOpenCoachOnLaunch(true);
+      setInitialCoachSituation(project.accompagnementSnapshot?.situation || project.title);
+      setInitialMontageMarkers([]);
+      setInitialMontageAudio(null);
+      setIsMontageDrawerOpen(true);
+      setActiveDiscussionId(project.id);
+      setActiveDiscussionInitialMessages(project.discussionMessages || []);
+      setChatKey((prev) => prev + 1);
+      setActiveTab('discussion');
+    }
   };
 
   // PAGE 1: Vitrine uniquement pour la première visite / connexion
   if (currentPath === '/') {
     return (
-      <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[#0d091e] text-slate-100 font-sans antialiased selection:bg-[#5A33FF] selection:text-white">
+      <div className="min-h-[100dvh] w-full overflow-x-hidden bg-[var(--andrea-bg)] text-[var(--andrea-text)] font-sans antialiased">
         <VitrinePage
           onLogin={(email, newPrefs, newPlan) => {
             handleSavePreferences(email, newPrefs || preferences, newPlan || plan);
@@ -471,19 +628,19 @@ export default function App() {
 
   // PAGE 2: Portail Dev sur "/portail-dev"
   return (
-    <div className="h-[100dvh] overflow-hidden bg-[#0F0E1E] text-slate-100 flex flex-col font-sans antialiased selection:bg-[#5A33FF] selection:text-white">
+    <div className="h-[100dvh] overflow-hidden bg-[var(--andrea-bg)] text-[var(--andrea-text)] flex flex-col font-sans antialiased">
       <AndreaHeader
         onLogout={() => void handleLogout()}
         isLoggedIn={isLoggedIn}
         userEmail={userEmail}
-        theme={theme}
-        onToggleTheme={toggleTheme}
         isEditMode={isLayoutEditMode}
         onToggleEditMode={() => setIsLayoutEditMode((v) => !v)}
         onResetLayout={handleResetLayout}
         itemOrder={headerOrder}
         onReorderItems={handleReorderHeader}
         onOpenCustomizer={() => setIsCustomizerOpen(true)}
+        workspaceConfig={workspaceConfig}
+        onUpdateWorkspaceConfig={handleUpdateWorkspaceConfig}
       />
 
       <div className="flex-1 min-h-0 flex overflow-hidden">
@@ -499,13 +656,17 @@ export default function App() {
           plan={plan}
           autoHideOnDesktop={activeTab === 'discussion' && isMontageDrawerOpen}
           isLoggedIn={isLoggedIn}
-          projectCount={projects.length}
+          projectCount={visibleProjects.length}
           isEditMode={isLayoutEditMode}
           navOrder={sidebarOrder}
           onReorderNav={handleReorderSidebar}
+          discussionHistory={discussionHistory}
+          activeDiscussionId={activeDiscussionId}
+          onOpenDiscussion={handleOpenDiscussion}
+          onDeleteDiscussion={handleDeleteDiscussion}
         />
 
-        <main className="flex-1 min-w-0 min-h-0 overflow-y-auto md:overflow-hidden overflow-x-hidden p-2 sm:p-4 bg-[#0F0E1E] flex flex-col">
+        <main className="flex-1 min-w-0 min-h-0 overflow-y-auto md:overflow-hidden overflow-x-hidden p-2 sm:p-4 bg-[var(--andrea-bg)] flex flex-col">
               {activeTab === 'discussion' && (
                 <AndreaChat
                   key={chatKey}
@@ -516,36 +677,49 @@ export default function App() {
                   isLoggedIn={isLoggedIn}
                   userEmail={userEmail}
                   initialMessages={activeDiscussionInitialMessages}
-                  onLiveSaveMessages={handleLiveSaveDiscussion}
+                  onLiveSaveMontage={handleLiveSaveMontage}
+                  onLiveSaveAccompagnement={handleLiveSaveAccompagnement}
                   workspaceConfig={workspaceConfig}
                   onUpdateWorkspaceConfig={handleUpdateWorkspaceConfig}
                   pluginsState={pluginsState}
                   onUpdatePluginsState={handleUpdatePluginsState}
                   onOpenCustomizer={() => setIsCustomizerOpen(true)}
                   initialAtelierOpen={openAtelierOnLaunch}
+                  initialCoachOpen={openCoachOnLaunch}
+                  initialCoachSituation={initialCoachSituation}
+                  initialMontageMarkers={initialMontageMarkers}
+                  initialMontageAudio={initialMontageAudio}
                   onAtelierOpenChange={setIsMontageDrawerOpen}
+                  aiParams={{ ...aiParams, language: activeLanguage }}
+                  onMessagesChange={handleMessagesChange}
                 />
               )}
 
               {activeTab === 'projets' && isLoggedIn && (
                 <LiveProjectsWorkspace
-                  projects={projects}
+                  projects={visibleProjects}
                   displayName={preferences.displayName}
                   onOpenProject={handleOpenSavedProject}
                   onDeleteProject={(id) => setProjects(deleteUserProject(userEmail, id))}
                   onDuplicateProject={(id) => setProjects(duplicateUserProject(userEmail, id))}
                   onCreateMontage={handleNewMontage}
-                  onCreateDiscussion={handleNewChat}
+                  onCreateAccompagnement={handleNewAccompagnement}
                 />
               )}
 
               {activeTab === 'tarifs' && (
                 <AccountPage
                   currentPlan={plan}
-                  chatUsed={42}
-                  chatLimit={1000}
-                  codeUsed={18}
-                  codeLimit={150}
+                  chatUsed={tokenQuota?.used ?? 0}
+                  chatLimit={
+                    tokenQuota?.limit ??
+                    (plan === 'abo' ? 10000 : plan === 'pro' || plan === 'bea' ? 12000 : 1500)
+                  }
+                  codeUsed={0}
+                  codeLimit={0}
+                  quotaPeriod={tokenQuota?.period ?? (plan === 'abo' ? 'day' : 'week')}
+                  quotaPeriodLabel={tokenQuota?.periodLabel}
+                  quotaResetAt={tokenQuota?.resetAt}
                   onClearHistory={() => {
                     setActiveDiscussionInitialMessages([]);
                     setChatKey((prev) => prev + 1);

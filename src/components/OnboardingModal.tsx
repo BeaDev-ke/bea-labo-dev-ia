@@ -76,23 +76,23 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-      <div className="w-full max-w-xl bg-[#0e1329] border border-[#2b356d] rounded-3xl shadow-2xl overflow-hidden flex flex-col">
-        <div className="p-4 bg-gradient-to-r from-[#18204d] to-[#252f75] border-b border-[#2b356d] flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+      <div className="w-full max-w-xl bg-[var(--andrea-surface)] border border-[var(--andrea-border)] rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+        <div className="p-4 bg-[var(--andrea-surface-soft)] border-b border-[var(--andrea-border)] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#3245a4] flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-white" />
+            <div className="w-9 h-9 rounded-xl bg-[var(--andrea-accent-soft)] border border-[var(--andrea-border-strong)] flex items-center justify-center">
+              <Sparkles className="w-4 h-4 text-[var(--andrea-accent)]" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-white">Connexion &amp; Personnalisation</h3>
-              <p className="text-[11px] text-[#9eb2f7]">
+              <h3 className="text-base font-extrabold text-[var(--andrea-text)]">Connexion &amp; Personnalisation</h3>
+              <p className="text-[11px] text-[var(--andrea-accent)]">
                 {displayName.trim()
                   ? `Andrea s'adressera à vous sous le nom « ${displayName.trim()} »`
                   : 'Adaptez Andrea à votre profil et choisissez votre nom'}
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white text-sm font-bold p-1 cursor-pointer">
+          <button onClick={onClose} className="text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] text-sm font-bold p-1 cursor-pointer">
             ✕
           </button>
         </div>
@@ -100,8 +100,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         <form onSubmit={handleSubmit} className="p-5 space-y-3 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-bold text-slate-200 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-sky-400" />
+              <label className="font-bold text-[var(--andrea-text)] flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
                 <span>Adresse Email :</span>
               </label>
               <input
@@ -110,13 +110,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="votre@email.com"
-                className="w-full px-3 py-2 bg-[#141b3d] border border-[#2b356d] rounded-xl text-white font-mono focus:outline-none"
+                className="andrea-input w-full px-3 py-2 rounded-xl font-mono"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-bold text-slate-200 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-indigo-400" />
+              <label className="font-bold text-[var(--andrea-text)] flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
                 <span>Nom choisi (Prénom ou Pseudo) :</span>
               </label>
               <input
@@ -125,25 +125,25 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Votre prénom ou nom choisi"
-                className="w-full px-3 py-2 bg-[#141b3d] border border-[#2b356d] rounded-xl text-white focus:outline-none"
+                className="andrea-input w-full px-3 py-2 rounded-xl"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-bold text-slate-200">Rôle principal :</label>
+              <label className="font-bold text-[var(--andrea-text)]">Rôle principal :</label>
               <select
                 value={profile}
                 onChange={(e) => setProfile(e.target.value)}
-                className="w-full px-3 py-2 bg-[#141b3d] border border-[#2b356d] rounded-xl text-white cursor-pointer"
+                className="andrea-input w-full px-3 py-2 rounded-xl cursor-pointer"
               >
                 <option value="createur">Créateur de contenu</option>
                 <option value="independant">Indépendant &amp; Freelance</option>
                 <option value="entreprise">Dirigeant &amp; Entreprise</option>
                 <option value="etudiant">Étudiant</option>
                 <option value="salarie">Salarié &amp; Manager</option>
-                <option value="recherche_emploi">En recherche d'emploi</option>
+                <option value="recherche_emploi">En recherche d&apos;emploi</option>
                 <option value="parent">Parent</option>
                 <option value="enseignant">Enseignant</option>
                 <option value="autre">Autre projet</option>
@@ -151,11 +151,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             </div>
 
             <div className="space-y-1">
-              <label className="font-bold text-slate-200">Style de réponse :</label>
+              <label className="font-bold text-[var(--andrea-text)]">Style de réponse :</label>
               <select
                 value={tone}
                 onChange={(e) => setTone(e.target.value)}
-                className="w-full px-3 py-2 bg-[#141b3d] border border-[#2b356d] rounded-xl text-white cursor-pointer"
+                className="andrea-input w-full px-3 py-2 rounded-xl cursor-pointer"
               >
                 <option value="expert">Pédagogique &amp; Détaillé</option>
                 <option value="bienveillant">Bienveillant &amp; Ludique</option>
@@ -166,21 +166,21 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           </div>
 
           <div className="space-y-1">
-            <label className="font-bold text-slate-200 flex items-center gap-1.5">
-              <Target className="w-3.5 h-3.5 text-amber-400" />
+            <label className="font-bold text-[var(--andrea-text)] flex items-center gap-1.5">
+              <Target className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
               <span>Objectif prioritaire :</span>
             </label>
             <input
               type="text"
               value={objective}
               onChange={(e) => setObjective(e.target.value)}
-              className="w-full px-3 py-2 bg-[#141b3d] border border-[#2b356d] rounded-xl text-white focus:outline-none"
+              className="andrea-input w-full px-3 py-2 rounded-xl"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="font-bold text-slate-200">Formule active :</label>
-            <div className="px-3 py-2 rounded-xl bg-[#141b3d] border border-[#2b356d] text-slate-200 font-bold flex items-center justify-between">
+            <label className="font-bold text-[var(--andrea-text)]">Formule active :</label>
+            <div className="px-3 py-2 rounded-xl bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)] text-[var(--andrea-text)] font-bold flex items-center justify-between">
               <span>
                 {plan === 'abo'
                   ? 'Andrea Ultra'
@@ -190,14 +190,14 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   ? 'Andrea Essentiel'
                   : 'Gratuit (Découverte)'}
               </span>
-              <span className="text-[10px] text-sky-300 font-normal">Vérifié par le serveur</span>
+              <span className="text-[10px] text-[var(--andrea-accent)] font-normal">Vérifié par le serveur</span>
             </div>
           </div>
 
           {Boolean(currentEmail) && (
-            <div className="pt-2 border-t border-[#2b356d] space-y-2">
-              <div className="font-bold text-slate-200 flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-sky-400" />
+            <div className="pt-2 border-t border-[var(--andrea-border)] space-y-2">
+              <div className="font-bold text-[var(--andrea-text)] flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
                 <span>Mettre à jour votre mot de passe</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -207,7 +207,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="Mot de passe actuel"
-                  className="px-3 py-1.5 bg-[#141b3d] border border-[#2b356d] rounded-xl text-white focus:outline-none"
+                  className="andrea-input px-3 py-1.5 rounded-xl"
                 />
                 <input
                   type="password"
@@ -215,16 +215,16 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Nouveau mot de passe (6+ car.)"
-                  className="px-3 py-1.5 bg-[#141b3d] border border-[#2b356d] rounded-xl text-white focus:outline-none"
+                  className="andrea-input px-3 py-1.5 rounded-xl"
                 />
               </div>
               <div className="flex items-center justify-between gap-2">
                 {passStatus ? (
-                  <span className={`text-[11px] font-semibold ${passStatus.ok ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  <span className={`text-[11px] font-semibold ${passStatus.ok ? 'text-[var(--andrea-accent)]' : 'text-[var(--andrea-text)] underline'}`}>
                     {passStatus.msg}
                   </span>
                 ) : (
-                  <span className="text-[11px] text-slate-400">Hachage sécurisé côté serveur</span>
+                  <span className="text-[11px] text-[var(--andrea-text-sec)]">Hachage sécurisé côté serveur</span>
                 )}
                 <button
                   type="button"
@@ -242,7 +242,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       setPassStatus({ ok: false, msg: r.error || 'Échec de la mise à jour.' });
                     }
                   }}
-                  className="px-3 py-1 rounded-lg bg-[#1d2b66] hover:bg-[#253780] disabled:opacity-40 text-sky-200 font-bold cursor-pointer"
+                  className="px-3 py-1 rounded-lg bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] disabled:opacity-40 text-[var(--andrea-accent)] font-bold cursor-pointer"
                 >
                   Mettre à jour
                 </button>
@@ -250,13 +250,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             </div>
           )}
 
-          <div className="pt-2 border-t border-[#2b356d] flex items-center justify-between">
-            <button type="button" onClick={onClose} className="px-4 py-1.5 text-slate-400 hover:text-white cursor-pointer font-semibold">
+          <div className="pt-2 border-t border-[var(--andrea-border)] flex items-center justify-between">
+            <button type="button" onClick={onClose} className="px-4 py-1.5 text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] cursor-pointer font-semibold">
               Annuler
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-gradient-to-r from-[#2036a1] to-[#3a58e8] text-white font-bold rounded-xl cursor-pointer flex items-center gap-1.5"
+              className="andrea-cta px-5 py-2 font-extrabold rounded-xl cursor-pointer flex items-center gap-1.5"
             >
               <Check className="w-4 h-4" />
               <span>Enregistrer</span>

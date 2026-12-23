@@ -1,5 +1,15 @@
 import { AppLanguage, PlanType } from '../types';
 
+export interface TokenQuotaStatus {
+  used: number;
+  limit: number;
+  remaining: number;
+  period: 'week' | 'day';
+  periodLabel: string;
+  windowKey: string;
+  resetAt: number;
+}
+
 export interface AuthSessionUser {
   id: string;
   email: string;
@@ -10,11 +20,26 @@ export interface AuthSessionUser {
     displayName?: string;
     style?: 'Direct' | 'Doux' | 'Détaillé' | 'Expert comportemental';
     profileType?: string;
+    customProfile?: string;
+    focusDomain?: string;
+    customFocusDomain?: string;
+    mainObstacle?: string;
+    bestMoment?: string;
+    sessionDuration?: string;
+    voiceEnabled?: boolean;
+    gender?: 'masculin' | 'feminin' | '';
+    objective?: string;
     language?: AppLanguage;
     schoolCountry?: string;
     studyLevel?: string;
   };
+  tokenQuota?: TokenQuotaStatus;
   createdAt?: number;
+}
+
+export function notifyTokenQuotaUpdated(quota?: TokenQuotaStatus | null) {
+  if (typeof window === 'undefined' || !quota) return;
+  window.dispatchEvent(new CustomEvent<TokenQuotaStatus>('andrea-token-quota-updated', { detail: quota }));
 }
 
 // Strict in-memory token storage only (never persisted to localStorage / sessionStorage)
@@ -43,6 +68,15 @@ export async function apiRegister(payload: {
   password: string;
   displayName?: string;
   profileType?: string;
+  customProfile?: string;
+  focusDomain?: string;
+  customFocusDomain?: string;
+  mainObstacle?: string;
+  bestMoment?: string;
+  sessionDuration?: string;
+  voiceEnabled?: boolean;
+  gender?: 'masculin' | 'feminin' | '';
+  objective?: string;
   style?: string;
   language?: AppLanguage;
 }): Promise<{ ok: boolean; user?: AuthSessionUser; error?: string }> {
@@ -58,6 +92,7 @@ export async function apiRegister(payload: {
       return { ok: false, error: data?.error || 'Impossible de créer le compte.' };
     }
     if (data?.token) setAuthToken(String(data.token));
+    notifyTokenQuotaUpdated(data?.user?.tokenQuota);
     return { ok: true, user: data?.user };
   } catch {
     return { ok: false, error: 'Serveur d’authentification inaccessible.' };
@@ -84,6 +119,7 @@ export async function apiLogin(payload: {
       };
     }
     if (data?.token) setAuthToken(String(data.token));
+    notifyTokenQuotaUpdated(data?.user?.tokenQuota);
     return { ok: true, user: data?.user };
   } catch {
     return { ok: false, error: 'Serveur d’authentification inaccessible.' };
@@ -100,7 +136,25 @@ export async function apiFetchMe(): Promise<{ ok: boolean; user?: AuthSessionUse
     if (!res.ok) return { ok: false };
     const data = await res.json().catch(() => ({}));
     if (!data?.user) return { ok: false };
+    notifyTokenQuotaUpdated(data.user.tokenQuota);
     return { ok: true, user: data.user };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function apiFetchTokenQuota(): Promise<{ ok: boolean; quota?: TokenQuotaStatus }> {
+  try {
+    const res = await fetch('/api/account/quota', {
+      method: 'GET',
+      credentials: 'include',
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) return { ok: false };
+    const data = await res.json().catch(() => ({}));
+    if (!data?.quota) return { ok: false };
+    notifyTokenQuotaUpdated(data.quota);
+    return { ok: true, quota: data.quota };
   } catch {
     return { ok: false };
   }

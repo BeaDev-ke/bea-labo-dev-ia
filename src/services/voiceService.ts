@@ -2,9 +2,7 @@ import { SubtitleCue, VoiceGenerationOptions, VoiceGenerationResult } from '../t
 import { getAuthHeaders } from './authClient';
 
 /**
- * Service Voix Off & Sous-titres
- * - Principal : Proxy serveur /api/andrea/voice (F5-TTS -> XTTS-v2)
- * - Fallback local : Synthèse Audio Web Audio haute qualité
+ * Service Voix Off & Sous-titres Andrea (100% gratuit, multilingue)
  */
 
 export async function generateVoice(
@@ -12,6 +10,15 @@ export async function generateVoice(
   onStatusUpdate?: (status: string) => void
 ): Promise<VoiceGenerationResult> {
   const text = options.text.trim();
+  const savedLang =
+    options.language ||
+    (typeof window !== 'undefined' ? localStorage.getItem('andrea_language') : null) ||
+    'fr';
+  const savedGender =
+    options.gender ||
+    (typeof window !== 'undefined' && localStorage.getItem('andrea_voice_gender') === 'masculine'
+      ? 'masculine'
+      : 'feminine');
 
   if (onStatusUpdate) onStatusUpdate('Génération de la voix off Andrea...');
 
@@ -24,8 +31,8 @@ export async function generateVoice(
       headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         text,
-        language: 'fr',
-        modelPreference: options.modelPreference || 'f5-tts',
+        language: savedLang,
+        gender: savedGender,
       }),
       signal: controller.signal,
     });
@@ -33,12 +40,12 @@ export async function generateVoice(
 
     if (res.ok) {
       const data = await res.json().catch(() => null);
-      if (data?.audioDataUrl) {
+      const audioDataUrl = data?.audioDataUrl || data?.dataUrl;
+      if (audioDataUrl) {
         return {
           id: `voice_${Date.now()}`,
-          audioUrl: String(data.audioDataUrl),
-          providerUsed:
-            data.providerUsed === 'Coqui XTTS-v2' ? 'Coqui XTTS-v2' : 'F5-TTS (HF Swivid)',
+          audioUrl: String(audioDataUrl),
+          providerUsed: 'Voix Neurale Andrea',
           duration: Math.max(2, Math.round(text.split(' ').length * 0.4)),
           text,
           createdAt: Date.now(),
@@ -49,14 +56,14 @@ export async function generateVoice(
     // Continue vers synthèse audio locale
   }
 
-  // 3. Fallback Web Speech + Procedural Audio Blob
+  // Fallback synthèse audio locale
   if (onStatusUpdate) onStatusUpdate('Synthèse voix off locale fluide...');
   const audioBlobUrl = await createProceduralVoiceAudio(text);
 
   return {
     id: `voice_${Date.now()}`,
     audioUrl: audioBlobUrl,
-    providerUsed: 'Web Audio Synthesis',
+    providerUsed: 'Synthèse Vocale Andrea',
     duration: Math.max(2, Math.round(text.split(' ').length * 0.45)),
     text,
     createdAt: Date.now(),
@@ -164,7 +171,7 @@ function audioBufferToWav(buffer: AudioBuffer): Blob {
 }
 
 /**
- * Transcription Whisper automatique pour sous-titres précis
+ * Génération automatique de sous-titres synchronisés
  * Format adapté au format vertical 9:16 mobile
  */
 export async function generateWhisperSubtitles(

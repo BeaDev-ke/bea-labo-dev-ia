@@ -1,6 +1,30 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ============================================================================
+ * SYSTÈME DE COULEURS ANDREA — NOIR PROFOND & LÉGÈRE TOUCHE DE BLEU
+ * ============================================================================ */
+
+:root,
+html,
+html.dark {
+  color-scheme: dark;
+  --andrea-bg: #07080A;
+  --andrea-surface: #0D0F12;
+  --andrea-surface-soft: #13161B;
+  --andrea-surface-hover: #1B1F26;
+  --andrea-text: #F2F3F5;
+  --andrea-text-sec: #969CA6;
+  --andrea-cta-bg: #F2F3F5;
+  --andrea-cta-bg-hover: #FFFFFF;
+  --andrea-cta-text: #07080A;
+  --andrea-accent: #7FA7E0;
+  --andrea-accent-soft: rgba(127, 167, 224, 0.08);
+  --andrea-border: rgba(242, 243, 245, 0.09);
+  --andrea-border-strong: rgba(242, 243, 245, 0.20);
+  --andrea-accent-intensity: 0.65;
+}
+
 @layer base {
   html,
   body,
@@ -11,10 +35,16 @@
   }
 
   body {
-    background-color: #0F0E1E;
-    color: #FFFFFF;
+    background-color: var(--andrea-bg);
+    color: var(--andrea-text);
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  ::selection {
+    background-color: rgba(127, 167, 224, 0.28);
+    color: #F2F3F5;
   }
 
   button:focus-visible,
@@ -22,7 +52,7 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #38bdf8;
+    outline: 1.5px solid var(--andrea-accent);
     outline-offset: 2px;
   }
 }
@@ -35,325 +65,259 @@
   }
 }
 
-/* THÈME OFFICIEL ANDREA */
-:root {
-  --bea-bg: #0F0E1E;
-  --bea-sidebar: #0c0b17;
-  --bea-card: #1A1930;
-  --bea-card-sec: #231a4a;
-  --bea-border: rgba(90, 51, 255, 0.25);
-  --bea-border-glow: rgba(90, 51, 255, 0.45);
-  --bea-grad: linear-gradient(90deg, #1E1B8C 0%, #5A33FF 100%);
-  --bea-accent: #8B70FF;
-  --bea-text-sec: #A89CFF;
+/* ============================================================================
+ * CLASSES SÉMANTIQUES PARTAGÉES (NOIR / BLANC / TOUCHE DE BLEU)
+ * ============================================================================ */
+
+.andrea-canvas {
+  background-color: var(--andrea-bg);
+  color: var(--andrea-text);
 }
 
-/* MODE CLAIR GLOBAL : Bleu doux & apaisant de jour (jamais de blanc aveuglant) */
-html.theme-light body {
-  background-color: #c9daf6;
-  color: #0b1736;
+.andrea-surface {
+  background-color: var(--andrea-surface);
+  color: var(--andrea-text);
+  border-color: var(--andrea-border);
 }
 
-/* Fond principal bleu ciel ardoisé doux */
-html.theme-light .bg-\[\#0F0E1E\],
-html.theme-light .bg-\[\#070914\],
-html.theme-light .bg-\[\#090d1f\],
-html.theme-light .bg-\[\#0d091e\],
-html.theme-light .bg-\[\#060914\],
-html.theme-light .bg-\[\#050814\] {
-  background-color: #c9daf6 !important;
-  color: #0b1736 !important;
+.andrea-surface-soft {
+  background-color: var(--andrea-surface-soft);
+  color: var(--andrea-text);
+  border-color: var(--andrea-border);
 }
 
-/* En-têtes et barre latérale (bleu cobalt adouci) */
-html.theme-light .bg-\[\#0c0b17\],
-html.theme-light .bg-\[\#0a0d1e\],
-html.theme-light .bg-\[\#0c081e\],
-html.theme-light .bg-\[\#0c081e\]\/90,
-html.theme-light .bg-\[\#0a0e24\],
-html.theme-light .bg-\[\#0c1024\],
-html.theme-light .bg-\[\#0b1024\],
-html.theme-light .bg-\[\#090c1b\],
-html.theme-light .bg-\[\#090e24\],
-html.theme-light .bg-\[\#0b1026\],
-html.theme-light .bg-\[\#080c1f\] {
-  background-color: #b7ccf1 !important;
-  color: #0b1736 !important;
+.andrea-input {
+  background-color: var(--andrea-surface-soft);
+  color: var(--andrea-text);
+  border: 1px solid var(--andrea-border);
 }
 
-/* Cartes bleu saphir clair */
-html.theme-light .bg-\[\#0d122c\],
-html.theme-light .bg-\[\#0e1329\],
-html.theme-light .bg-\[\#0e1430\],
-html.theme-light .bg-\[\#0f1433\],
-html.theme-light .bg-\[\#0f1536\],
-html.theme-light .bg-\[\#101636\],
-html.theme-light .bg-\[\#101638\],
-html.theme-light .bg-\[\#101942\],
-html.theme-light .bg-\[\#11173b\],
-html.theme-light .bg-\[\#131838\],
-html.theme-light .bg-\[\#131a3d\],
-html.theme-light .bg-\[\#141b3d\],
-html.theme-light .bg-\[\#141c45\],
-html.theme-light .bg-\[\#151c42\],
-html.theme-light .bg-\[\#151c44\],
-html.theme-light .bg-\[\#171e47\],
-html.theme-light .bg-\[\#171f4c\],
-html.theme-light .bg-\[\#172152\],
-html.theme-light .bg-\[\#0d142e\],
-html.theme-light .bg-\[\#0d1838\],
-html.theme-light .bg-\[\#0f172a\],
-html.theme-light .bg-\[\#11183b\],
-html.theme-light .bg-\[\#12193d\],
-html.theme-light .bg-\[\#131b40\],
-html.theme-light .bg-\[\#131d47\],
-html.theme-light .bg-\[\#131e4d\],
-html.theme-light .bg-\[\#141d42\],
-html.theme-light .bg-\[\#141d45\],
-html.theme-light .bg-\[\#182252\] {
-  background-color: #d7e4fb !important;
-  color: #0b1736 !important;
+.andrea-input::placeholder {
+  color: var(--andrea-text-sec);
+  opacity: 0.8;
 }
 
-/* Cartes bleu-indigo clair (conservent la signature bleutée Andrea) */
-html.theme-light .bg-\[\#0f0b24\],
-html.theme-light .bg-\[\#150f33\],
-html.theme-light .bg-\[\#15112a\],
-html.theme-light .bg-\[\#161036\],
-html.theme-light .bg-\[\#161233\],
-html.theme-light .bg-\[\#171038\],
-html.theme-light .bg-\[\#1a1535\],
-html.theme-light .bg-\[\#1A1930\],
-html.theme-light .bg-\[\#20174c\],
-html.theme-light .bg-\[\#201844\],
-html.theme-light .bg-\[\#231a4a\],
-html.theme-light .bg-\[\#131835\] {
-  background-color: #cfddf8 !important;
-  color: #0d1b42 !important;
+.andrea-input:focus {
+  border-color: var(--andrea-accent);
+  outline: none;
 }
 
-/* États actifs et surlignages bleu glacier soutenu */
-html.theme-light .bg-\[\#182561\],
-html.theme-light .bg-\[\#1b2b73\],
-html.theme-light .bg-\[\#1b2352\],
-html.theme-light .bg-\[\#1b2559\],
-html.theme-light .bg-\[\#1b2668\],
-html.theme-light .bg-\[\#1b2766\],
-html.theme-light .bg-\[\#1e2a66\],
-html.theme-light .bg-\[\#1f3382\],
-html.theme-light .bg-\[\#1a2b6d\],
-html.theme-light .bg-\[\#1a2c6e\],
-html.theme-light .bg-\[\#1b2b6b\],
-html.theme-light .bg-\[\#2a2057\],
-html.theme-light .bg-\[\#372b6e\] {
-  background-color: #adc5f3 !important;
-  color: #0a1b54 !important;
+.andrea-cta {
+  background-color: var(--andrea-cta-bg);
+  color: var(--andrea-cta-text);
+  border: 1px solid transparent;
+  font-weight: 700;
+  transition: background-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
 }
 
-/* Bordures bleu acier visibles mais douces */
-html.theme-light .border-\[\#1a2044\],
-html.theme-light .border-\[\#1a2248\],
-html.theme-light .border-\[\#1d254f\],
-html.theme-light .border-\[\#1d2757\],
-html.theme-light .border-\[\#1e2754\],
-html.theme-light .border-\[\#202959\],
-html.theme-light .border-\[\#222c5e\],
-html.theme-light .border-\[\#232b5c\],
-html.theme-light .border-\[\#232f6b\],
-html.theme-light .border-\[\#233580\],
-html.theme-light .border-\[\#273473\],
-html.theme-light .border-\[\#28346e\],
-html.theme-light .border-\[\#293675\],
-html.theme-light .border-\[\#2b356d\],
-html.theme-light .border-\[\#2b3a82\],
-html.theme-light .border-\[\#2b3c8a\],
-html.theme-light .border-\[\#2e40a6\],
-html.theme-light .border-\[\#384fa6\],
-html.theme-light .border-\[\#1e2961\],
-html.theme-light .border-\[\#223070\],
-html.theme-light .border-\[\#2c3f8f\],
-html.theme-light .border-\[\#2e439c\],
-html.theme-light .border-\[\#5A33FF33\],
-html.theme-light .border-\[\#5A33FF44\],
-html.theme-light .border-\[\#5A33FF55\],
-html.theme-light .border-\[\#5A33FF66\] {
-  border-color: #7b99d6 !important;
+.andrea-cta:hover:not(:disabled) {
+  background-color: var(--andrea-cta-bg-hover);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
 }
 
-/* Champs de saisie bleu très pâle doux (zéro éblouissement) */
-html.theme-light input:not([type="color"]):not([type="range"]):not([type="checkbox"]):not([type="radio"]),
-html.theme-light textarea,
-html.theme-light select {
-  background-color: #e1ebfd !important;
-  color: #0b1736 !important;
-  border-color: #7b99d6 !important;
-}
-
-html.theme-light input::placeholder,
-html.theme-light textarea::placeholder {
-  color: #3f5587 !important;
-}
-
-/* Hiérarchie de texte contrastée WCAG AA sur fond bleu clair */
-html.theme-light .text-white {
-  color: #0b1736 !important;
-}
-
-html.theme-light .bg-\[\#2563eb\],
-html.theme-light .bg-\[\#2036a1\],
-html.theme-light .bg-\[\#202f78\],
-html.theme-light .bg-\[\#3b82f6\],
-html.theme-light .bg-emerald-600,
-html.theme-light .bg-pink-600,
-html.theme-light .bg-rose-600,
-html.theme-light .bg-gradient-to-r {
-  color: #ffffff !important;
-}
-
-html.theme-light .bg-\[\#2563eb\] *,
-html.theme-light .bg-\[\#2036a1\] *,
-html.theme-light .bg-\[\#202f78\] *,
-html.theme-light .bg-\[\#3b82f6\] *,
-html.theme-light .bg-emerald-600 *,
-html.theme-light .bg-pink-600 *,
-html.theme-light .bg-rose-600 *,
-html.theme-light .bg-gradient-to-r * {
-  color: #ffffff !important;
-}
-
-html.theme-light .text-slate-100,
-html.theme-light .text-slate-200,
-html.theme-light .text-slate-300,
-html.theme-light .text-\[\#c4b5fd\] {
-  color: #16295c !important;
-}
-
-html.theme-light .text-slate-400,
-html.theme-light .text-slate-500 {
-  color: #334a82 !important;
-}
-
-html.theme-light .text-sky-300,
-html.theme-light .text-sky-400 {
-  color: #0369a1 !important;
-}
-
-html.theme-light .text-indigo-300,
-html.theme-light .text-indigo-400,
-html.theme-light .text-purple-300,
-html.theme-light .text-purple-400,
-html.theme-light .text-\[\#8B70FF\] {
-  color: #1d4ed8 !important;
-}
-
-html.theme-light .text-emerald-300,
-html.theme-light .text-emerald-400 {
-  color: #047857 !important;
-}
-
-html.theme-light .text-amber-300,
-html.theme-light .text-amber-400 {
-  color: #b45309 !important;
-}
-
-html.theme-light .text-rose-300,
-html.theme-light .text-rose-400 {
-  color: #be123c !important;
-}
-
-/* Préserver les fonds et couleurs réelles sur le canevas d'œuvre visuelle */
-html.theme-light .studio-artwork-canvas,
-html.theme-light .studio-artwork-canvas * {
-  color: inherit;
+.andrea-cta svg,
+.andrea-cta * {
+  color: var(--andrea-cta-text);
 }
 
 .bea-card {
-  background: #1A1930;
-  border: 1px solid rgba(90, 51, 255, 0.25);
+  background-color: var(--andrea-surface);
+  color: var(--andrea-text);
+  border: 1px solid var(--andrea-border);
   border-radius: 16px;
   padding: 16px;
 }
 
 .bea-card-highlight {
-  background: #231a4a;
-  border: 1px solid rgba(90, 51, 255, 0.35);
+  background-color: var(--andrea-surface-soft);
+  color: var(--andrea-text);
+  border: 1px solid var(--andrea-border-strong);
   border-radius: 16px;
   padding: 16px;
 }
 
 .bea-btn-primary {
-  background: linear-gradient(90deg, #1E1B8C 0%, #5A33FF 100%) !important;
-  border: 1px solid #5A33FF !important;
-  color: #FFFFFF !important;
-  font-weight: 700 !important;
-  border-radius: 12px !important;
-  box-shadow: 0 4px 14px rgba(90, 51, 255, 0.25) !important;
-  transition: all 0.2s ease !important;
+  background-color: var(--andrea-cta-bg);
+  border: 1px solid transparent;
+  color: var(--andrea-cta-text);
+  font-weight: 700;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  transition: background-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
 }
 
-.bea-btn-primary:hover {
-  box-shadow: 0 6px 20px rgba(90, 51, 255, 0.45) !important;
+.bea-btn-primary svg,
+.bea-btn-primary * {
+  color: var(--andrea-cta-text);
+}
+
+.bea-btn-primary:hover:not(:disabled) {
+  background-color: var(--andrea-cta-bg-hover);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
   transform: translateY(-1px);
 }
 
 .bea-btn-secondary {
-  background: #231a4a !important;
-  border: 1px solid rgba(90, 51, 255, 0.4) !important;
-  color: #FFFFFF !important;
-  border-radius: 12px !important;
-  transition: all 0.2s ease !important;
+  background-color: var(--andrea-surface-soft);
+  border: 1px solid var(--andrea-border);
+  color: var(--andrea-text);
+  border-radius: 12px;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
 }
 
-.bea-btn-secondary:hover {
-  background: #2e2260 !important;
-  border-color: #8B70FF !important;
+.bea-btn-secondary:hover:not(:disabled) {
+  background-color: var(--andrea-surface-hover);
+  border-color: var(--andrea-border-strong);
 }
 
 .limit-badge {
-  background: #231a4a;
-  border: 1px solid rgba(90, 51, 255, 0.35);
+  background-color: var(--andrea-surface-soft);
+  border: 1px solid var(--andrea-border);
   border-radius: 8px;
   padding: 6px 10px;
   font-size: 11px;
-  color: #c4b5fd;
+  color: var(--andrea-text-sec);
 }
 
-/* ---------- Finitions interface ---------- */
-
-/* Bouton d'envoi : dégradé violet, icône toujours blanche (même en mode clair) */
+/* Bouton d'envoi : contraste noir/blanc strict avec léger accent au survol */
 .bea-send-btn {
-  background: linear-gradient(135deg, #5A33FF 0%, #1E1B8C 100%);
-  color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(90, 51, 255, 0.4);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  background-color: var(--andrea-cta-bg);
+  color: var(--andrea-cta-text);
+  border: 1px solid var(--andrea-border);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
 }
-.bea-send-btn svg { color: #ffffff !important; }
+
+.bea-send-btn svg {
+  color: var(--andrea-cta-text);
+}
+
 .bea-send-btn:not(:disabled):hover {
-  transform: translateY(-1px) scale(1.04);
-  box-shadow: 0 6px 20px rgba(90, 51, 255, 0.6);
+  background-color: #FFFFFF;
+  color: #07080A;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(127, 167, 224, 0.18);
 }
 
-/* Barres de défilement discrètes aux couleurs du site */
-.bea-scroll { scrollbar-width: thin; scrollbar-color: rgba(139, 112, 255, 0.45) transparent; }
-.bea-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
-.bea-scroll::-webkit-scrollbar-track { background: transparent; }
-.bea-scroll::-webkit-scrollbar-thumb { background: rgba(139, 112, 255, 0.4); border-radius: 999px; }
-.bea-scroll::-webkit-scrollbar-thumb:hover { background: rgba(139, 112, 255, 0.7); }
+.bea-send-btn:not(:disabled):hover svg {
+  color: #07080A;
+}
 
-/* Le bouton Nouvelle discussion garde un texte blanc en mode clair */
-html.theme-light .bea-btn-primary,
-html.theme-light .bea-btn-primary * { color: #ffffff !important; }
+/* Barres de défilement discrètes */
+.bea-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--andrea-border) transparent;
+}
+.bea-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.bea-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.bea-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--andrea-border);
+  border-radius: 999px;
+}
+.bea-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--andrea-border-strong);
+}
 
-/* Densité compacte et intensité de signature bleue personnalisable */
-:root {
-  --andrea-accent-intensity: 0.85;
+/* Préserver les fonds et couleurs réelles sur le canevas d'œuvre visuelle */
+.studio-artwork-canvas,
+.studio-artwork-canvas * {
+  color: inherit;
 }
 
 html[data-workspace-density="compact"] main {
   padding: 0.375rem;
 }
 
-.bg-\[\#2563eb\] {
-  filter: saturate(calc(0.65 + (var(--andrea-accent-intensity, 0.85) * 0.45)));
+/* Champs de saisie toujours lisibles AA */
+input:not([type="color"]):not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+textarea:not(.bg-transparent),
+select {
+  background-color: var(--andrea-surface-soft);
+  color: var(--andrea-text);
+  border-color: var(--andrea-border);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--andrea-text-sec);
+  opacity: 0.78;
+}
+
+/* ============================================================================
+ * ANIMATIONS STRICTEMENT RÉSERVÉES À LA VITRINE
+ * ============================================================================ */
+
+@keyframes vitrineFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vitrineScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes vitrineFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes vitrineProgressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.vitrine-fade-up {
+  animation: vitrineFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vitrine-delay-1 {
+  animation-delay: 80ms;
+}
+
+.vitrine-delay-2 {
+  animation-delay: 160ms;
+}
+
+.vitrine-delay-3 {
+  animation-delay: 240ms;
+}
+
+.vitrine-scale-in {
+  animation: vitrineScaleIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vitrine-float {
+  animation: vitrineFloat 5s ease-in-out infinite;
+}
+
+.vitrine-progress-bar {
+  transform-origin: left center;
+  animation: vitrineProgressFill 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 

@@ -42,13 +42,13 @@ export const AnimatedVisualCard: React.FC<AnimatedVisualCardProps> = ({
 <meta name="viewport" content="width=device-width,initial-scale=1.0" />
 <title>${esc(visual.title)}</title>
 <style>
-  body{margin:0;background:#080c1f;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;display:grid;place-items:center;min-height:100vh;padding:24px;}
-  .stage{position:relative;width:100%;max-width:860px;aspect-ratio:16/9;border-radius:20px;overflow:hidden;border:1px solid #2b3c8a;background:#0f172a;box-shadow:0 24px 60px rgba(0,0,0,0.55);}
+  body{margin:0;background:#0B0E12;color:#F5F5F0;font-family:system-ui,-apple-system,sans-serif;display:grid;place-items:center;min-height:100vh;padding:24px;}
+  .stage{position:relative;width:100%;max-width:860px;aspect-ratio:16/9;border-radius:20px;overflow:hidden;border:1px solid rgba(37, 99, 235,0.28);background:#12161C;box-shadow:0 24px 60px rgba(0,0,0,0.55);}
   .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(0.68);}
-  .overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,12,31,0.55),rgba(8,12,31,0.85));padding:28px;display:flex;flex-direction:column;justify-content:space-between;}
-  .pin{position:absolute;transform:translate(-50%,-50%);padding:8px 14px;border-radius:999px;background:#2563eb;color:#fff;font-weight:700;font-size:13px;border:2px solid #93c5fd;cursor:pointer;animation:pulse 2.2s infinite;}
+  .overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,18,20,0.55),rgba(18,18,20,0.88));padding:28px;display:flex;flex-direction:column;justify-content:space-between;}
+  .pin{position:absolute;transform:translate(-50%,-50%);padding:8px 14px;border-radius:999px;background:#60A5FA;color:#0B0E12;font-weight:700;font-size:13px;border:2px solid #93C5FD;cursor:pointer;animation:pulse 2.2s infinite;}
   @keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.08)}}
-  .card{background:rgba(15,23,42,0.92);border:1px solid #38bdf8;border-radius:14px;padding:16px 18px;max-width:520px;}
+  .card{background:rgba(28,28,32,0.94);border:1px solid #60A5FA;border-radius:14px;padding:16px 18px;max-width:520px;}
 </style>
 </head>
 <body>
@@ -56,12 +56,12 @@ export const AnimatedVisualCard: React.FC<AnimatedVisualCardProps> = ({
     ${visual.backdropUrl ? `<img class="bg" src="${esc(visual.backdropUrl)}" alt="" />` : ''}
     <div class="overlay">
       <div>
-        <div style="font-size:12px;color:#7dd3fc;font-weight:700;">${esc(visual.biasUsed)}</div>
+        <div style="font-size:12px;color:#60A5FA;font-weight:700;">${esc(visual.biasUsed)}</div>
         <h1 style="margin:6px 0 0;font-size:26px;">${esc(visual.hook)}</h1>
       </div>
       <div class="card">
-        <div id="hs-title" style="font-weight:800;color:#fff;margin-bottom:6px;">${esc(visual.hotspots[0]?.label || '')}</div>
-        <div id="hs-body" style="font-size:14px;color:#cbd5e1;line-height:1.5;">${esc(visual.hotspots[0]?.detail || '')}</div>
+        <div id="hs-title" style="font-weight:800;color:#F5F5F0;margin-bottom:6px;">${esc(visual.hotspots[0]?.label || '')}</div>
+        <div id="hs-body" style="font-size:14px;color:#A1A1AA;line-height:1.5;">${esc(visual.hotspots[0]?.detail || '')}</div>
       </div>
     </div>
     ${visual.hotspots
@@ -89,28 +89,32 @@ export const AnimatedVisualCard: React.FC<AnimatedVisualCardProps> = ({
   const revealedCount = Object.values(revealedIds).filter(Boolean).length;
 
   return (
-    <div className="w-full rounded-2xl border border-[#2b3c8a] bg-[#0b1024] overflow-hidden shadow-xl">
+    <div className="w-full rounded-2xl border border-[var(--andrea-border-strong)] bg-[var(--andrea-surface)] overflow-hidden shadow-xl">
       {/* Header métadonnées sobre sans surcharge */}
-      <div className="px-4 py-2.5 border-b border-[#1d2757] flex flex-wrap items-center justify-between gap-2 bg-[#0d142e]">
+      <div className="px-4 py-2.5 border-b border-[var(--andrea-border)] flex flex-wrap items-center justify-between gap-2 bg-[var(--andrea-surface-soft)]">
         <div className="flex items-center gap-2 text-xs min-w-0">
-          <Sparkles className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-          <span className="font-bold text-white truncate">{visual.title}</span>
-          <span className="text-slate-500">·</span>
-          <span className="text-sky-300 font-medium truncate">{visual.biasUsed}</span>
+          <Sparkles className="w-3.5 h-3.5 text-[var(--andrea-accent)] shrink-0" />
+          <span className="font-bold text-[var(--andrea-text)] truncate">{visual.title}</span>
+          <span className="text-[var(--andrea-text-sec)]">·</span>
+          <span className="text-[var(--andrea-accent)] font-medium truncate">{visual.biasUsed}</span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setIsAnimating((v) => !v)}
-            className="px-2.5 py-1 rounded-lg bg-[#141d42] hover:bg-[#1b2766] border border-[#2b3c8a] text-[11px] font-semibold text-slate-200 flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 rounded-lg bg-[var(--andrea-surface)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-[11px] font-semibold text-[var(--andrea-text)] flex items-center gap-1 cursor-pointer"
           >
-            {isAnimating ? <Pause className="w-3 h-3 text-amber-300" /> : <Play className="w-3 h-3 text-emerald-400" />}
+            {isAnimating ? (
+              <Pause className="w-3 h-3 text-[var(--andrea-accent)]" />
+            ) : (
+              <Play className="w-3 h-3 text-[var(--andrea-accent)] dark:text-[var(--andrea-accent)]" />
+            )}
             <span>{isAnimating ? 'Pause anim.' : 'Animer'}</span>
           </button>
           <button
             type="button"
             onClick={handleExportInteractiveHtml}
-            className="px-2.5 py-1 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 rounded-lg andrea-cta text-[11px] font-bold flex items-center gap-1 cursor-pointer"
           >
             <Download className="w-3 h-3" />
             <span>Exporter HTML interactif</span>
@@ -118,8 +122,8 @@ export const AnimatedVisualCard: React.FC<AnimatedVisualCardProps> = ({
         </div>
       </div>
 
-      {/* Scène visuelle interactive animée */}
-      <div className="relative w-full aspect-video min-h-[240px] bg-[#090d1f] overflow-hidden select-none">
+      {/* Scène visuelle interactive animée (scrim sombre permanent : texte clair dédié) */}
+      <div className="relative w-full aspect-video min-h-[240px] bg-[#0B0E12] overflow-hidden select-none">
         {visual.backdropUrl ? (
           <img
             src={visual.backdropUrl}
@@ -130,19 +134,19 @@ export const AnimatedVisualCard: React.FC<AnimatedVisualCardProps> = ({
             }`}
           />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-[#16245c] via-[#0d1433] to-[#080c1f]" />
+          <div className="w-full h-full bg-gradient-to-br from-[#12161C] via-[#0B0E12] to-[#0D0D0F]" />
         )}
 
         {/* Scrim de lisibilité WCAG AA */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#060914]/90 via-[#060914]/45 to-[#060914]/70" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B0E12]/92 via-[#0B0E12]/50 to-[#0B0E12]/75" />
 
         {/* Accroche haute cinétique */}
         <div className="absolute top-3 left-4 right-4 flex items-start justify-between gap-3 pointer-events-none">
           <div className="max-w-lg">
-            <div className="text-[11px] font-mono text-sky-300 tabular-nums">
+            <div className="text-[11px] font-mono text-[#60A5FA] tabular-nums">
               Découvert : {revealedCount}/{visual.hotspots.length} repères
             </div>
-            <h4 className="text-sm sm:text-base font-extrabold text-white leading-snug mt-0.5 drop-shadow">
+            <h4 className="text-sm sm:text-base font-extrabold text-[#F5F5F0] leading-snug mt-0.5 drop-shadow">
               {visual.hook}
             </h4>
           </div>
@@ -160,10 +164,10 @@ export const AnimatedVisualCard: React.FC<AnimatedVisualCardProps> = ({
               style={{ left: `${hs.x}%`, top: `${hs.y}%` }}
               className={`absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 border shadow-lg transition-all cursor-pointer whitespace-nowrap ${
                 isSelected
-                  ? 'bg-[#2563eb] text-white border-sky-300 scale-105 z-20'
+                  ? 'andrea-cta border-[#F5F5F0] scale-105 z-20'
                   : isSeen
-                  ? 'bg-[#131d47]/95 text-sky-200 border-[#3b82f6] z-10'
-                  : 'bg-[#0f172a]/90 text-white border-amber-400/80 hover:scale-105 z-10'
+                  ? 'bg-[#12161C]/95 text-[#F5F5F0] border-[#60A5FA]/70 z-10'
+                  : 'bg-[#0B0E12]/92 text-[#F5F5F0] border-[#60A5FA]/85 hover:scale-105 z-10'
               } ${isAnimating && !isSelected ? 'animate-bounce' : ''}`}
             >
               <MousePointerClick className="w-3 h-3 shrink-0" />
@@ -174,14 +178,14 @@ export const AnimatedVisualCard: React.FC<AnimatedVisualCardProps> = ({
 
         {/* Panneau de révélation du point sélectionné */}
         {activeHotspot && (
-          <div className="absolute bottom-3 left-3 right-3 rounded-xl bg-[#0b1024]/92 backdrop-blur-md border border-[#3b82f6]/50 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 z-20">
+          <div className="absolute bottom-3 left-3 right-3 rounded-xl bg-[#0B0E12]/92 backdrop-blur-md border border-[#60A5FA]/45 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 z-20">
             <div className="min-w-0">
-              <div className="text-xs font-extrabold text-sky-300 flex items-center gap-2">
+              <div className="text-xs font-extrabold text-[#60A5FA] flex items-center gap-2">
                 <span>{activeHotspot.label}</span>
-                <span className="text-slate-500">·</span>
-                <span className="text-amber-300 font-semibold">{activeHotspot.biasTag}</span>
+                <span className="text-[#A1A1AA]">·</span>
+                <span className="text-[#93C5FD] font-semibold">{activeHotspot.biasTag}</span>
               </div>
-              <p className="text-xs text-slate-200 leading-relaxed mt-0.5">{activeHotspot.detail}</p>
+              <p className="text-xs text-[#F5F5F0] leading-relaxed mt-0.5">{activeHotspot.detail}</p>
             </div>
             {onAskAndreaToRefine && (
               <button
@@ -191,9 +195,9 @@ export const AnimatedVisualCard: React.FC<AnimatedVisualCardProps> = ({
                     `Transforme ce visuel animé "${visual.title}" en vidéo 9:16 dynamique avec musique`
                   )
                 }
-                className="shrink-0 px-3 py-1.5 rounded-lg bg-[#172152] hover:bg-[#203075] border border-[#3b82f6]/60 text-[11px] font-bold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="shrink-0 px-3 py-1.5 rounded-lg andrea-cta text-[11px] font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <Layers className="w-3.5 h-3.5 text-sky-400" />
+                <Layers className="w-3.5 h-3.5" />
                 <span>Convertir en vidéo</span>
               </button>
             )}
@@ -202,12 +206,12 @@ export const AnimatedVisualCard: React.FC<AnimatedVisualCardProps> = ({
       </div>
 
       {/* Footer discret d'action */}
-      <div className="px-4 py-2 bg-[#0d142e] border-t border-[#1d2757] flex items-center justify-between text-[11px] text-slate-400">
+      <div className="px-4 py-2 bg-[var(--andrea-surface-soft)] border-t border-[var(--andrea-border)] flex items-center justify-between text-[11px] text-[var(--andrea-text-sec)]">
         <span className="flex items-center gap-1.5">
-          <Eye className="w-3.5 h-3.5 text-sky-400" />
+          <Eye className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
           <span>Cliquez sur les repères animés pour révéler chaque levier d’attention</span>
         </span>
-        <span className="font-mono tabular-nums text-slate-300">{visual.aspectRatio}</span>
+        <span className="font-mono tabular-nums text-[var(--andrea-text)]">{visual.aspectRatio}</span>
       </div>
     </div>
   );

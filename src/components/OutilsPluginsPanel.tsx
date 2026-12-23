@@ -173,22 +173,24 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
 
   return (
     <div className="space-y-4 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#232f6b]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--andrea-border)]">
         <div>
-          <h3 className="text-sm font-extrabold text-white">
+          <h3 className="text-sm font-extrabold text-[var(--andrea-text)]">
             Outils &amp; Connecteurs Andrea
           </h3>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-[var(--andrea-text-sec)]">
             Activez les 7 outils intelligents appliqués automatiquement dans vos montages et discussions.
           </p>
         </div>
 
-        <div className="flex items-center gap-1 bg-[#11173b] border border-[#232f6b] rounded-xl p-1">
+        <div className="flex items-center gap-1 bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)] rounded-xl p-1">
           <button
             type="button"
             onClick={() => setSubTab('connectors')}
             className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap ${
-              subTab === 'connectors' ? 'bg-[#2563eb] text-white' : 'text-slate-300 hover:text-white'
+              subTab === 'connectors'
+                ? 'andrea-cta'
+                : 'text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)]'
             }`}
           >
             Outils intégrés (7)
@@ -197,7 +199,9 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
             type="button"
             onClick={() => setSubTab('routines')}
             className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap ${
-              subTab === 'routines' ? 'bg-[#2563eb] text-white' : 'text-slate-300 hover:text-white'
+              subTab === 'routines'
+                ? 'andrea-cta'
+                : 'text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)]'
             }`}
           >
             Routines sur-mesure ({pluginsState.customRoutines.length})
@@ -208,14 +212,14 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
       {subTab === 'connectors' ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
           {/* Outil 1 : Détecteur de silences & rythme */}
-          <div className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-3">
+          <div className="rounded-2xl border border-[var(--andrea-border)] bg-[var(--andrea-surface)] p-4 space-y-3 shadow-sm">
             <ToolConnectorIllustration kind="silenceRhythmDetector" pluginsState={pluginsState} />
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Activity className="w-4 h-4 text-sky-400 shrink-0" />
+                <Activity className="w-4 h-4 text-[var(--andrea-accent)] shrink-0" />
                 <div>
-                  <div className="font-extrabold text-white">Détecteur de silences &amp; rythme</div>
-                  <div className="text-[11px] text-slate-400">
+                  <div className="font-extrabold text-[var(--andrea-text)]">Détecteur de silences &amp; rythme</div>
+                  <div className="text-[11px] text-[var(--andrea-text-sec)]">
                     Coupe les blancs morts et cale les changements de plan sur la pulsation musicale
                   </div>
                 </div>
@@ -231,10 +235,10 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                     },
                   })
                 }
-                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap shrink-0 border ${
                   pluginsState.silenceRhythmDetector.enabled
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#172152] border border-[#2b3c8a] text-slate-300'
+                    ? 'bg-[var(--andrea-accent-soft)] border-[var(--andrea-border-strong)] text-[#F5F1EB]'
+                    : 'bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] text-[var(--andrea-text)] hover:bg-[var(--andrea-surface-hover)]'
                 }`}
               >
                 {pluginsState.silenceRhythmDetector.enabled ? 'Activé' : 'Activer'}
@@ -243,9 +247,9 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
 
             <div className="space-y-2">
               <label className="block space-y-1">
-                <span className="flex justify-between text-[11px] text-slate-300">
+                <span className="flex justify-between text-[11px] text-[var(--andrea-text-sec)]">
                   <span>Seuil de silence coupé</span>
-                  <span className="font-mono text-sky-300 tabular-nums">
+                  <span className="font-mono text-[var(--andrea-accent)] tabular-nums">
                     {pluginsState.silenceRhythmDetector.minSilenceMs} ms
                   </span>
                 </span>
@@ -264,7 +268,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                       },
                     })
                   }
-                  className="w-full accent-[#2563eb] cursor-pointer"
+                  className="w-full accent-[var(--andrea-accent)] cursor-pointer"
                 />
               </label>
 
@@ -290,8 +294,8 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                     }
                     className={`py-1.5 px-2 rounded-lg font-bold border cursor-pointer whitespace-nowrap ${
                       pluginsState.silenceRhythmDetector.beatSnapSensitivity === mode.id
-                        ? 'bg-[#2563eb] border-sky-400 text-white'
-                        : 'bg-[#0d122c] border-[#273473] text-slate-300'
+                        ? 'andrea-cta border-[var(--andrea-cta-bg)]'
+                        : 'bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)]'
                     }`}
                   >
                     {mode.label}
@@ -302,14 +306,14 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
           </div>
 
           {/* Outil 2 : Synchronisation Cloud & Drive */}
-          <div className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-3">
+          <div className="rounded-2xl border border-[var(--andrea-border)] bg-[var(--andrea-surface)] p-4 space-y-3 shadow-sm">
             <ToolConnectorIllustration kind="cloudDriveSync" pluginsState={pluginsState} />
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Cloud className="w-4 h-4 text-sky-400 shrink-0" />
+                <Cloud className="w-4 h-4 text-[var(--andrea-accent)] shrink-0" />
                 <div>
-                  <div className="font-extrabold text-white">Synchronisation Cloud &amp; Drive</div>
-                  <div className="text-[11px] text-slate-400">
+                  <div className="font-extrabold text-[var(--andrea-text)]">Synchronisation Cloud &amp; Drive</div>
+                  <div className="text-[11px] text-[var(--andrea-text-sec)]">
                     Sauvegardez et restaurez vos projets vers un dossier Drive / Cloud synchronisé
                   </div>
                 </div>
@@ -325,10 +329,10 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                     },
                   })
                 }
-                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap shrink-0 border ${
                   pluginsState.cloudDriveSync.enabled
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#172152] border border-[#2b3c8a] text-slate-300'
+                    ? 'bg-[var(--andrea-accent-soft)] border-[var(--andrea-border-strong)] text-[#F5F1EB]'
+                    : 'bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] text-[var(--andrea-text)] hover:bg-[var(--andrea-surface-hover)]'
                 }`}
               >
                 {pluginsState.cloudDriveSync.enabled ? 'Activé' : 'Activer'}
@@ -336,12 +340,12 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#0d122c] border border-[#273473] text-[11px]">
-                <span className="text-slate-300 truncate">
-                  Destination : <strong className="text-white">{pluginsState.cloudDriveSync.syncFolderName}</strong>
+              <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)] text-[11px]">
+                <span className="text-[var(--andrea-text-sec)] truncate">
+                  Destination : <strong className="text-[var(--andrea-text)]">{pluginsState.cloudDriveSync.syncFolderName}</strong>
                 </span>
                 {pluginsState.cloudDriveSync.lastSyncedAt && (
-                  <span className="text-emerald-400 font-mono tabular-nums shrink-0">
+                  <span className="text-[var(--andrea-accent)] dark:text-[var(--andrea-accent)] font-mono tabular-nums shrink-0">
                     {new Date(pluginsState.cloudDriveSync.lastSyncedAt).toLocaleTimeString([], {
                       hour: '2-digit',
                       minute: '2-digit',
@@ -354,7 +358,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleRunCloudSync()}
-                  className="px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg andrea-cta font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Synchroniser vers Cloud / Drive</span>
@@ -372,27 +376,27 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => cloudRestoreInputRef.current?.click()}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#172152] hover:bg-[#203075] border border-[#2b3c8a] text-sky-200 font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-[var(--andrea-text)] font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Upload className="w-3.5 h-3.5" />
+                  <Upload className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
                   <span>Importer sauvegarde</span>
                 </button>
               </div>
               {cloudStatusMsg && (
-                <div className="text-[11px] text-emerald-300">{cloudStatusMsg}</div>
+                <div className="text-[11px] text-[var(--andrea-accent)] dark:text-[var(--andrea-accent)] font-medium">{cloudStatusMsg}</div>
               )}
             </div>
           </div>
 
           {/* Outil 3 : Audit Accessibilité & Lisibilité */}
-          <div className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-3">
+          <div className="rounded-2xl border border-[var(--andrea-border)] bg-[var(--andrea-surface)] p-4 space-y-3 shadow-sm">
             <ToolConnectorIllustration kind="accessibilityAudit" pluginsState={pluginsState} />
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Eye className="w-4 h-4 text-sky-400 shrink-0" />
+                <Eye className="w-4 h-4 text-[var(--andrea-accent)] shrink-0" />
                 <div>
-                  <div className="font-extrabold text-white">Audit Accessibilité &amp; Lisibilité</div>
-                  <div className="text-[11px] text-slate-400">
+                  <div className="font-extrabold text-[var(--andrea-text)]">Audit Accessibilité &amp; Lisibilité</div>
+                  <div className="text-[11px] text-[var(--andrea-text-sec)]">
                     Contrôle le contraste des textes, la taille mobile et les zones sûres avant export
                   </div>
                 </div>
@@ -408,10 +412,10 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                     },
                   })
                 }
-                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap shrink-0 border ${
                   pluginsState.accessibilityAudit.enabled
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#172152] border border-[#2b3c8a] text-slate-300'
+                    ? 'bg-[var(--andrea-accent-soft)] border-[var(--andrea-border-strong)] text-[#F5F1EB]'
+                    : 'bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] text-[var(--andrea-text)] hover:bg-[var(--andrea-surface-hover)]'
                 }`}
               >
                 {pluginsState.accessibilityAudit.enabled ? 'Activé' : 'Activer'}
@@ -420,9 +424,9 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
 
             <div className="space-y-2">
               <label className="block space-y-1">
-                <span className="flex justify-between text-[11px] text-slate-300">
+                <span className="flex justify-between text-[11px] text-[var(--andrea-text-sec)]">
                   <span>Taille minimale sous-titres mobiles</span>
-                  <span className="font-mono text-sky-300 tabular-nums">
+                  <span className="font-mono text-[var(--andrea-accent)] tabular-nums">
                     {pluginsState.accessibilityAudit.minMobileFontPx} px
                   </span>
                 </span>
@@ -441,12 +445,12 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                       },
                     })
                   }
-                  className="w-full accent-[#2563eb] cursor-pointer"
+                  className="w-full accent-[var(--andrea-accent)] cursor-pointer"
                 />
               </label>
 
-              <label className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#0d122c] border border-[#273473] cursor-pointer">
-                <span className="text-slate-200">Vérifier les marges de sécurité 9:16 avant rendu</span>
+              <label className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)] cursor-pointer">
+                <span className="text-[var(--andrea-text)]">Vérifier les marges de sécurité 9:16 avant rendu</span>
                 <input
                   type="checkbox"
                   checked={pluginsState.accessibilityAudit.enforceSafeZones}
@@ -459,21 +463,21 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                       },
                     })
                   }
-                  className="w-4 h-4 accent-[#2563eb] cursor-pointer"
+                  className="w-4 h-4 accent-[var(--andrea-accent)] cursor-pointer"
                 />
               </label>
             </div>
           </div>
 
           {/* Outil 4 : Charte & Identité de marque */}
-          <div className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-3">
+          <div className="rounded-2xl border border-[var(--andrea-border)] bg-[var(--andrea-surface)] p-4 space-y-3 shadow-sm">
             <ToolConnectorIllustration kind="brandKit" pluginsState={pluginsState} />
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Palette className="w-4 h-4 text-sky-400 shrink-0" />
+                <Palette className="w-4 h-4 text-[var(--andrea-accent)] shrink-0" />
                 <div>
-                  <div className="font-extrabold text-white">Charte &amp; Identité de marque</div>
-                  <div className="text-[11px] text-slate-400">
+                  <div className="font-extrabold text-[var(--andrea-text)]">Charte &amp; Identité de marque</div>
+                  <div className="text-[11px] text-[var(--andrea-text-sec)]">
                     Couleurs, logo et police appliqués aux montages et visuels
                   </div>
                 </div>
@@ -486,10 +490,10 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                     brandKit: { ...pluginsState.brandKit, enabled: !pluginsState.brandKit.enabled },
                   })
                 }
-                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap shrink-0 border ${
                   pluginsState.brandKit.enabled
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#172152] border border-[#2b3c8a] text-slate-300'
+                    ? 'bg-[var(--andrea-accent-soft)] border-[var(--andrea-border-strong)] text-[#F5F1EB]'
+                    : 'bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] text-[var(--andrea-text)] hover:bg-[var(--andrea-surface-hover)]'
                 }`}
               >
                 {pluginsState.brandKit.enabled ? 'Activé' : 'Activer'}
@@ -507,12 +511,12 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                   })
                 }
                 placeholder="Nom de votre marque / signature (optionnel)"
-                className="w-full rounded-lg bg-[#0d122c] border border-[#273473] px-2.5 py-1.5 text-white"
+                className="w-full rounded-lg andrea-input px-2.5 py-1.5"
               />
 
               <div className="grid grid-cols-2 gap-2">
-                <label className="flex items-center justify-between gap-2 rounded-lg bg-[#0d122c] border border-[#273473] px-2.5 py-1.5">
-                  <span className="text-slate-300">Primaire</span>
+                <label className="flex items-center justify-between gap-2 rounded-lg bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)] px-2.5 py-1.5">
+                  <span className="text-[var(--andrea-text-sec)]">Primaire</span>
                   <input
                     type="color"
                     value={pluginsState.brandKit.primaryColor}
@@ -525,8 +529,8 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                     className="w-7 h-5 bg-transparent border-0 cursor-pointer"
                   />
                 </label>
-                <label className="flex items-center justify-between gap-2 rounded-lg bg-[#0d122c] border border-[#273473] px-2.5 py-1.5">
-                  <span className="text-slate-300">Secondaire</span>
+                <label className="flex items-center justify-between gap-2 rounded-lg bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)] px-2.5 py-1.5">
+                  <span className="text-[var(--andrea-text-sec)]">Secondaire</span>
                   <input
                     type="color"
                     value={pluginsState.brandKit.secondaryColor}
@@ -550,7 +554,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                       brandKit: { ...pluginsState.brandKit, fontFamily: e.target.value },
                     })
                   }
-                  className="flex-1 min-w-[140px] rounded-lg bg-[#0d122c] border border-[#273473] px-2.5 py-1.5 text-white"
+                  className="flex-1 min-w-[140px] rounded-lg andrea-input px-2.5 py-1.5"
                 >
                   {BRAND_FONTS.map((f) => (
                     <option key={f.value} value={f.value}>
@@ -568,7 +572,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => logoInputRef.current?.click()}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#172152] hover:bg-[#203075] border border-[#2b3c8a] text-sky-300 font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-[var(--andrea-accent)] font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <span>{pluginsState.brandKit.logoUrl ? 'Logo OK' : 'Logo'}</span>
@@ -578,14 +582,14 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
           </div>
 
           {/* Outil 5 : Voix & Sous-titres Pro */}
-          <div className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-3">
+          <div className="rounded-2xl border border-[var(--andrea-border)] bg-[var(--andrea-surface)] p-4 space-y-3 shadow-sm">
             <ToolConnectorIllustration kind="voiceSubtitlesPro" pluginsState={pluginsState} />
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Mic className="w-4 h-4 text-sky-400 shrink-0" />
+                <Mic className="w-4 h-4 text-[var(--andrea-accent)] shrink-0" />
                 <div>
-                  <div className="font-extrabold text-white">Voix &amp; Sous-titres Pro</div>
-                  <div className="text-[11px] text-slate-400">
+                  <div className="font-extrabold text-[var(--andrea-text)]">Voix &amp; Sous-titres Pro</div>
+                  <div className="text-[11px] text-[var(--andrea-text-sec)]">
                     Style visuel des sous-titres et cadence vocale automatique
                   </div>
                 </div>
@@ -601,10 +605,10 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                     },
                   })
                 }
-                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap shrink-0 border ${
                   pluginsState.voiceSubtitlesPro.enabled
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#172152] border border-[#2b3c8a] text-slate-300'
+                    ? 'bg-[var(--andrea-accent-soft)] border-[var(--andrea-border-strong)] text-[#F5F1EB]'
+                    : 'bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] text-[var(--andrea-text)] hover:bg-[var(--andrea-surface-hover)]'
                 }`}
               >
                 {pluginsState.voiceSubtitlesPro.enabled ? 'Activé' : 'Activer'}
@@ -634,8 +638,8 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                     }
                     className={`py-1.5 px-2 rounded-lg font-bold border cursor-pointer whitespace-nowrap ${
                       pluginsState.voiceSubtitlesPro.subtitlePreset === st.id
-                        ? 'bg-[#2563eb] border-sky-400 text-white'
-                        : 'bg-[#0d122c] border-[#273473] text-slate-300'
+                        ? 'andrea-cta border-[var(--andrea-cta-bg)]'
+                        : 'bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)]'
                     }`}
                   >
                     {st.label}
@@ -644,9 +648,9 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
               </div>
 
               <label className="block space-y-1">
-                <span className="flex justify-between text-[11px] text-slate-300">
+                <span className="flex justify-between text-[11px] text-[var(--andrea-text-sec)]">
                   <span>Vitesse de diction</span>
-                  <span className="font-mono text-sky-300 tabular-nums">
+                  <span className="font-mono text-[var(--andrea-accent)] tabular-nums">
                     {pluginsState.voiceSubtitlesPro.voiceRate.toFixed(2)}x
                   </span>
                 </span>
@@ -665,21 +669,21 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                       },
                     })
                   }
-                  className="w-full accent-[#2563eb] cursor-pointer"
+                  className="w-full accent-[var(--andrea-accent)] cursor-pointer"
                 />
               </label>
             </div>
           </div>
 
           {/* Outil 6 : Kits d'Export Multi-formats */}
-          <div className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-3">
+          <div className="rounded-2xl border border-[var(--andrea-border)] bg-[var(--andrea-surface)] p-4 space-y-3 shadow-sm">
             <ToolConnectorIllustration kind="exportKits" pluginsState={pluginsState} />
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Film className="w-4 h-4 text-sky-400 shrink-0" />
+                <Film className="w-4 h-4 text-[var(--andrea-accent)] shrink-0" />
                 <div>
-                  <div className="font-extrabold text-white">Kits d’Export Multi-formats</div>
-                  <div className="text-[11px] text-slate-400">
+                  <div className="font-extrabold text-[var(--andrea-text)]">Kits d’Export Multi-formats</div>
+                  <div className="text-[11px] text-[var(--andrea-text-sec)]">
                     Pré-règle le ratio et le téléchargement automatique des sous-titres (.srt)
                   </div>
                 </div>
@@ -695,10 +699,10 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                     },
                   })
                 }
-                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap shrink-0 border ${
                   pluginsState.exportKits.enabled
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#172152] border border-[#2b3c8a] text-slate-300'
+                    ? 'bg-[var(--andrea-accent-soft)] border-[var(--andrea-border-strong)] text-[#F5F1EB]'
+                    : 'bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] text-[var(--andrea-text)] hover:bg-[var(--andrea-surface-hover)]'
                 }`}
               >
                 {pluginsState.exportKits.enabled ? 'Activé' : 'Activer'}
@@ -731,8 +735,8 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                   }
                   className={`py-2 px-2.5 rounded-lg font-bold border text-left flex items-center justify-between cursor-pointer ${
                     pluginsState.exportKits.selectedKit === kit.id
-                      ? 'bg-[#2563eb] border-sky-400 text-white'
-                      : 'bg-[#0d122c] border-[#273473] text-slate-300'
+                      ? 'andrea-cta border-[var(--andrea-cta-bg)]'
+                      : 'bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)]'
                   }`}
                 >
                   <span>{kit.label}</span>
@@ -745,14 +749,14 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
           </div>
 
           {/* Outil 7 : Flux Web & Webhooks HTTPS */}
-          <div className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-3 lg:col-span-2">
+          <div className="rounded-2xl border border-[var(--andrea-border)] bg-[var(--andrea-surface)] p-4 space-y-3 lg:col-span-2 shadow-sm">
             <ToolConnectorIllustration kind="cloudWebhooks" pluginsState={pluginsState} />
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Globe className="w-4 h-4 text-sky-400 shrink-0" />
+                <Globe className="w-4 h-4 text-[var(--andrea-accent)] shrink-0" />
                 <div>
-                  <div className="font-extrabold text-white">Flux Web &amp; Webhooks HTTPS</div>
-                  <div className="text-[11px] text-slate-400">
+                  <div className="font-extrabold text-[var(--andrea-text)]">Flux Web &amp; Webhooks HTTPS</div>
+                  <div className="text-[11px] text-[var(--andrea-text-sec)]">
                     Import rapide depuis un lien média HTTPS ou notification webhook à l’export
                   </div>
                 </div>
@@ -768,10 +772,10 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                     },
                   })
                 }
-                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap shrink-0 border ${
                   pluginsState.cloudWebhooks.enabled
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#172152] border border-[#2b3c8a] text-slate-300'
+                    ? 'bg-[var(--andrea-accent-soft)] border-[var(--andrea-border-strong)] text-[#F5F1EB]'
+                    : 'bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] text-[var(--andrea-text)] hover:bg-[var(--andrea-surface-hover)]'
                 }`}
               >
                 {pluginsState.cloudWebhooks.enabled ? 'Activé' : 'Activer'}
@@ -784,12 +788,12 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                 value={sourceName}
                 onChange={(e) => setSourceName(e.target.value)}
                 placeholder="Nom (ex : Banque Visuels)"
-                className="md:col-span-3 rounded-lg bg-[#0d122c] border border-[#273473] px-2.5 py-1.5 text-white"
+                className="md:col-span-3 rounded-lg andrea-input px-2.5 py-1.5"
               />
               <select
                 value={sourceKind}
                 onChange={(e) => setSourceKind(e.target.value as CloudWebhookSource['kind'])}
-                className="md:col-span-3 rounded-lg bg-[#0d122c] border border-[#273473] px-2 py-1.5 text-white"
+                className="md:col-span-3 rounded-lg andrea-input px-2 py-1.5"
               >
                 <option value="media_url">Lien Média (Image/Vidéo)</option>
                 <option value="export_webhook">Webhook Export (POST)</option>
@@ -800,30 +804,30 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                 value={sourceUrl}
                 onChange={(e) => setSourceUrl(e.target.value)}
                 placeholder="https://exemple.com/media.png ou webhook..."
-                className="md:col-span-4 rounded-lg bg-[#0d122c] border border-[#273473] px-2.5 py-1.5 text-white"
+                className="md:col-span-4 rounded-lg andrea-input px-2.5 py-1.5"
               />
               <button
                 type="submit"
-                className="md:col-span-2 px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold cursor-pointer whitespace-nowrap"
+                className="md:col-span-2 px-3 py-1.5 rounded-lg andrea-cta font-bold cursor-pointer whitespace-nowrap"
               >
                 Connecter
               </button>
             </form>
-            {sourceError && <div className="text-[11px] text-rose-300">{sourceError}</div>}
+            {sourceError && <div className="text-[11px] text-[var(--andrea-text)] dark:text-[var(--andrea-text)] font-medium">{sourceError}</div>}
 
             {pluginsState.cloudWebhooks.sources.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-28 overflow-y-auto bea-scroll">
                 {pluginsState.cloudWebhooks.sources.map((src) => (
                   <div
                     key={src.id}
-                    className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#0d122c] border border-[#232f6b]"
+                    className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)]"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-white truncate flex items-center gap-1.5">
-                        <Link2 className="w-3 h-3 text-sky-400 shrink-0" />
+                      <div className="font-semibold text-[var(--andrea-text)] truncate flex items-center gap-1.5">
+                        <Link2 className="w-3 h-3 text-[var(--andrea-accent)] shrink-0" />
                         <span className="truncate">{src.name}</span>
                       </div>
-                      <div className="text-[10px] text-slate-400 truncate">{src.url}</div>
+                      <div className="text-[10px] text-[var(--andrea-text-sec)] truncate">{src.url}</div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       {src.kind === 'media_url' && onImportMediaFromUrl && (
@@ -833,7 +837,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                             onImportMediaFromUrl(src.url, src.name);
                             onAfterDone?.();
                           }}
-                          className="px-2 py-1 rounded bg-[#172152] text-sky-300 font-semibold cursor-pointer whitespace-nowrap"
+                          className="px-2 py-1 rounded bg-[var(--andrea-surface)] border border-[var(--andrea-border)] text-[var(--andrea-accent)] font-semibold cursor-pointer whitespace-nowrap"
                         >
                           Importer
                         </button>
@@ -849,7 +853,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                             },
                           })
                         }
-                        className="p-1 text-slate-400 hover:text-rose-300 cursor-pointer"
+                        className="p-1 text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] dark:hover:text-[var(--andrea-text)] cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -864,14 +868,14 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
         <div className="space-y-4">
           <form
             onSubmit={handleCreateRoutine}
-            className="rounded-2xl border border-[#273473] bg-[#11173b] p-4 space-y-2.5"
+            className="rounded-2xl border border-[var(--andrea-border)] bg-[var(--andrea-surface)] p-4 space-y-2.5 shadow-sm"
           >
             <ToolConnectorIllustration kind="customRoutines" pluginsState={pluginsState} />
-            <div className="font-extrabold text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-300" />
+            <div className="font-extrabold text-[var(--andrea-text)] flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[var(--andrea-accent)]" />
               <span>Créer une compétence sur-mesure (Routine Andrea)</span>
             </div>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-[var(--andrea-text-sec)]">
               Vous pouvez aussi dire directement dans le chat : « Enregistre une routine Nom : tes étapes... ».
             </p>
 
@@ -882,14 +886,14 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                 value={routineName}
                 onChange={(e) => setRoutineName(e.target.value)}
                 placeholder="Nom (ex : Routine Intro Rapide)"
-                className="rounded-lg bg-[#0d122c] border border-[#273473] px-3 py-1.5 text-white"
+                className="rounded-lg andrea-input px-3 py-1.5"
               />
               <input
                 type="text"
                 value={routineDesc}
                 onChange={(e) => setRoutineDesc(e.target.value)}
                 placeholder="Résumé court (optionnel)"
-                className="rounded-lg bg-[#0d122c] border border-[#273473] px-3 py-1.5 text-white"
+                className="rounded-lg andrea-input px-3 py-1.5"
               />
             </div>
 
@@ -899,13 +903,13 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
               value={routineSteps}
               onChange={(e) => setRoutineSteps(e.target.value)}
               placeholder="Instruction exécutée par Andrea (ex : Applique une transition flash blanc, ajoute des sous-titres et cale une musique de 10s à 32s)"
-              className="w-full rounded-lg bg-[#0d122c] border border-[#273473] px-3 py-2 text-white"
+              className="w-full rounded-lg andrea-input px-3 py-2"
             />
 
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="px-3.5 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-lg andrea-cta font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Enregistrer la routine</span>
@@ -917,17 +921,17 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
             {pluginsState.customRoutines.map((routine) => (
               <div
                 key={routine.id}
-                className="rounded-xl border border-[#273473] bg-[#11173b] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                className="rounded-xl border border-[var(--andrea-border)] bg-[var(--andrea-surface)] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <div className="font-bold text-white flex items-center gap-2">
+                  <div className="font-bold text-[var(--andrea-text)] flex items-center gap-2">
                     <span>{routine.name}</span>
-                    <span className="text-[10px] font-semibold text-sky-300">
+                    <span className="text-[10px] font-semibold text-[var(--andrea-accent)]">
                       {routine.enabled ? 'Active' : 'En pause'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-300">{routine.description}</p>
-                  <p className="text-[10px] text-slate-400 font-mono truncate">
+                  <p className="text-[11px] text-[var(--andrea-text-sec)]">{routine.description}</p>
+                  <p className="text-[10px] text-[var(--andrea-text-sec)] font-mono truncate">
                     {routine.stepsCommand}
                   </p>
                 </div>
@@ -940,9 +944,9 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                         onRunRoutine(routine.stepsCommand, routine.name);
                         onAfterDone?.();
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      className="px-3 py-1.5 rounded-lg andrea-cta font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
                     >
-                      <Play className="w-3 h-3" />
+                      <Play className="w-3 h-3 fill-current" />
                       <span>Lancer</span>
                     </button>
                   )}
@@ -956,7 +960,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                         ),
                       })
                     }
-                    className="px-2.5 py-1.5 rounded-lg bg-[#172152] border border-[#2b3c8a] text-slate-200 font-semibold cursor-pointer whitespace-nowrap"
+                    className="px-2.5 py-1.5 rounded-lg bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-[var(--andrea-text)] font-semibold cursor-pointer whitespace-nowrap"
                   >
                     {routine.enabled ? 'Mettre en pause' : 'Activer'}
                   </button>
@@ -969,7 +973,7 @@ export const OutilsPluginsPanel: React.FC<OutilsPluginsPanelProps> = ({
                       })
                     }
                     aria-label={`Supprimer ${routine.name}`}
-                    className="p-1.5 rounded-lg bg-[#0d122c] hover:bg-rose-950 text-slate-400 hover:text-rose-300 cursor-pointer"
+                    className="p-1.5 rounded-lg bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-soft)] dark:hover:bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] dark:hover:text-[var(--andrea-text)] cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

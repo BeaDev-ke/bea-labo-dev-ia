@@ -1,10 +1,9 @@
 import { CameraMovement, CameraMovementId, VideoGenerationOptions, VideoGenerationResult, AspectRatio } from '../types';
-import { isSupabaseConfigured, supabase } from '../utils/supabase';
 import { getAuthHeaders } from './authClient';
 
 /**
  * 10 Mouvements de caméra cinéma les plus utilisés
- * Traduits en instructions textuelles directes pour le modèle Wan 2.1
+ * Traduits en instructions textuelles directes pour le moteur vidéo Andrea
  */
 export const CAMERA_MOVEMENTS: CameraMovement[] = [
   {
@@ -100,7 +99,7 @@ export const CAMERA_MOVEMENTS: CameraMovement[] = [
 ];
 
 /**
- * Traduction des mouvements caméra en mots clés enrichis pour Wan 2.1
+ * Traduction des mouvements caméra en mots clés enrichis pour le moteur vidéo Andrea
  */
 export function translateCameraMovementToPrompt(basePrompt: string, movementId?: CameraMovementId): string {
   if (!movementId) return `${basePrompt}, cinematic 8k quality, 60fps smooth motion`;
@@ -147,15 +146,6 @@ class SupabaseFreeQueueCache {
       localStorage.setItem(this.getStorageKey(promptKey), JSON.stringify(result));
     } catch {
       // quota or storage disabled
-    }
-    if (isSupabaseConfigured) {
-      Promise.resolve(
-        supabase.from('video_queue_cache').upsert({
-          cache_key: promptKey,
-          payload: result,
-          created_at: new Date().toISOString(),
-        })
-      ).catch(() => {});
     }
   }
 
@@ -367,7 +357,7 @@ function drawFrame(
     ctx.beginPath();
     ctx.arc(progress * 60 - 30, -30, 115, 0, Math.PI * 2);
     const pg = ctx.createRadialGradient(-20, -60, 15, 0, -30, 115);
-    pg.addColorStop(0, '#c084fc');
+    pg.addColorStop(0, '#60A5FA');
     pg.addColorStop(1, '#312e81');
     ctx.fillStyle = pg;
     ctx.fill();
@@ -503,11 +493,8 @@ function drawFrame(
 
 /**
  * Fonction principale generateVideo :
- * 1. Tente Hugging Face Wan 2.1 en principal
- * 2. Si ça échoue, fallback sur CogVideoX 5B
- * 3. Si ça échoue, fallback sur AnimateDiff SD 1.5
- * 4. Si la file est saturée / HF indisponible, affiche "file d'attente gratuite saturée réessaye dans deux minutes avec un fallback"
- *    et génère la vidéo de secours en 9:16 avec les effets caméra choisis.
+ * Appelle le moteur vidéo Andrea côté serveur (cascade multi-modèles 100% gratuite)
+ * puis génère si besoin une vidéo procédurale de secours en 9:16 avec les effets caméra choisis.
  */
 export async function generateVideo(
   options: VideoGenerationOptions,
@@ -530,11 +517,7 @@ export async function generateVideo(
     if (onQueueUpdate) onQueueUpdate('Connexion au moteur vidéo Andrea...');
 
     let serverVideoUrl: string | null = null;
-    let providerName:
-      | 'Wan 2.1 (HF Space)'
-      | 'CogVideoX-5B (HF)'
-      | 'AnimateDiff SD1.5'
-      | 'Client Synthesis Fallback' = 'Wan 2.1 (HF Space)';
+    let providerName: 'Moteur Vidéo Andrea' | 'Studio Vidéo Andrea' = 'Moteur Vidéo Andrea';
 
     try {
       const controller = new AbortController();
@@ -554,11 +537,10 @@ export async function generateVideo(
 
       if (srvRes.ok) {
         const data = await srvRes.json().catch(() => null);
-        if (data?.videoDataUrl) {
-          serverVideoUrl = String(data.videoDataUrl);
-          if (data.providerUsed === 'CogVideoX-5B (HF)' || data.providerUsed === 'AnimateDiff SD1.5') {
-            providerName = data.providerUsed;
-          }
+        const srvVideo = data?.dataUrl || data?.videoDataUrl;
+        if (srvVideo) {
+          serverVideoUrl = String(srvVideo);
+          providerName = 'Moteur Vidéo Andrea';
         }
       }
     } catch {
@@ -570,7 +552,7 @@ export async function generateVideo(
       if (onQueueUpdate) {
         onQueueUpdate('Création vidéo sur-mesure en cours...');
       }
-      providerName = 'Client Synthesis Fallback';
+      providerName = 'Studio Vidéo Andrea';
       finalVideoUrl = await generateCanvasProceduralVideo(
         options.prompt,
         camera,
@@ -599,10 +581,10 @@ export async function generateVideo(
   }
 }
 
-export const HF_IMAGE_MODEL = 'Tongyi-MAI/Z-Image-Turbo';
+export const HF_IMAGE_MODEL = 'Studio Visuel Andrea';
 
 export function getStoredHfToken(_override?: string): string {
-  // Les jetons Hugging Face sont gérés exclusivement côté serveur (/api/andrea/*)
+  // Aucun jeton externe requis : tout fonctionne localement dans le navigateur.
   return '';
 }
 
@@ -654,10 +636,10 @@ function buildHighResStudioImageFallback(prompt: string): string {
 
   ctx.fillStyle = 'rgba(255,255,255,0.08)';
   ctx.fillRect(72, 740, 880, 200);
-  ctx.strokeStyle = 'rgba(139,112,255,0.45)';
+  ctx.strokeStyle = 'rgba(37, 99, 235,0.45)';
   ctx.strokeRect(72, 740, 880, 200);
 
-  ctx.fillStyle = '#93c5fd';
+  ctx.fillStyle = '#60A5FA';
   ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
   ctx.fillText('ANDREA STUDIO · COMPOSITION HD', 110, 795);
 
@@ -677,44 +659,20 @@ function buildHighResStudioImageFallback(prompt: string): string {
 }
 
 /**
- * Génération d'images haute qualité via Hugging Face :
- * 1) Proxy serveur interne (/api/andrea/image -> Tongyi-MAI/Z-Image-Turbo -> FLUX.1-schnell)
- * 2) Inférence directe Hugging Face (Z-Image-Turbo -> FLUX.1-schnell)
- * 3) Fallback rendu studio haute définition
+ * Génération d'images haute définition 100% locale dans le navigateur (sans API tierce).
  */
 export async function generateImageZImageTurbo(
   prompt: string,
-  _hfTokenOverride?: string
+  _tokenOverride?: string
 ): Promise<ZImageResult> {
-  // Exclusivement via le proxy serveur sécurisé (/api/andrea/image -> Tongyi-MAI/Z-Image-Turbo -> FLUX.1-schnell)
-  try {
-    const srvRes = await fetch('/api/andrea/image', {
-      method: 'POST',
-      credentials: 'include',
-      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ prompt, width: 1024, height: 1024 }),
-    });
-    if (srvRes.ok) {
-      const data = await srvRes.json().catch(() => null);
-      if (data?.dataUrl) {
-        return {
-          imageUrl: data.dataUrl,
-          modelUsed: data.modelUsed || HF_IMAGE_MODEL,
-        };
-      }
-    }
-  } catch {
-    // Repli local haute définition
-  }
-
   return {
     imageUrl: buildHighResStudioImageFallback(prompt),
-    modelUsed: 'Andrea Studio HD',
+    modelUsed: 'Studio Visuel Andrea',
   };
 }
 
 /**
- * Wrapper compatible avec les composants existants (délègue vers Z-Image-Turbo)
+ * Wrapper compatible avec les composants existants
  */
 export async function generateImageFlux(prompt: string, hfTokenOverride?: string): Promise<string> {
   const res = await generateImageZImageTurbo(prompt, hfTokenOverride);
@@ -746,10 +704,11 @@ export async function generateTalkingAvatar(
 
     if (srvRes.ok) {
       const data = await srvRes.json().catch(() => null);
-      if (data?.videoDataUrl) {
+      const srvAvatar = data?.dataUrl || data?.videoDataUrl;
+      if (srvAvatar) {
         return {
-          videoUrl: String(data.videoDataUrl),
-          provider: String(data.providerUsed || 'Avatar Studio Server'),
+          videoUrl: String(srvAvatar),
+          provider: String(data.provider || data.providerUsed || 'Studio Vidéo Andrea'),
         };
       }
     }

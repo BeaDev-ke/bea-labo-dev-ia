@@ -650,11 +650,11 @@ export async function extractVideoSceneGallery(
 }
 
 /**
- * Supprime l'arrière-plan d'une image via Hugging Face RMBG-1.4 (/api/andrea/remove-bg)
+ * Supprime l'arrière-plan d'une image via le moteur IA Andrea (/api/andrea/remove-bg)
  * avec détourage intelligent haute précision côté Canvas en repli instantané (alpha doux).
  */
 export async function removeImageBackgroundAI(imageSrc: string): Promise<{ dataUrl: string; method: string }> {
-  // 1. Tenter le modèle IA RMBG-1.4 via proxy serveur interne si HF_TOKEN est configuré
+  // 1. Tenter le détourage IA via le proxy serveur interne Andrea
   try {
     const srcResp = await fetch(imageSrc);
     if (srcResp.ok) {
@@ -675,7 +675,7 @@ export async function removeImageBackgroundAI(imageSrc: string): Promise<{ dataU
                 reader.onloadend = () => res(String(reader.result || ''));
                 reader.readAsDataURL(outBlob);
               });
-              if (dataUrl) return { dataUrl, method: 'RMBG-1.4 IA' };
+              if (dataUrl) return { dataUrl, method: 'Détourage IA Andrea' };
             }
           }
         }

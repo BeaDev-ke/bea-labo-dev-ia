@@ -67,9 +67,9 @@ export const SHORTCUT_DEFINITIONS: Array<{
   },
   {
     id: 'z_image',
-    label: 'Créer un décor Z-Image',
-    shortLabel: 'Décor Z-Image',
-    andreaInstruction: 'Génère un décor visuel haute définition avec Z-Image pour le plan actif',
+    label: 'Créer un décor visuel IA',
+    shortLabel: 'Décor Visuel IA',
+    andreaInstruction: 'Génère un décor visuel haute définition pour le plan actif',
     description: 'Crée un arrière-plan ou visuel sur-mesure',
   },
   {
@@ -441,12 +441,12 @@ export function interpretChameleonWorkspaceCommand(
     actions.push('densité confort activée');
   }
 
-  if (lower.includes('bleu') && (lower.includes('doux') || lower.includes('discret'))) {
+  if (lower.includes('accent') && (lower.includes('doux') || lower.includes('discret'))) {
     next.accentIntensityPct = 60;
-    actions.push('intensité du bleu adoucie (60%)');
-  } else if (lower.includes('bleu') && (lower.includes('vif') || lower.includes('intense') || lower.includes('fort'))) {
+    actions.push('intensité d’accentuation adoucie (60%)');
+  } else if (lower.includes('accent') && (lower.includes('vif') || lower.includes('intense') || lower.includes('fort'))) {
     next.accentIntensityPct = 100;
-    actions.push('intensité du bleu renforcée (100%)');
+    actions.push('intensité d’accentuation renforcée (100%)');
   }
 
   if (actions.length === 0) {

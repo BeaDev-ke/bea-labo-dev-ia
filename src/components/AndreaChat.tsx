@@ -26,12 +26,12 @@ import {
   ChevronRight,
   Globe,
   ExternalLink,
-  Clapperboard,
   Music,
   Layers,
   Wand2,
+  Compass,
 } from 'lucide-react';
-import { AspectRatio, ChatMessage, OpuscarStyleId, AppLanguage, ClipTransitionType, PlanType, VideoMusicAnalysisResult } from '../types';
+import { AIParameters, AspectRatio, ChatMessage, OpuscarStyleId, AppLanguage, ClipTransitionType, PlanType, VideoMusicAnalysisResult } from '../types';
 import {
   generateImageZImageTurbo,
   generateTalkingAvatar,
@@ -59,14 +59,18 @@ import {
   createVideoFromScratchWithZImage,
 } from '../services/chatMontageDirector';
 import { runVideoMusicReverseEngineering } from '../services/videoMusicAnalyzerService';
-import { searchOnlineMusic } from '../services/musicSearchService';
+import { OnlineMusicTrack, searchOnlineMusic } from '../services/musicSearchService';
 import {
+  DailyPsychTip,
   STUDENT_COGNITIVE_METHODS,
   StudyCourseInput,
   StudyPlanRow,
+  fetchFreshPsychTip,
   generateStudentStudyPlan,
   getDailyPsychologyTip,
+  getNextCatalogPsychTip,
   getTodayIsoDate,
+  loadCachedFreshTip,
   loadStudentCourses,
   loadStudentStudyPlan,
   saveStudentCourses,
@@ -74,9 +78,21 @@ import {
 } from '../services/andreaHintsService';
 import { andreaVoice } from '../utils/speech';
 import { VideoPlayer916 } from './VideoPlayer916';
+import { VideoStyleCarousel } from './VideoStyleCarousel';
 import { AnimatedVisualCard } from './AnimatedVisualCard';
 import { VideoMusicAnalysisCard } from './VideoMusicAnalysisCard';
-import { ChatCreativeDrawer } from './ChatCreativeDrawer';
+import { MontageTimelinePane } from './MontageTimelinePane';
+import { AccompagnementPage } from './AccompagnementPage';
+import { MontageTimelineMarker } from '../services/projectStorageService';
+import {
+  isMontageEditIntent,
+  parseMontageMarkersFromRequest,
+} from '../services/montageRequestParser';
+import {
+  buildBehavioralOfferReply,
+  detectBehavioralCoachingIntent,
+} from '../services/behavioralCoachHelper';
+import { detectAiWritingSigns, humanizeText } from '../services/textHumanizer';
 import {
   WorkspaceConfig,
   interpretChameleonWorkspaceCommand,
@@ -97,7 +113,18 @@ interface AndreaChatProps {
   isLoggedIn?: boolean;
   userEmail?: string;
   initialMessages?: ChatMessage[];
-  onLiveSaveMessages?: (messages: ChatMessage[]) => void;
+  onLiveSaveMontage?: (payload: {
+    title: string;
+    previewText: string;
+    markers: MontageTimelineMarker[];
+    backgroundAudio: OnlineMusicTrack | null;
+    messages: ChatMessage[];
+  }) => void;
+  onLiveSaveAccompagnement?: (payload: {
+    situation: string;
+    methodName?: string;
+    messages: ChatMessage[];
+  }) => void;
   workspaceConfig?: WorkspaceConfig;
   onUpdateWorkspaceConfig?: (next: WorkspaceConfig) => void;
   pluginsState?: PluginsState;
@@ -105,7 +132,13 @@ interface AndreaChatProps {
   onOpenPlugins?: () => void;
   onOpenCustomizer?: () => void;
   initialAtelierOpen?: boolean;
+  initialCoachOpen?: boolean;
+  initialCoachSituation?: string;
+  initialMontageMarkers?: MontageTimelineMarker[];
+  initialMontageAudio?: OnlineMusicTrack | null;
   onAtelierOpenChange?: (isOpen: boolean) => void;
+  aiParams?: AIParameters;
+  onMessagesChange?: (messages: ChatMessage[]) => void;
 }
 
 export const STARTER_CARDS: Record<string, string[]> = {
@@ -122,7 +155,7 @@ export const STARTER_CARDS: Record<string, string[]> = {
   createur: [
     'Comprendre la psychologie de rétention sur les vidéos 9:16',
     'Analyser pourquoi une musique ou une vidéo capte l’attention',
-    'Créer un montage rythmé avec modèles illustrés & Z-Image',
+    'Créer un montage rythmé avec modèles illustrés & visuels IA',
   ],
   etudiant: [
     'Comprendre comment mémoriser un cours complexe durablement',
@@ -164,13 +197,20 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
   isLoggedIn = false,
   userEmail = '',
   initialMessages = [],
-  onLiveSaveMessages,
+  onLiveSaveMontage,
+  onLiveSaveAccompagnement,
   workspaceConfig,
   onUpdateWorkspaceConfig,
   pluginsState,
   onUpdatePluginsState,
   initialAtelierOpen = false,
+  initialCoachOpen = false,
+  initialCoachSituation = '',
+  initialMontageMarkers = [],
+  initialMontageAudio = null,
   onAtelierOpenChange,
+  aiParams,
+  onMessagesChange,
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [inputPrompt, setInputPrompt] = useState('');
@@ -188,8 +228,19 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Atelier Créatif & Montage déplacé à gauche lorsqu'il est ouvert
+  // Fenêtre de montage guidé ouverte à DROITE sur demande naturelle ou glisser-déposer
   const [isAtelierOpen, setIsAtelierOpen] = useState(initialAtelierOpen);
+  const [isMontageFullscreen, setIsMontageFullscreen] = useState(false);
+  const [montageMarkers, setMontageMarkers] = useState<MontageTimelineMarker[]>(initialMontageMarkers);
+  const [backgroundAudioTrack, setBackgroundAudioTrack] = useState<OnlineMusicTrack | null>(initialMontageAudio);
+  const [audioVolume, setAudioVolume] = useState<number>(0.65);
+
+  // Espace Accompagnement fusionné à droite
+  const [isCoachPanelOpen, setIsCoachPanelOpen] = useState(initialCoachOpen);
+  const [isCoachFullscreen, setIsCoachFullscreen] = useState(false);
+  const [coachSituation, setCoachSituation] = useState(initialCoachSituation);
+  const [coachSituationVersion, setCoachSituationVersion] = useState(initialCoachSituation ? 1 : 0);
+
   const [orderedFiles, setOrderedFiles] = useState<OrderedChatMediaItem[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<ChatMontageTemplate | null>(null);
   const [selectedBiasId, setSelectedBiasId] = useState<string>('curiosite');
@@ -199,6 +250,34 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
   const [isComposerDragOver, setIsComposerDragOver] = useState(false);
   const rawMediaFilesRef = useRef<Record<string, File>>({});
 
+  const persistMontageProject = (
+    nextMarkers: MontageTimelineMarker[],
+    nextAudio: OnlineMusicTrack | null,
+    nextMsgs: ChatMessage[] = messages,
+    nextTitle?: string
+  ) => {
+    if (!isLoggedIn || !onLiveSaveMontage) return;
+    const firstMediaName = orderedFiles[0]?.name?.replace(/\.\w+$/, '');
+    const title =
+      nextTitle ||
+      firstMediaName ||
+      nextMsgs.find((m) => m.sender === 'user')?.text.trim().slice(0, 44) ||
+      'Montage guidé';
+    const preview =
+      nextMarkers.length > 0
+        ? nextMarkers.map((mk) => mk.label).slice(0, 2).join(' · ')
+        : nextAudio
+        ? `Son de fond : ${nextAudio.title}`
+        : `${orderedFiles.length} média(s) importé(s)`;
+    onLiveSaveMontage({
+      title,
+      previewText: preview,
+      markers: nextMarkers,
+      backgroundAudio: nextAudio,
+      messages: nextMsgs,
+    });
+  };
+
   const handleAddOrderedFiles = (fileList: FileList | File[]) => {
     const incoming = Array.from(fileList);
     const mediaOnly = incoming.filter((f) => f.type.startsWith('image/') || f.type.startsWith('video/'));
@@ -207,25 +286,33 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
       (f) => !f.type.startsWith('image/') && !f.type.startsWith('video/') && !f.type.startsWith('audio/')
     );
     if (audioFiles[0]) {
-      setAttachedFile(audioFiles[0]);
-      setStagedAudioCues((prev) => [
-        ...prev,
-        {
-          id: `aud_up_${Date.now()}`,
-          track: {
-            id: `up_${Date.now()}`,
-            title: audioFiles[0].name,
-            artist: 'Fichier importé',
-            category: 'Musiques',
-            duration: 15,
-            previewUrl: URL.createObjectURL(audioFiles[0]),
-            freq: 260,
+      const uploadedTrack: OnlineMusicTrack = {
+        id: `up_${Date.now()}`,
+        title: audioFiles[0].name.replace(/\.\w+$/, ''),
+        artist: 'Fichier importé',
+        category: 'Musiques',
+        duration: 30,
+        previewUrl: URL.createObjectURL(audioFiles[0]),
+        freq: 260,
+      };
+      setBackgroundAudioTrack(uploadedTrack);
+      setMontageMarkers((prev) => {
+        const filtered = prev.filter((m) => m.effectKind !== 'audio');
+        const next: MontageTimelineMarker[] = [
+          ...filtered,
+          {
+            id: `mk_au_${Date.now()}`,
+            atSec: 0,
+            endSec: 45,
+            label: `${uploadedTrack.title} (fond sonore)`,
+            effectKind: 'audio',
           },
-          startTime: 0,
-          endTime: 15,
-          isSfx: false,
-        },
-      ]);
+        ];
+        persistMontageProject(next, uploadedTrack, messages);
+        return next;
+      });
+      setIsCoachPanelOpen(false);
+      setIsAtelierOpen(true);
     } else if (otherDocs[0]) {
       setAttachedFile(otherDocs[0]);
     }
@@ -243,13 +330,16 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           name: file.name,
           kind: file.type.startsWith('video/') ? 'video' : 'image',
           mediaUrl: URL.createObjectURL(file),
-          duration: selectedTemplate?.defaultDurationPerClip || (file.type.startsWith('video/') ? 3.0 : 2.2),
+          duration: selectedTemplate?.defaultDurationPerClip || (file.type.startsWith('video/') ? 10.0 : 3.0),
           transitionToNext: defaultTrans,
         };
       });
       return [...prev, ...created];
     });
+    setIsCoachPanelOpen(false);
+    setIsCoachFullscreen(false);
     setIsAtelierOpen(true);
+    persistMontageProject(montageMarkers, backgroundAudioTrack, messages, mediaOnly[0]?.name?.replace(/\.\w+$/, ''));
   };
 
   const handleUpdateOrderedFile = (id: string, patch: Partial<OrderedChatMediaItem>) => {
@@ -291,7 +381,46 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
 
   const isStudentRole = userProfile === 'etudiant';
   const todayDateStr = getTodayIsoDate();
-  const dailyPsychTip = getDailyPsychologyTip(userProfile, todayDateStr, language);
+  const [dailyPsychTip, setDailyPsychTip] = useState<DailyPsychTip>(
+    () => loadCachedFreshTip(userProfile, todayDateStr) || getDailyPsychologyTip(userProfile, todayDateStr, language)
+  );
+  const [isRefreshingTip, setIsRefreshingTip] = useState(false);
+  const seenTipTitlesRef = useRef<string[]>([dailyPsychTip.title]);
+
+  useEffect(() => {
+    const cached = loadCachedFreshTip(userProfile, todayDateStr);
+    if (cached) {
+      setDailyPsychTip(cached);
+      return;
+    }
+    let cancelled = false;
+    setDailyPsychTip(getDailyPsychologyTip(userProfile, todayDateStr, language));
+    void fetchFreshPsychTip(userProfile, language, seenTipTitlesRef.current).then((fresh) => {
+      if (!cancelled && fresh) {
+        seenTipTitlesRef.current = [...seenTipTitlesRef.current.slice(-12), fresh.title];
+        setDailyPsychTip(fresh);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userProfile, todayDateStr, language]);
+
+  const handleRefreshDailyTip = async () => {
+    if (isRefreshingTip) return;
+    setIsRefreshingTip(true);
+    const fresh = await fetchFreshPsychTip(userProfile, language, seenTipTitlesRef.current);
+    if (fresh) {
+      seenTipTitlesRef.current = [...seenTipTitlesRef.current.slice(-12), fresh.title];
+      setDailyPsychTip(fresh);
+    } else {
+      const nextFallback = getNextCatalogPsychTip(userProfile, dailyPsychTip.id);
+      seenTipTitlesRef.current = [...seenTipTitlesRef.current.slice(-12), nextFallback.title];
+      setDailyPsychTip(nextFallback);
+    }
+    setIsRefreshingTip(false);
+  };
+
   const activeStudentMethod = STUDENT_COGNITIVE_METHODS[studentMethodIdx % STUDENT_COGNITIVE_METHODS.length];
 
   useEffect(() => {
@@ -299,14 +428,54 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
   }, [messages.length, isGenerating]);
 
   useEffect(() => {
-    onAtelierOpenChange?.(isAtelierOpen);
-  }, [isAtelierOpen, onAtelierOpenChange]);
+    onAtelierOpenChange?.(isAtelierOpen || isCoachPanelOpen);
+  }, [isAtelierOpen, isCoachPanelOpen, onAtelierOpenChange]);
 
-  // Sauvegarde automatique en direct de la discussion lorsqu'un projet / échange démarre
   useEffect(() => {
-    if (!isLoggedIn || !onLiveSaveMessages || messages.length === 0) return;
-    onLiveSaveMessages(messages);
-  }, [isLoggedIn, messages, onLiveSaveMessages]);
+    if (messages.length > 0) {
+      onMessagesChange?.(messages);
+    }
+  }, [messages, onMessagesChange]);
+
+  // Helper de mise à jour par consigne naturelle dans la fenêtre de montage
+  const applyMontageNaturalLanguageEdit = (
+    instructionText: string,
+    baseMessages: ChatMessage[]
+  ): {
+    summaryLine: string;
+    nextMarkers: MontageTimelineMarker[];
+    nextAudio: OnlineMusicTrack | null;
+  } => {
+    const parsed = parseMontageMarkersFromRequest(instructionText, 45);
+    let nextMarkers = [...montageMarkers];
+    let nextAudio = backgroundAudioTrack;
+
+    if (parsed.removeFilter === 'all') {
+      nextMarkers = [];
+      nextAudio = null;
+    } else if (parsed.removeFilter) {
+      nextMarkers = nextMarkers.filter((m) => m.effectKind !== parsed.removeFilter);
+      if (parsed.removeFilter === 'audio') nextAudio = null;
+    }
+
+    if (parsed.matchedAudio) {
+      nextAudio = parsed.matchedAudio;
+      nextMarkers = nextMarkers.filter((m) => m.effectKind !== 'audio');
+    }
+
+    if (parsed.markersToAdd.length > 0) {
+      nextMarkers = [...nextMarkers, ...parsed.markersToAdd];
+    }
+
+    setMontageMarkers(nextMarkers);
+    setBackgroundAudioTrack(nextAudio);
+    setIsCoachPanelOpen(false);
+    setIsCoachFullscreen(false);
+    setIsAtelierOpen(true);
+    persistMontageProject(nextMarkers, nextAudio, baseMessages);
+
+    return { summaryLine: parsed.summaryLine, nextMarkers, nextAudio };
+  };
 
   // Persistance automatique des cours et du planning éditable de l'étudiant
   useEffect(() => {
@@ -337,7 +506,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
     createur: [
       'Retention psychology for high-performing 9:16 videos',
       'Analyze why a music track or viral video holds attention',
-      'Create a rhythmic edit with illustrated templates & Z-Image',
+      'Create a rhythmic edit with illustrated templates & AI visuals',
     ],
     etudiant: [
       'How to retain complex coursework using cognitive science',
@@ -381,7 +550,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
         : orderedFiles.length > 0
         ? `Assemble mes ${orderedFiles.length} fichiers dans leur ordre exact${selectedTemplate ? ` avec le modèle ${selectedTemplate.name}` : ''}`
         : selectedTemplate?.autoPromptTemplate ||
-          'Crée une vidéo complète de zéro avec Z-Image et un biais d’attention comportemental');
+          'Crée une vidéo complète de zéro avec scènes IA et un biais d’attention comportemental');
 
     const matchedRoutine =
       pluginsState && !overrideMode ? findMatchingRoutineToRun(textToSend, pluginsState) : null;
@@ -457,15 +626,19 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
 
     const lower = effectiveText.toLowerCase();
 
+    // Un verbe explicite de création en début de phrase ou devant un média prime toujours sur isExplainIntent
+    const GEN_VERB = '(génère|genere|générer|generer|crée|cree|créer|creer|fais|faire|produis|produire|réalise|realise|anime|animer|monte|monter|create|make|generate|build)';
+    const asksToMake = (nouns: string) =>
+      new RegExp(`\\b${GEN_VERB}\\b[^.!?\\n]{0,40}\\b(${nouns})`, 'i').test(lower);
+    const hasExplicitVideoAsk =
+      asksToMake('vidéo|video|vidéos|videos|reel|reels|short|shorts|clip|clips') ||
+      /\b(nouvelle vidéo|une vidéo sur|une video sur|vidéo à propos|video about)\b/i.test(lower);
+
     // Questions / demandes d'explication : toujours une vraie réponse écrite, jamais une génération média
     const isExplainIntent =
-      /^(comment|pourquoi|qu'est|qu’est|quel|quelle|quels|quelles|c'est quoi|explique|expliquer|peux-tu|peux tu|pourrais-tu|aide-moi|aide moi|donne-moi des (idées|conseils)|comprendre)/.test(lower.trim()) ||
-      /(comprendre|psychologie|rétention|retention|stratégie|strategie|conseil|idées? de|script|pourquoi|comment )/.test(lower);
-
-    // Une génération média n'est lancée que si l'utilisateur la demande explicitement (verbe d'action + média)
-    const GEN_VERB = '(génère|genere|générer|generer|crée|cree|créer|creer|fais|faire|produis|produire|réalise|realise|anime|animer|monte|monter)';
-    const asksToMake = (nouns: string) =>
-      new RegExp(`\\b${GEN_VERB}\\b[^.!?\\n]{0,35}\\b(${nouns})`, 'i').test(lower);
+      !hasExplicitVideoAsk &&
+      (/^(comment|pourquoi|qu'est|qu’est|quel|quelle|quels|quelles|c'est quoi|explique|expliquer|peux-tu|peux tu|pourrais-tu|aide-moi|aide moi|donne-moi des (idées|conseils)|comprendre)/.test(lower.trim()) ||
+        /(comprendre|psychologie|rétention|retention|stratégie|strategie|conseil|idées? de|script|pourquoi|comment )/.test(lower));
 
     const isIllustrateRequest =
       !isExplainIntent &&
@@ -528,7 +701,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
         lower.includes('générer une image') ||
         lower.includes('générer un visuel') ||
         lower.includes('créer un visuel') ||
-        lower.includes('z-image'));
+        lower.includes('image hd'));
 
     const hasVideoOrAudioContext =
       Boolean(currentFile && (currentFile.type.startsWith('video/') || currentFile.type.startsWith('audio/'))) ||
@@ -584,18 +757,27 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
         stagedAudioCues.length > 0 ||
         stagedTimedEffects.length > 0);
 
+    const isNaturalMontageRequest =
+      !overrideMode &&
+      !isExplainIntent &&
+      !isReverseEngineerRequest &&
+      !isAnimatedVisualRequest &&
+      !isImageRequest &&
+      !isAvatarRequest &&
+      !isIllustrateRequest &&
+      isMontageEditIntent(textToSend, orderedFiles.length > 0 || isAtelierOpen);
+
     const isVideoRequest =
       overrideMode === 'video_or_assemble' ||
-      hasMediaAssemblyCue ||
+      (!isNaturalMontageRequest &&
+        hasMediaAssemblyCue &&
+        lower.includes('exporte')) ||
       (!isIllustrateRequest &&
         !isAvatarRequest &&
         !isExplainIntent &&
         !isReverseEngineerRequest &&
         !isAnimatedVisualRequest &&
-        (asksToMake('vidéo|video|vidéos|videos|clip|reel|short|montage') ||
-          lower.includes('de zéro') ||
-          lower.includes('de zero') ||
-          /(mouvement de caméra|mouvement de camera|travelling|plan orbital)/.test(lower)));
+        hasExplicitVideoAsk);
 
     const isResearchRequest =
       !isRemoveBgRequest &&
@@ -681,7 +863,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               prompt: textToSend,
               aspectRatio: '9:16',
               duration: 4,
-              providerUsed: 'Client Synthesis Fallback',
+              providerUsed: 'Studio Vidéo Andrea',
               audioUrl: voiceRes.audioUrl,
               subtitles: cues,
               srtContent,
@@ -692,7 +874,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           },
         ]);
       } else if (isImageRequest) {
-        setLiveQueueStatus('Création haute fidélité du visuel (Z-Image-Turbo)...');
+        setLiveQueueStatus('Création haute fidélité du visuel par Andrea...');
         const imgRes = await generateImageZImageTurbo(textToSend);
         setLiveQueueStatus(null);
         if (imgRes.imageUrl) {
@@ -700,7 +882,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
             {
               id: `andrea_img_${Date.now()}`,
               sender: 'andrea',
-              text: `Voici votre image haute définition (${imgRes.modelUsed || 'Z-Image-Turbo'}) pour « ${textToSend.slice(0, 60)} ».`,
+              text: `Voici le visuel haute définition que je viens de préparer pour toi.`,
               imageUrl: imgRes.imageUrl,
               timestamp: Date.now(),
             },
@@ -737,7 +919,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               prompt: animProject.title,
               aspectRatio: '9:16',
               duration: animProject.totalDuration,
-              providerUsed: 'Client Synthesis Fallback',
+              providerUsed: 'Studio Vidéo Andrea',
               audioUrl: animProject.audioUrl,
               subtitles: animProject.subtitles,
               srtContent: animProject.srtContent,
@@ -815,6 +997,21 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
             timestamp: Date.now(),
           },
         ]);
+      } else if (isNaturalMontageRequest) {
+        const { summaryLine, nextMarkers, nextAudio } = applyMontageNaturalLanguageEdit(
+          textToSend,
+          historySnapshot
+        );
+        setLiveQueueStatus(null);
+        const replyMsg: ChatMessage = {
+          id: `andrea_mont_${Date.now()}`,
+          sender: 'andrea',
+          text: `${summaryLine} La fenêtre de montage est ouverte à droite pour visualiser la piste et ajuster si tu veux.`,
+          timestamp: Date.now(),
+        };
+        const updatedMsgs = [...historySnapshot, replyMsg];
+        appendMessagesAndFocusLast([replyMsg]);
+        persistMontageProject(nextMarkers, nextAudio, updatedMsgs);
       } else if (isVideoRequest) {
         const ratioToUse =
           pluginsState?.exportKits.enabled
@@ -839,13 +1036,18 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               }))
             : orderedFiles;
 
+        const activeVideoTemplate =
+          selectedTemplate ||
+          CHAT_MONTAGE_TEMPLATES.find((t) => t.id === aiParams?.defaultVideoStyleId) ||
+          CHAT_MONTAGE_TEMPLATES[0];
+
         const result =
           syncedFiles.length > 0
             ? await assembleDraggedFilesVideo(
                 {
                   prompt: `${effectiveText}${brandNotes}`,
                   orderedFiles: syncedFiles,
-                  template: selectedTemplate,
+                  template: activeVideoTemplate,
                   biasId: selectedBiasId,
                   audioCues: stagedAudioCues,
                   timedEffects: stagedTimedEffects,
@@ -856,7 +1058,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
             : await createVideoFromScratchWithZImage(
                 {
                   prompt: `${effectiveText}${brandNotes}`,
-                  template: selectedTemplate,
+                  template: activeVideoTemplate,
                   biasId: selectedBiasId,
                   audioCues: stagedAudioCues,
                   timedEffects: stagedTimedEffects,
@@ -881,15 +1083,17 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           {
             id: `andrea_${Date.now()}`,
             sender: 'andrea',
-            text: `${result.summaryText}${auditNote}`,
+            text: `Ta vidéo est prête.${auditNote}\n\nSouhaites-tu changer le style d’animation ? Choisis un modèle illustré juste en dessous ou fais défiler vers la droite.`,
             hook: result.video.hookText,
             video: result.video,
+            showStyleCarousel: true,
+            sourcePrompt: effectiveText,
             montageSummary: {
               clipsCount: syncedFiles.length || 3,
-              templateName: selectedTemplate?.name,
+              templateName: activeVideoTemplate?.name,
               timedEffects: result.timedEffectsLabels,
               musicLabels: result.musicLabels,
-              biasUsed: result.biasUsed,
+              biasUsed: undefined,
             },
             timestamp: Date.now(),
           },
@@ -913,6 +1117,74 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
             timestamp: Date.now(),
           },
         ]);
+      } else if (/^(humanise|humaniser|rend[s]? plus humain|enlève les tics ia|enleve les tics ia|réécris de façon humaine|reecris de facon humaine)\b/i.test(lower.trim())) {
+        const payload = textToSend
+          .replace(/^(humanise|humaniser|rend[s]? plus humain|enlève les tics ia|enleve les tics ia|réécris de façon humaine|reecris de facon humaine)(\s+(ce texte|ça|ca|le texte suivant))?\s*:?\s*/i, '')
+          .trim();
+        if (!payload) {
+          appendMessagesAndFocusLast([
+            {
+              id: `andrea_hum_${Date.now()}`,
+              sender: 'andrea',
+              text: 'Colle le texte à retravailler juste après « Humanise : » et je retire les tournures automatiques pour le rendre plus naturel.',
+              timestamp: Date.now(),
+            },
+          ]);
+        } else {
+          const signs = detectAiWritingSigns(payload);
+          const humanized = humanizeText(payload, language);
+          const summary =
+            signs.length > 0
+              ? `Tics repérés et corrigés : ${signs.map((s) => s.match).slice(0, 4).join(', ')}.`
+              : 'Aucun tic flagrant détecté, le rythme et la ponctuation ont été assouplis.';
+          appendMessagesAndFocusLast([
+            {
+              id: `andrea_hum_${Date.now()}`,
+              sender: 'andrea',
+              text: `${humanized}\n\n${summary}`,
+              timestamp: Date.now(),
+            },
+          ]);
+        }
+        setLiveQueueStatus(null);
+      } else if (detectBehavioralCoachingIntent(textToSend, aiParams?.behavioralMode || 'auto')) {
+        const offer = buildBehavioralOfferReply(textToSend, displayName);
+        const cleanOfferReply = humanizeText(offer.replyText, language);
+        const autoOpen = /(ouvre|ouvrir|crée|creer|créer)\s+(un|mon|l['’])?\s*espace/i.test(lower);
+        setLiveQueueStatus(null);
+        if (handsFreeMode) {
+          andreaVoice.speak(cleanOfferReply, undefined, {
+            lang: language,
+            rate: pluginsState?.voiceSubtitlesPro.enabled ? pluginsState.voiceSubtitlesPro.voiceRate : undefined,
+          });
+        }
+        appendMessagesAndFocusLast([
+          {
+            id: `andrea_coach_${Date.now()}`,
+            sender: 'andrea',
+            text: cleanOfferReply,
+            coachingOffer: {
+              situation: textToSend,
+              label: `Ouvrir mon espace de concentration`,
+              methodNames: offer.methods.map((m) => m.nom),
+            },
+            timestamp: Date.now(),
+          },
+        ]);
+        if (autoOpen) {
+          setIsAtelierOpen(false);
+          setIsMontageFullscreen(false);
+          setCoachSituation(textToSend);
+          setCoachSituationVersion((v) => v + 1);
+          setIsCoachPanelOpen(true);
+          if (isLoggedIn && onLiveSaveAccompagnement) {
+            onLiveSaveAccompagnement({
+              situation: textToSend,
+              methodName: offer.methods[0]?.nom,
+              messages: historySnapshot,
+            });
+          }
+        }
       } else {
         setLiveQueueStatus('Andrea réfléchit à votre demande...');
         const orReply = await sendOpenRouterChat({
@@ -922,11 +1194,15 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           language,
           history: historySnapshot,
           modelChoice,
+          smartReflection: aiParams?.smartReflection !== false,
+          behavioralMode: aiParams?.behavioralMode || 'auto',
         });
         setLiveQueueStatus(null);
 
-        let finalReplyText = orReply.text;
-        if (!finalReplyText) {
+        let finalReplyText = orReply.text ? humanizeText(orReply.text, language) : '';
+        if (orReply.quotaExceeded && orReply.quotaError) {
+          finalReplyText = orReply.quotaError;
+        } else if (!finalReplyText) {
           const prof = buildProfessorResponse(textToSend, {
             displayName,
             userProfile,
@@ -935,7 +1211,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
             activeStyle: conversationStyle,
           });
           setConversationStyle(prof.nextStyle);
-          finalReplyText = prof.text;
+          finalReplyText = humanizeText(prof.text, language);
         }
 
         if (handsFreeMode) {
@@ -968,7 +1244,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
         {
           id: `andrea_fallback_${Date.now()}`,
           sender: 'andrea',
-          text: prof.text,
+          text: humanizeText(prof.text, language),
           timestamp: Date.now(),
         },
       ]);
@@ -1130,55 +1406,51 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
     a.click();
   };
 
+  const openCoachCanvas = (situationText?: string, methodName?: string) => {
+    setIsAtelierOpen(false);
+    setIsMontageFullscreen(false);
+    const cleaned = situationText?.trim() || '';
+    if (cleaned) {
+      setCoachSituation(cleaned);
+      setCoachSituationVersion((v) => v + 1);
+      if (isLoggedIn && onLiveSaveAccompagnement) {
+        onLiveSaveAccompagnement({
+          situation: cleaned,
+          methodName,
+          messages,
+        });
+      }
+    }
+    setIsCoachPanelOpen(true);
+  };
+
+  const hasSideCanvas = isAtelierOpen || isCoachPanelOpen;
+  const isAnySideFullscreen = (isCoachPanelOpen && isCoachFullscreen) || (isAtelierOpen && isMontageFullscreen);
+
   return (
     <div
       className={`flex h-full min-h-0 mx-auto w-full px-1.5 sm:px-4 gap-3 select-text overflow-hidden transition-all ${
-        isAtelierOpen ? 'max-w-[1520px]' : 'max-w-[960px] sm:px-6'
+        hasSideCanvas ? 'max-w-[1600px]' : 'max-w-[960px] sm:px-6'
       }`}
     >
-      {/* Fenêtre Montage & Modèles déplacée à GAUCHE lorsqu'on clique sur Montage */}
-      {isAtelierOpen && (
-        <ChatCreativeDrawer
-          onClose={() => setIsAtelierOpen(false)}
-          plan={plan}
-          orderedFiles={orderedFiles}
-          onAddFiles={handleAddOrderedFiles}
-          onAddGeneratedScene={(item) => setOrderedFiles((prev) => [...prev, item])}
-          onUpdateOrderedFile={handleUpdateOrderedFile}
-          onMoveOrderedFile={handleMoveOrderedFile}
-          onRemoveOrderedFile={handleRemoveOrderedFile}
-          selectedTemplate={selectedTemplate}
-          onSelectTemplate={setSelectedTemplate}
-          selectedBiasId={selectedBiasId}
-          onSelectBiasId={setSelectedBiasId}
-          aspectRatio={atelierAspectRatio}
-          onChangeAspectRatio={setAtelierAspectRatio}
-          audioCues={stagedAudioCues}
-          onAddAudioCue={(cue) => setStagedAudioCues((prev) => [...prev, cue])}
-          onRemoveAudioCue={(id) => setStagedAudioCues((prev) => prev.filter((c) => c.id !== id))}
-          timedEffects={stagedTimedEffects}
-          onAddTimedEffect={(ef) => setStagedTimedEffects((prev) => [...prev, ef])}
-          onRemoveTimedEffect={(id) => setStagedTimedEffects((prev) => prev.filter((e) => e.id !== id))}
-          onInjectPromptText={(txt) => setInputPrompt(txt)}
-          onTriggerExecute={(mode) => void handleSendMessage(undefined, mode)}
-          isGenerating={isGenerating}
-        />
-      )}
-
-      {/* Colonne Discussion principale (à droite quand Montage est ouvert à gauche) */}
+      {/* Colonne Discussion principale (à gauche quand Accompagnement ou Montage est ouvert à droite) */}
       <div
-        className={`flex-1 min-w-0 flex flex-col h-full min-h-0 overflow-hidden ${
-          isAtelierOpen ? 'hidden lg:flex' : 'flex'
+        className={`min-w-0 flex flex-col h-full min-h-0 overflow-hidden ${
+          hasSideCanvas
+            ? isAnySideFullscreen
+              ? 'hidden'
+              : 'hidden lg:flex lg:w-[44%] xl:w-[42%] shrink-0'
+            : 'flex flex-1'
         }`}
       >
         {/* Top Sub-Bar */}
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 py-2.5 border-b border-[#5A33FF33] mb-2 text-xs">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 py-2.5 border-b border-[var(--andrea-border)] mb-2 text-xs">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <span className="inline-flex items-center gap-1.5 text-[#c4b5fd] font-bold truncate">
+            <span className="inline-flex items-center gap-1.5 text-[var(--andrea-accent)] font-bold truncate">
               <span className="truncate">Andrea · {displayName}</span>
             </span>
-            <span className="text-slate-400 hidden sm:inline">·</span>
-            <span className="text-slate-300 font-medium hidden sm:inline whitespace-nowrap">
+            <span className="text-[var(--andrea-text-sec)] hidden sm:inline">·</span>
+            <span className="text-[var(--andrea-text-sec)] font-medium hidden sm:inline whitespace-nowrap">
               {conversationStyle === 'jeu_creatif'
                 ? 'Idées de Jeu'
                 : conversationStyle === 'ludique'
@@ -1193,8 +1465,8 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
             </span>
             {isLoggedIn && messages.length > 0 && (
               <>
-                <span className="text-slate-500 hidden md:inline">·</span>
-                <span className="text-[11px] text-emerald-400 font-mono tabular-nums hidden md:inline whitespace-nowrap">
+                <span className="text-[var(--andrea-text-sec)] hidden md:inline">·</span>
+                <span className="text-[11px] text-[var(--andrea-accent)] dark:text-[var(--andrea-accent)] font-mono tabular-nums hidden md:inline whitespace-nowrap">
                   {language === 'en' ? 'Live saved' : 'Enregistré en direct'}
                 </span>
               </>
@@ -1207,12 +1479,12 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               onClick={() => setShowHintBanner((v) => !v)}
               className={`flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 px-2.5 py-1.5 rounded-xl border transition-colors ${
                 showHintBanner
-                  ? 'bg-[#2a2057] border-amber-400/60 text-amber-300'
-                  : 'bg-[#231a4a] hover:bg-[#2a2057] border-[#5A33FF55] text-slate-200'
+                  ? 'bg-[var(--andrea-surface-hover)] border-[var(--andrea-accent)] text-[var(--andrea-text)]'
+                  : 'bg-[var(--andrea-surface)] hover:bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)]'
               }`}
               title={isStudentRole ? 'Biais cognitifs & planning de révisions' : 'Conseil psychologie du jour'}
             >
-              <Lightbulb className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+              <Lightbulb className="w-3.5 h-3.5 text-[var(--andrea-accent)] shrink-0" />
               <span>{language === 'en' ? 'Psych Tip' : 'Conseil Psy'}</span>
             </button>
 
@@ -1220,7 +1492,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               <button
                 type="button"
                 onClick={() => setIsRevisionPlannerOpen(true)}
-                className="flex items-center gap-1.5 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white transition-colors"
+                className="andrea-cta flex items-center gap-1.5 text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl transition-colors"
               >
                 <Calendar className="w-3.5 h-3.5 shrink-0" />
                 <span>Organiser mes révisions avec Andrea</span>
@@ -1230,52 +1502,54 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
             <button
               onClick={exportConversation}
               aria-label="Partager la discussion"
-              className="text-slate-200 hover:text-white flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 px-2.5 py-1.5 rounded-xl bg-[#231a4a] hover:bg-[#2a2057] border border-[#5A33FF55] transition-colors"
+              className="text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] flex items-center gap-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 px-2.5 py-1.5 rounded-xl bg-[var(--andrea-surface)] hover:bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)] transition-colors"
             >
               <Share2 className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">{language === 'en' ? 'Share' : 'Partager'}</span>
             </button>
 
-            {/* Bouton épuré Montage : logo clapper/film + placeholder discret "Montage" */}
+            {/* Bouton discret pour ouvrir/fermer l'espace Accompagnement à côté du chat */}
             <button
               type="button"
-              onClick={() => setIsAtelierOpen((v) => !v)}
-              aria-label="Montage"
-              title="Montage"
-              className={`flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap shrink-0 px-2.5 py-1.5 rounded-xl border transition-colors ${
-                isAtelierOpen
-                  ? 'bg-[#2563eb] border-sky-300 text-white'
-                  : 'bg-[#141b3d] hover:bg-[#1c2654] border-[#273473] text-slate-300 hover:text-white'
+              onClick={() => {
+                if (isCoachPanelOpen) {
+                  setIsCoachPanelOpen(false);
+                  setIsCoachFullscreen(false);
+                } else {
+                  openCoachCanvas();
+                }
+              }}
+              aria-label="Espace Accompagnement"
+              title="Ouvrir l’espace de concentration et d’accompagnement"
+              className={`flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap shrink-0 px-2.5 py-1.5 rounded-xl border transition-colors ${
+                isCoachPanelOpen
+                  ? 'andrea-cta font-extrabold'
+                  : 'bg-[var(--andrea-surface)] hover:bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] font-medium'
               }`}
             >
-              <Clapperboard className="w-4 h-4 shrink-0 text-sky-400" />
-              <span className="text-[11px] text-slate-300/90">
-                {language === 'en' ? 'Montage' : 'Montage'}
-                {orderedFiles.length + stagedAudioCues.length + stagedTimedEffects.length > 0
-                  ? ` (${orderedFiles.length + stagedAudioCues.length + stagedTimedEffects.length})`
-                  : ''}
-              </span>
+              <Compass className={`w-4 h-4 shrink-0 ${isCoachPanelOpen ? '' : 'text-[var(--andrea-accent)]'}`} />
+              <span className="text-[11px]">{language === 'en' ? 'Focus Space' : 'Accompagnement'}</span>
             </button>
           </div>
         </div>
 
       {/* Case Indice avec Lampe (Rôle Étudiant : Biais cognitifs + Planning éditable | Autres rôles : Conseil psy quotidien) */}
       {showHintBanner && (
-        <div className="shrink-0 mb-2.5 rounded-2xl border border-[#5A33FF55] bg-[#1A1930] p-3 sm:p-3.5">
+        <div className="shrink-0 mb-2.5 rounded-2xl border border-[var(--andrea-border-strong)] bg-[var(--andrea-surface)] p-3 sm:p-3.5 shadow-sm">
           {isStudentRole ? (
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="flex items-start gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-[#231a4a] border border-amber-400/50 flex items-center justify-center text-amber-300 shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-xl bg-[var(--andrea-accent-soft)] border border-[var(--andrea-border-strong)] flex items-center justify-center text-[var(--andrea-accent)] shrink-0 mt-0.5">
                   <Lightbulb className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <div className="text-xs font-extrabold text-white flex flex-wrap items-center gap-1.5">
+                  <div className="text-xs font-extrabold text-[var(--andrea-text)] flex flex-wrap items-center gap-1.5">
                     <span>{activeStudentMethod.biasName}</span>
-                    <span className="text-slate-400">·</span>
-                    <span className="text-sky-300 font-semibold">{activeStudentMethod.category}</span>
+                    <span className="text-[var(--andrea-text-sec)]">·</span>
+                    <span className="text-[var(--andrea-accent)] font-semibold">{activeStudentMethod.category}</span>
                   </div>
-                  <p className="text-[11px] text-slate-300 leading-snug">
-                    {activeStudentMethod.mechanism} <strong className="text-slate-100">Application :</strong>{' '}
+                  <p className="text-[11px] text-[var(--andrea-text-sec)] leading-snug">
+                    {activeStudentMethod.mechanism} <strong className="text-[var(--andrea-text)]">Application :</strong>{' '}
                     {activeStudentMethod.practiceTip}
                   </p>
                 </div>
@@ -1287,21 +1561,21 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                   onClick={() =>
                     setStudentMethodIdx((i) => (i + 1) % STUDENT_COGNITIVE_METHODS.length)
                   }
-                  className="px-2.5 py-1.5 rounded-lg bg-[#231a4a] hover:bg-[#2a2057] border border-[#5A33FF44] text-[11px] font-semibold text-slate-200 cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1.5 rounded-lg bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-[11px] font-semibold text-[var(--andrea-text)] cursor-pointer whitespace-nowrap"
                 >
                   Autre méthode psy
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSendMessage(activeStudentMethod.andreaPrompt)}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#231a4a] hover:bg-[#2a2057] border border-[#5A33FF66] text-[11px] font-semibold text-[#c4b5fd] cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1.5 rounded-lg bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border-strong)] text-[11px] font-semibold text-[var(--andrea-accent)] cursor-pointer whitespace-nowrap"
                 >
                   Expliquer avec Andrea
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsRevisionPlannerOpen(true)}
-                  className="px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-[11px] font-bold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="andrea-cta px-3 py-1.5 rounded-lg text-[11px] font-extrabold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Calendar className="w-3.5 h-3.5 shrink-0" />
                   <span>Organiser mes révisions avec Andrea</span>
@@ -1311,18 +1585,18 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           ) : (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-start gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-[#231a4a] border border-amber-400/50 flex items-center justify-center text-amber-300 shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-xl bg-[var(--andrea-accent-soft)] border border-[var(--andrea-border-strong)] flex items-center justify-center text-[var(--andrea-accent)] shrink-0 mt-0.5">
                   <Lightbulb className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 space-y-0.5">
-                  <div className="text-xs font-extrabold text-white flex flex-wrap items-center gap-1.5">
+                  <div className="text-xs font-extrabold text-[var(--andrea-text)] flex flex-wrap items-center gap-1.5">
                     <span>{dailyPsychTip.title}</span>
-                    <span className="text-slate-400">·</span>
-                    <span className="text-sky-300 font-semibold">{dailyPsychTip.trendTag}</span>
-                    <span className="text-slate-400">·</span>
-                    <span className="text-[10px] font-mono text-slate-400 tabular-nums">{todayDateStr}</span>
+                    <span className="text-[var(--andrea-text-sec)]">·</span>
+                    <span className="text-[var(--andrea-accent)] font-semibold">{dailyPsychTip.trendTag}</span>
+                    <span className="text-[var(--andrea-text-sec)]">·</span>
+                    <span className="text-[10px] font-mono text-[var(--andrea-text-sec)] tabular-nums">{todayDateStr}</span>
                   </div>
-                  <p className="text-[11px] text-slate-300 leading-snug">
+                  <p className="text-[11px] text-[var(--andrea-text-sec)] leading-snug">
                     {dailyPsychTip.insight}
                   </p>
                 </div>
@@ -1331,8 +1605,18 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
+                  onClick={() => void handleRefreshDailyTip()}
+                  disabled={isRefreshingTip}
+                  title="Trouver une nouvelle technique récente"
+                  className="px-2.5 py-1.5 rounded-lg bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-[11px] font-semibold text-[var(--andrea-text)] flex items-center gap-1 cursor-pointer whitespace-nowrap disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3 h-3 shrink-0 ${isRefreshingTip ? 'animate-spin' : ''}`} />
+                  <span className="hidden sm:inline">{language === 'en' ? 'New tip' : 'Actualiser'}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => handleSendMessage(dailyPsychTip.actionPrompt)}
-                  className="px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-[11px] font-bold text-white flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  className="andrea-cta px-3 py-1.5 rounded-lg text-[11px] font-extrabold flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
                   <span>{language === 'en' ? 'Apply with Andrea' : 'Appliquer avec Andrea'}</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -1341,7 +1625,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                   type="button"
                   onClick={() => setShowHintBanner(false)}
                   aria-label="Masquer le conseil psy"
-                  className="p-1 text-slate-400 hover:text-white cursor-pointer"
+                  className="p-1 text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -1354,88 +1638,72 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
       {/* Main Content Area */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {messages.length === 0 ? (
-          <div className="flex-1 min-h-0 flex flex-col justify-center gap-3 overflow-y-auto overflow-x-hidden py-1">
-            <div className="bg-[#231a4a] border border-[#5A33FF55] rounded-2xl p-3.5 sm:p-5 shadow-xl">
+          <div className="flex-1 min-h-0 flex flex-col justify-start pt-3 sm:pt-6 overflow-y-auto overflow-x-hidden">
+            <div className="bg-[var(--andrea-surface)] border border-[var(--andrea-border)] rounded-2xl p-3.5 sm:p-5 shadow-lg">
               <div className="flex items-center gap-3 mb-2">
                 <img src="/logo_andrea.svg" alt="Andrea" className="w-9 h-9 sm:w-10 sm:h-10 object-contain shrink-0" />
                 <div className="min-w-0">
-                  <div className="font-extrabold text-white text-sm sm:text-base truncate">
+                  <div className="font-extrabold text-[var(--andrea-text)] text-sm sm:text-base truncate">
                     {language === 'en'
                       ? `Hello ${displayName}, I am Andrea.`
                       : `Bonjour ${displayName}, je suis Andrea.`}
                   </div>
-                  <div className="text-[11px] sm:text-xs text-[#c4b5fd]">
+                  <div className="text-[11px] sm:text-xs text-[var(--andrea-accent)] font-semibold">
                     {language === 'en'
                       ? 'Your strategic & creative assistant: clear explanations, rhythmic 9:16 editing, music analysis, and behavioral visuals.'
                       : 'Votre assistante stratégique & créative : explications détaillées, montage 9:16 rythmé, analyse vidéo/musique et visuels animés.'}
                   </div>
                 </div>
               </div>
-              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed mt-2">
+              <p className="text-xs sm:text-sm text-[var(--andrea-text-sec)] leading-relaxed mt-2">
                 {language === 'en' ? (
                   <>
-                    Ask any question for an in-depth explanation, open <strong>Montage</strong> to assemble your media with illustrated templates and music, or ask me to analyze why a clip works.
+                    Describe what you want to achieve, drag your videos or images directly into the chat for natural-language editing, or let me guide your focus in a dedicated space beside our conversation.
                   </>
                 ) : (
                   <>
-                    Posez votre question pour recevoir une explication approfondie, ouvrez <strong>Montage</strong> pour assembler vos médias avec des modèles illustrés et musiques, ou demandez-moi d&apos;analyser ce qui fonctionne dans une vidéo ou musique.
+                    Décrivez simplement ce que vous voulez accomplir, glissez vos vidéos ou images ici pour demander un montage en langage naturel, ou laissez-moi vous proposer un espace de concentration adapté.
                   </>
                 )}
               </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-              {starters.map((st, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => handleSendMessage(st)}
-                  className="p-3 rounded-2xl bg-[#161233] hover:bg-[#211a4a] border border-[#5A33FF44] text-left text-xs text-slate-200 hover:text-white transition-colors cursor-pointer"
-                >
-                  <div className="font-bold text-sky-300 mb-1">
-                    {language === 'en' ? `Idea #${idx + 1}` : `Piste #${idx + 1}`}
-                  </div>
-                  <div className="line-clamp-2">{st}</div>
-                </button>
-              ))}
             </div>
           </div>
         ) : (
           <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
             {/* Barre d'actions */}
-            <div className="shrink-0 flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[#1A1930] border border-[#5A33FF33] text-xs">
+            <div className="shrink-0 flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[var(--andrea-surface)] border border-[var(--andrea-border)] text-xs">
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   onClick={regenerateLast}
-                  className="px-2 sm:px-2.5 py-1 bg-[#231a4a] hover:bg-[#2e2260] text-slate-200 rounded-lg cursor-pointer flex items-center gap-1 whitespace-nowrap"
+                  className="px-2 sm:px-2.5 py-1 bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] text-[var(--andrea-text)] rounded-lg cursor-pointer flex items-center gap-1 whitespace-nowrap"
                 >
-                  <RefreshCw className="w-3 h-3 text-[#8B70FF]" />
+                  <RefreshCw className="w-3 h-3 text-[var(--andrea-accent)]" />
                   <span>Régénérer</span>
                 </button>
                 <button
                   onClick={() => handleSendMessage('Approfondis encore plus ce point en détail')}
-                  className="px-2 sm:px-2.5 py-1 bg-[#231a4a] hover:bg-[#2e2260] text-slate-200 rounded-lg cursor-pointer flex items-center gap-1 whitespace-nowrap"
+                  className="px-2 sm:px-2.5 py-1 bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] text-[var(--andrea-text)] rounded-lg cursor-pointer flex items-center gap-1 whitespace-nowrap"
                 >
-                  <Play className="w-3 h-3 text-emerald-400" />
+                  <Play className="w-3 h-3 text-[var(--andrea-accent)]" />
                   <span>Approfondir</span>
                 </button>
                 <button
                   onClick={exportConversation}
-                  className="px-2 sm:px-2.5 py-1 bg-[#231a4a] hover:bg-[#2e2260] text-slate-200 rounded-lg cursor-pointer flex items-center gap-1 whitespace-nowrap"
+                  className="px-2 sm:px-2.5 py-1 bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] text-[var(--andrea-text)] rounded-lg cursor-pointer flex items-center gap-1 whitespace-nowrap"
                 >
-                  <Download className="w-3 h-3 text-sky-400" />
+                  <Download className="w-3 h-3 text-[var(--andrea-accent)]" />
                   <span className="hidden xs:inline sm:inline">Exporter</span>
                 </button>
                 <button
                   onClick={() => {
                     setMessages([]);
                   }}
-                  className="px-2 sm:px-2.5 py-1 bg-[#231a4a] hover:bg-rose-950/60 text-slate-300 hover:text-rose-300 rounded-lg cursor-pointer flex items-center gap-1 whitespace-nowrap"
+                  className="px-2 sm:px-2.5 py-1 bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-soft)] dark:hover:bg-[var(--andrea-surface-soft)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] dark:hover:text-[var(--andrea-text)] rounded-lg cursor-pointer flex items-center gap-1 whitespace-nowrap"
                 >
-                  <Trash2 className="w-3 h-3 text-rose-400" />
+                  <Trash2 className="w-3 h-3 text-[var(--andrea-text)]" />
                   <span>Effacer</span>
                 </button>
               </div>
-
             </div>
 
             {/* Visible Messages */}
@@ -1447,18 +1715,18 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                 return (
                   <div
                     key={m.id}
-                    className={`p-3.5 sm:p-4 rounded-2xl border shadow-lg shrink-0 ${
+                    className={`p-3.5 sm:p-4 rounded-2xl border shadow-sm shrink-0 ${
                       isUser
-                        ? 'bg-[#201844] border-[#5A33FF44] ml-auto max-w-[88%] sm:max-w-[80%]'
-                        : 'bg-[#231a4a] border-[#5A33FF55] w-full flex flex-col'
+                        ? 'bg-[var(--andrea-surface-soft)] border-[var(--andrea-border-strong)] ml-auto max-w-[88%] sm:max-w-[80%]'
+                        : 'bg-[var(--andrea-surface)] border-[var(--andrea-border)] w-full flex flex-col'
                     }`}
                   >
                     <div className="space-y-2 flex flex-col justify-start min-w-0">
                       <div className="flex items-center justify-between text-xs shrink-0">
-                        <div className="flex items-center gap-2 font-bold text-white">
+                        <div className="flex items-center gap-2 font-bold text-[var(--andrea-text)]">
                           {isUser ? (
                             <>
-                              <div className="w-5 h-5 rounded-full bg-[#372b6e] flex items-center justify-center text-[#c4b5fd]">
+                              <div className="w-5 h-5 rounded-full bg-[var(--andrea-accent-soft)] border border-[var(--andrea-border)] flex items-center justify-center text-[var(--andrea-accent)]">
                                 <User className="w-3 h-3" />
                               </div>
                               <span>{displayName}</span>
@@ -1471,15 +1739,15 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                           )}
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] text-slate-400 font-mono tabular-nums">
+                          <span className="text-[10px] text-[var(--andrea-text-sec)] font-mono tabular-nums">
                             {new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                           </span>
                         </div>
                       </div>
 
                       {m.hook && (
-                        <div className="p-2 rounded-xl bg-[#140E2D] border border-amber-500/40 text-amber-300 text-xs flex items-center gap-2 shrink-0">
-                          <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <div className="p-2 rounded-xl bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border-strong)] text-[var(--andrea-accent)] text-xs flex items-center gap-2 shrink-0">
+                          <Sparkles className="w-3.5 h-3.5 text-[var(--andrea-accent)] shrink-0" />
                           <span className="italic font-bold truncate">“{m.hook}”</span>
                         </div>
                       )}
@@ -1489,7 +1757,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                           <textarea
                             value={editingText}
                             onChange={(e) => setEditingText(e.target.value)}
-                            className="w-full p-2 bg-[#1A1930] border border-[#5A33FF66] rounded-xl text-xs text-white focus:outline-none"
+                            className="andrea-input w-full p-2 rounded-xl text-xs"
                             rows={2}
                           />
                           <div className="flex gap-2 justify-end text-xs">
@@ -1498,20 +1766,20 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                                 m.text = editingText;
                                 setEditingMsgId(null);
                               }}
-                              className="px-2.5 py-1 bg-emerald-600 text-white font-bold rounded-lg cursor-pointer"
+                              className="andrea-cta px-2.5 py-1 font-extrabold rounded-lg cursor-pointer"
                             >
                               Sauvegarder
                             </button>
                             <button
                               onClick={() => setEditingMsgId(null)}
-                              className="px-2.5 py-1 bg-slate-800 text-slate-300 rounded-lg cursor-pointer"
+                              className="px-2.5 py-1 bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)] text-[var(--andrea-text-sec)] rounded-lg cursor-pointer"
                             >
                               Annuler
                             </button>
                           </div>
                         </div>
                       ) : (
-                        <p className="text-sm text-slate-100 whitespace-pre-wrap break-words leading-relaxed">
+                        <p className="text-sm text-[var(--andrea-text)] whitespace-pre-wrap break-words leading-relaxed">
                           {m.text}
                         </p>
                       )}
@@ -1521,12 +1789,12 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                           <img
                             src={m.imageUrl}
                             alt="Visuel généré par Andrea"
-                            className="h-44 w-44 rounded-xl object-cover border border-[#5A33FF44] shadow-lg"
+                            className="h-44 w-44 rounded-xl object-cover border border-[var(--andrea-border)] shadow-lg"
                           />
                           <a
                             href={m.imageUrl}
                             download={`andrea_visuel_${m.id}.png`}
-                            className="px-3 py-1.5 bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5"
+                            className="andrea-cta px-3 py-1.5 text-xs font-extrabold rounded-xl inline-flex items-center gap-1.5"
                           >
                             <Download className="w-3.5 h-3.5" />
                             <span>Télécharger PNG</span>
@@ -1538,6 +1806,21 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                         <div className="pt-1 flex justify-center shrink-0">
                           <VideoPlayer916 video={m.video} />
                         </div>
+                      )}
+
+                      {m.video && (m.showStyleCarousel ?? true) && (
+                        <VideoStyleCarousel
+                          selectedTemplateId={selectedTemplate?.id || aiParams?.defaultVideoStyleId}
+                          disabled={isGenerating}
+                          onSelectTemplate={(tpl) => {
+                            setSelectedTemplate(tpl);
+                            const promptForStyle = m.sourcePrompt || m.video?.prompt || 'Crée une vidéo dynamique';
+                            void handleSendMessage(
+                              `Crée une vidéo dans le style ${tpl.name} : ${promptForStyle}`,
+                              'video_or_assemble'
+                            );
+                          }}
+                        />
                       )}
 
                       {m.animatedVisual && (
@@ -1562,26 +1845,26 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                       )}
 
                       {m.montageSummary && (
-                        <div className="text-[11px] text-slate-300 pt-1.5 border-t border-[#5A33FF33] flex flex-wrap items-center gap-x-2 gap-y-1 font-mono tabular-nums">
+                        <div className="text-[11px] text-[var(--andrea-text-sec)] pt-1.5 border-t border-[var(--andrea-border)] flex flex-wrap items-center gap-x-2 gap-y-1 font-mono tabular-nums">
                           <span>{m.montageSummary.clipsCount} plan(s)</span>
                           {m.montageSummary.templateName && (
                             <>
                               <span>·</span>
-                              <span className="text-sky-300">{m.montageSummary.templateName}</span>
+                              <span className="text-[var(--andrea-accent)]">{m.montageSummary.templateName}</span>
                             </>
                           )}
                           {m.montageSummary.biasUsed && (
                             <>
                               <span>·</span>
-                              <span className="text-amber-300">{m.montageSummary.biasUsed}</span>
+                              <span className="text-[var(--andrea-text)] font-semibold">{m.montageSummary.biasUsed}</span>
                             </>
                           )}
                         </div>
                       )}
 
                       {m.researchSources && m.researchSources.length > 0 && (
-                        <div className="pt-2 border-t border-[#5A33FF33] space-y-1.5">
-                          <div className="text-[11px] font-bold text-sky-300 flex items-center gap-1.5">
+                        <div className="pt-2 border-t border-[var(--andrea-border)] space-y-1.5">
+                          <div className="text-[11px] font-bold text-[var(--andrea-accent)] flex items-center gap-1.5">
                             <Globe className="w-3.5 h-3.5" />
                             <span>Sources vérifiées en direct</span>
                           </div>
@@ -1594,41 +1877,58 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                                   href={src.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="p-2 rounded-xl bg-[#161233] hover:bg-[#1f1947] border border-[#5A33FF44] text-left transition-colors flex items-start justify-between gap-2"
+                                  className="p-2 rounded-xl bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-left transition-colors flex items-start justify-between gap-2"
                                 >
                                   <div className="min-w-0">
-                                    <div className="text-[11px] font-semibold text-white truncate">
+                                    <div className="text-[11px] font-semibold text-[var(--andrea-text)] truncate">
                                       {src.title}
                                     </div>
                                     {src.snippet && (
-                                      <div className="text-[10px] text-slate-400 line-clamp-2 mt-0.5">
+                                      <div className="text-[10px] text-[var(--andrea-text-sec)] line-clamp-2 mt-0.5">
                                         {src.snippet}
                                       </div>
                                     )}
                                   </div>
-                                  <ExternalLink className="w-3 h-3 text-sky-400 shrink-0 mt-0.5" />
+                                  <ExternalLink className="w-3 h-3 text-[var(--andrea-accent)] shrink-0 mt-0.5" />
                                 </a>
                               ))}
                           </div>
                         </div>
                       )}
+                      {m.coachingOffer && (
+                        <div className="pt-2 border-t border-[var(--andrea-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                          <div className="text-[11px] text-[var(--andrea-text-sec)] leading-snug">
+                            <span className="font-semibold text-[var(--andrea-accent)]">Espace dédié disponible</span>
+                            {' · '}
+                            <span>{m.coachingOffer.methodNames.slice(0, 2).join(', ')}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openCoachCanvas(m.coachingOffer?.situation, m.coachingOffer?.methodNames?.[0])}
+                            className="andrea-cta px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                          >
+                            <Compass className="w-3.5 h-3.5 shrink-0" />
+                            <span>{m.coachingOffer.label}</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
 
-                    <div className="mt-3 pt-2 border-t border-[#5A33FF33] flex items-center justify-between text-xs text-slate-400 shrink-0">
+                    <div className="mt-3 pt-2 border-t border-[var(--andrea-border)] flex items-center justify-between text-xs text-[var(--andrea-text-sec)] shrink-0">
                       <div className="flex items-center gap-1">
                         {!isUser && (
                           <>
                             <button
                               onClick={() => speakMessage(m.text)}
-                              className="p-1.5 hover:text-white hover:bg-white/5 rounded-lg cursor-pointer transition-colors"
+                              className="p-1.5 hover:text-[var(--andrea-text)] hover:bg-[var(--andrea-surface-hover)] rounded-lg cursor-pointer transition-colors"
                               title="Écouter"
                               aria-label="Écouter la réponse"
                             >
-                              <Volume2 className="w-3.5 h-3.5 text-[#8B70FF]" />
+                              <Volume2 className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
                             </button>
                             <button
                               onClick={() => copyMessage(m.text)}
-                              className="p-1.5 hover:text-white hover:bg-white/5 rounded-lg cursor-pointer transition-colors"
+                              className="p-1.5 hover:text-[var(--andrea-text)] hover:bg-[var(--andrea-surface-hover)] rounded-lg cursor-pointer transition-colors"
                               title="Copier"
                               aria-label="Copier le message"
                             >
@@ -1637,14 +1937,14 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                             <button
                               onClick={() => (m.feedback = 1)}
                               aria-label="Utile"
-                              className="p-1.5 hover:text-emerald-400 hover:bg-white/5 rounded-lg cursor-pointer transition-colors"
+                              className="p-1.5 hover:text-[var(--andrea-accent)] hover:bg-[var(--andrea-surface-hover)] rounded-lg cursor-pointer transition-colors"
                             >
                               <ThumbsUp className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => (m.feedback = -1)}
                               aria-label="À améliorer"
-                              className="p-1.5 hover:text-rose-400 hover:bg-white/5 rounded-lg cursor-pointer transition-colors"
+                              className="p-1.5 hover:text-[var(--andrea-text)] hover:bg-[var(--andrea-surface-hover)] rounded-lg cursor-pointer transition-colors"
                             >
                               <ThumbsDown className="w-3.5 h-3.5" />
                             </button>
@@ -1658,7 +1958,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                             setEditingMsgId(m.id);
                             setEditingText(m.text);
                           }}
-                          className="px-2 py-0.5 hover:text-white rounded text-[11px] cursor-pointer flex items-center gap-1"
+                          className="px-2 py-0.5 hover:text-[var(--andrea-text)] rounded text-[11px] cursor-pointer flex items-center gap-1"
                         >
                           <Edit2 className="w-3 h-3" />
                           <span>Modifier</span>
@@ -1670,8 +1970,8 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               })}
 
               {isGenerating && (
-                <div className="p-3 rounded-2xl bg-[#231a4a] border border-[#5A33FF66] text-xs text-[#c4b5fd] flex items-center gap-2.5 animate-pulse shrink-0">
-                  <RefreshCw className="w-4 h-4 text-[#8B70FF] animate-spin shrink-0" />
+                <div className="p-3 rounded-2xl bg-[var(--andrea-surface)] border border-[var(--andrea-border-strong)] text-xs text-[var(--andrea-accent)] flex items-center gap-2.5 animate-pulse shrink-0">
+                  <RefreshCw className="w-4 h-4 text-[var(--andrea-accent)] animate-spin shrink-0" />
                   <span>{liveQueueStatus || 'Traitement en cours...'}</span>
                 </div>
               )}
@@ -1682,7 +1982,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
       </div>
 
       {voiceNotice && (
-        <div className="shrink-0 mb-1.5 px-3 py-1.5 rounded-xl bg-[#1e1b4b] border border-amber-500/40 text-amber-200 text-xs">
+        <div className="shrink-0 mb-1.5 px-3 py-1.5 rounded-xl bg-[var(--andrea-accent-soft)] border border-[var(--andrea-border-strong)] text-[var(--andrea-text)] text-xs">
           {voiceNotice}
         </div>
       )}
@@ -1704,44 +2004,30 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
         className="shrink-0 w-full pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] z-30"
       >
         <div
-          className={`relative w-full bg-[#1A1930] border rounded-3xl shadow-2xl p-2.5 transition-all ${
+          className={`relative w-full bg-[var(--andrea-surface)] border rounded-3xl shadow-xl p-2.5 transition-all ${
             isComposerDragOver
-              ? 'border-[#38bdf8] shadow-[0_0_0_4px_rgba(56,189,248,0.22)]'
-              : 'border-[#5A33FF55] focus-within:border-[#8B70FF] focus-within:shadow-[0_0_0_3px_rgba(90,51,255,0.18)]'
+              ? 'border-[var(--andrea-accent)] shadow-[0_0_0_4px_var(--andrea-accent-soft)]'
+              : 'border-[var(--andrea-border)] focus-within:border-[var(--andrea-accent)] focus-within:shadow-[0_0_0_3px_var(--andrea-accent-soft)]'
           }`}
         >
-          {/* Éléments préparés dans le message (modèle, fichiers dans l'ordre, musiques, effets) */}
+          {/* Éléments préparés dans le message (fichiers, audio, effets) */}
           {(attachedFile ||
-            selectedTemplate ||
             orderedFiles.length > 0 ||
             stagedAudioCues.length > 0 ||
             stagedTimedEffects.length > 0) && (
             <div className="mb-2 flex flex-wrap items-center gap-1.5 px-1 text-[11px]">
-              {selectedTemplate && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#172152] border border-[#3b82f6] text-sky-200 font-semibold">
-                  <Clapperboard className="w-3 h-3" />
-                  <span>{selectedTemplate.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTemplate(null)}
-                    className="hover:text-white cursor-pointer"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              )}
 
               {orderedFiles.map((f, idx) => (
                 <span
                   key={f.id}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#201844] border border-[#5A33FF66] text-slate-200"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)] text-[var(--andrea-text)]"
                 >
-                  <span className="font-mono font-bold text-sky-300">#{idx + 1}</span>
+                  <span className="font-mono font-bold text-[var(--andrea-accent)]">#{idx + 1}</span>
                   <span className="truncate max-w-[110px]">{f.name}</span>
                   <button
                     type="button"
                     onClick={() => handleRemoveOrderedFile(f.id)}
-                    className="hover:text-rose-300 cursor-pointer"
+                    className="hover:text-[var(--andrea-text)] cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -1751,7 +2037,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               {stagedAudioCues.map((ac) => (
                 <span
                   key={ac.id}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#0d2438] border border-emerald-500/50 text-emerald-200"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--andrea-accent-soft)] dark:bg-[var(--andrea-accent-soft)] border border-[var(--andrea-border-strong)] text-[var(--andrea-accent)] dark:text-[var(--andrea-accent)]"
                 >
                   <Music className="w-3 h-3" />
                   <span className="truncate max-w-[120px]">{ac.track.title}</span>
@@ -1761,7 +2047,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                   <button
                     type="button"
                     onClick={() => setStagedAudioCues((prev) => prev.filter((x) => x.id !== ac.id))}
-                    className="hover:text-white cursor-pointer"
+                    className="hover:text-[var(--andrea-text)] cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -1771,7 +2057,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               {stagedTimedEffects.map((ef) => (
                 <span
                   key={ef.id}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#271b45] border border-amber-400/50 text-amber-200"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--andrea-accent-soft)] border border-[var(--andrea-border-strong)] text-[var(--andrea-text)]"
                 >
                   <Wand2 className="w-3 h-3" />
                   <span>{ef.label}</span>
@@ -1779,7 +2065,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                   <button
                     type="button"
                     onClick={() => setStagedTimedEffects((prev) => prev.filter((x) => x.id !== ef.id))}
-                    className="hover:text-white cursor-pointer"
+                    className="hover:text-[var(--andrea-text)] cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -1787,14 +2073,14 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               ))}
 
               {attachedFile && (
-                <span className="inline-flex max-w-full items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-[#231a4a] border border-[#5A33FF55] text-emerald-300">
+                <span className="inline-flex max-w-full items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)] text-[var(--andrea-accent)] dark:text-[var(--andrea-accent)]">
                   <Paperclip className="w-3 h-3 shrink-0" />
                   <span className="truncate max-w-[180px]">{attachedFile.name}</span>
                   <button
                     type="button"
                     onClick={() => setAttachedFile(null)}
                     aria-label="Retirer le fichier joint"
-                    className="p-0.5 hover:bg-white/10 cursor-pointer shrink-0"
+                    className="p-0.5 hover:bg-[var(--andrea-surface-hover)] cursor-pointer shrink-0"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -1813,7 +2099,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               }
             }}
             placeholder={`Glissez vos images/vidéos ici ou écrivez à Andrea (ex : assemble dans l'ordre avec flash à 3s)...`}
-            className="w-full bg-transparent text-white placeholder-slate-400 text-sm outline-none resize-none px-2 pt-1 leading-relaxed min-h-[44px] max-h-36"
+            className="w-full bg-transparent text-[var(--andrea-text)] placeholder-[var(--andrea-text-sec)] text-sm outline-none resize-none px-2 pt-1 leading-relaxed min-h-[44px] max-h-36"
             rows={2}
           />
 
@@ -1822,7 +2108,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               <button
                 type="button"
                 onClick={() => setShowPlusPopover(!showPlusPopover)}
-                className="w-9 h-9 shrink-0 rounded-full bg-[#231a4a] hover:bg-[#2a2057] border border-[#5A33FF66] text-slate-200 hover:text-white flex items-center justify-center text-lg font-bold cursor-pointer transition-colors"
+                className="w-9 h-9 shrink-0 rounded-full bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-[var(--andrea-text)] flex items-center justify-center text-lg font-bold cursor-pointer transition-colors"
                 title="Actions & Fichiers"
                 aria-label="Actions et fichiers"
                 aria-expanded={showPlusPopover}
@@ -1833,11 +2119,11 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               <button
                 type="button"
                 onClick={() => setModelChoice(modelChoice === 'puissant' ? 'rapide' : 'puissant')}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-[#231a4a] hover:bg-[#2a2057] border border-[#5A33FF44] text-[11px] font-bold text-slate-200 hover:text-white cursor-pointer whitespace-nowrap transition-colors"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-[11px] font-bold text-[var(--andrea-text)] cursor-pointer whitespace-nowrap transition-colors"
                 title="Changer de mode (Instant / Puissant)"
                 aria-label="Changer de mode"
               >
-                <Zap className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />
+                <Zap className="w-3 h-3 text-[var(--andrea-accent)] shrink-0" />
                 <span>{modelChoice === 'puissant' ? 'Puissant' : 'Instant'}</span>
               </button>
 
@@ -1849,14 +2135,16 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                     className="fixed inset-0 z-40 cursor-default"
                     onClick={() => setShowPlusPopover(false)}
                   />
-                  <div className="absolute bottom-full mb-2 left-0 w-[min(18rem,calc(100vw-3rem))] max-h-[60vh] overflow-y-auto bg-[#1A1930] border border-[#5A33FF55] rounded-2xl p-3.5 shadow-2xl z-50 text-xs space-y-2.5">
+                  <div className="absolute bottom-full mb-2 left-0 w-[min(18rem,calc(100vw-3rem))] max-h-[60vh] overflow-y-auto bg-[var(--andrea-surface)] border border-[var(--andrea-border-strong)] rounded-2xl p-3.5 shadow-2xl z-50 text-xs space-y-2.5">
                     <div className="space-y-1">
-                      <div className="font-bold text-white">Modèle</div>
+                      <div className="font-bold text-[var(--andrea-text)]">Modèle</div>
                       <div className="grid grid-cols-2 gap-1.5">
                         <button
                           onClick={() => setModelChoice('rapide')}
                           className={`py-1.5 px-2 rounded-lg font-bold cursor-pointer ${
-                            modelChoice === 'rapide' ? 'bg-[#2563eb] text-white' : 'bg-[#201844] text-slate-300'
+                            modelChoice === 'rapide'
+                              ? 'andrea-cta'
+                              : 'bg-[var(--andrea-surface-soft)] text-[var(--andrea-text-sec)]'
                           }`}
                         >
                           Instant
@@ -1864,7 +2152,9 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                         <button
                           onClick={() => setModelChoice('puissant')}
                           className={`py-1.5 px-2 rounded-lg font-bold cursor-pointer ${
-                            modelChoice === 'puissant' ? 'bg-[#2563eb] text-white' : 'bg-[#201844] text-slate-300'
+                            modelChoice === 'puissant'
+                              ? 'andrea-cta'
+                              : 'bg-[var(--andrea-surface-soft)] text-[var(--andrea-text-sec)]'
                           }`}
                         >
                           Puissant
@@ -1872,7 +2162,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                       </div>
                     </div>
 
-                    <div className="h-px bg-[#5A33FF22]" />
+                    <div className="h-px bg-[var(--andrea-border)]" />
 
                     <div>
                       <input
@@ -1890,26 +2180,16 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                       />
                       <button
                         onClick={() => fileInputRef.current?.click()}
-                        className="w-full py-1.5 px-3 bg-[#201844] hover:bg-[#2a2057] text-[#c4b5fd] rounded-xl border border-[#5A33FF44] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="w-full py-1.5 px-3 bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] text-[var(--andrea-accent)] rounded-xl border border-[var(--andrea-border)] font-medium flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Paperclip className="w-3.5 h-3.5" />
                         <span>Joindre / glisser des médias dans l’ordre</span>
                       </button>
                     </div>
 
-                    <div className="h-px bg-[#5A33FF22]" />
+                    <div className="h-px bg-[var(--andrea-border)]" />
 
                     <div className="space-y-1.5">
-                      <button
-                        onClick={() => {
-                          setShowPlusPopover(false);
-                          setIsAtelierOpen(true);
-                        }}
-                        className="w-full py-1.5 px-2.5 bg-[#172152] hover:bg-[#203075] text-left text-sky-200 rounded-lg font-semibold flex items-center gap-2 cursor-pointer"
-                      >
-                        <Clapperboard className="w-3.5 h-3.5 text-sky-400" />
-                        <span>Ouvrir Atelier Modèles &amp; Musiques</span>
-                      </button>
                       <button
                         onClick={() => {
                           setShowPlusPopover(false);
@@ -1919,9 +2199,9 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                             'animated_visual'
                           );
                         }}
-                        className="w-full py-1.5 px-2.5 bg-[#201844] hover:bg-[#2a2057] text-left text-slate-200 rounded-lg font-medium flex items-center gap-2 cursor-pointer"
+                        className="w-full py-1.5 px-2.5 bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] text-left text-[var(--andrea-text)] rounded-lg font-medium flex items-center gap-2 cursor-pointer"
                       >
-                        <Layers className="w-3.5 h-3.5 text-amber-300" />
+                        <Layers className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
                         <span>Créer un visuel animé interactif</span>
                       </button>
                       <button
@@ -1929,14 +2209,14 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                           setShowPlusPopover(false);
                           const base = inputPrompt.trim();
                           handleSendMessage(
-                            base ? `Crée une vidéo de zéro avec Z-Image sur : ${base}` : undefined,
+                            base ? `Crée une vidéo de zéro avec scènes IA sur : ${base}` : undefined,
                             'video_or_assemble'
                           );
                         }}
-                        className="w-full py-1.5 px-2.5 bg-[#201844] hover:bg-[#2a2057] text-left text-slate-200 rounded-lg font-medium flex items-center gap-2 cursor-pointer"
+                        className="w-full py-1.5 px-2.5 bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] text-left text-[var(--andrea-text)] rounded-lg font-medium flex items-center gap-2 cursor-pointer"
                       >
-                        <Film className="w-3.5 h-3.5 text-purple-400" />
-                        <span>Créer une vidéo Z-Image de zéro</span>
+                        <Film className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
+                        <span>Créer une vidéo par IA de zéro</span>
                       </button>
                       <button
                         onClick={() => {
@@ -1948,19 +2228,19 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                             setInputPrompt('Génère une image : ');
                           }
                         }}
-                        className="w-full py-1.5 px-2.5 bg-[#201844] hover:bg-[#2a2057] text-left text-slate-200 rounded-lg font-medium flex items-center gap-2 cursor-pointer"
+                        className="w-full py-1.5 px-2.5 bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] text-left text-[var(--andrea-text)] rounded-lg font-medium flex items-center gap-2 cursor-pointer"
                       >
-                        <ImageIcon className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>Générer une image (Z-Image-Turbo)</span>
+                        <ImageIcon className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
+                        <span>Générer une image HD</span>
                       </button>
                       <button
                         onClick={() => {
                           setShowPlusPopover(false);
                           handleSendMessage('Illustrer mon texte en vidéo animée');
                         }}
-                        className="w-full py-1.5 px-2.5 bg-[#201844] hover:bg-[#2a2057] text-left text-slate-200 rounded-lg font-medium flex items-center gap-2 cursor-pointer"
+                        className="w-full py-1.5 px-2.5 bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] text-left text-[var(--andrea-text)] rounded-lg font-medium flex items-center gap-2 cursor-pointer"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                        <Sparkles className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
                         <span>Illustrer votre texte</span>
                       </button>
                       <button
@@ -1973,9 +2253,9 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                             setInputPrompt('Fais une recherche sur le web avec sources : ');
                           }
                         }}
-                        className="w-full py-1.5 px-2.5 bg-[#201844] hover:bg-[#2a2057] text-left text-slate-200 rounded-lg font-medium flex items-center gap-2 cursor-pointer"
+                        className="w-full py-1.5 px-2.5 bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] text-left text-[var(--andrea-text)] rounded-lg font-medium flex items-center gap-2 cursor-pointer"
                       >
-                        <Globe className="w-3.5 h-3.5 text-cyan-400" />
+                        <Globe className="w-3.5 h-3.5 text-[var(--andrea-accent)]" />
                         <span>Recherche web sourcée</span>
                       </button>
                     </div>
@@ -1990,14 +2270,14 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                 onClick={toggleHandsFreeAssistant}
                 className={`h-9 px-2.5 rounded-full flex items-center gap-1.5 cursor-pointer text-[11px] font-bold transition-colors whitespace-nowrap ${
                   handsFreeMode
-                    ? 'bg-emerald-600 text-white shadow-md animate-pulse'
-                    : 'bg-[#231a4a] hover:bg-[#2a2057] border border-[#5A33FF66] text-[#c4b5fd] hover:text-white'
+                    ? 'bg-[var(--andrea-accent-soft)] text-[#F5F1EB] shadow-md animate-pulse'
+                    : 'bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-[var(--andrea-accent)] hover:text-[var(--andrea-text)]'
                 }`}
-                title="Dialogue vocal continu mains-libres (style assistant vocal)"
-                aria-label="Activer le mode dialogue vocal continu"
+                title="Mode dialogue mains-libres"
+                aria-label="Activer le mode dialogue"
               >
                 <Volume2 className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline">{handsFreeMode ? 'Vocal actif' : 'Vocal continu'}</span>
+                <span className="hidden sm:inline">{handsFreeMode ? 'Dialogue actif' : 'Dialogue'}</span>
               </button>
 
               <button
@@ -2005,8 +2285,8 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                 onClick={toggleVoiceInput}
                 className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors ${
                   isListening && !handsFreeMode
-                    ? 'bg-rose-600 text-white animate-pulse'
-                    : 'bg-[#2a2057] hover:bg-[#372b6e] border border-[#5A33FF66] text-[#c4b5fd] hover:text-white'
+                    ? 'bg-[var(--andrea-surface-soft)] text-[#F5F1EB] animate-pulse'
+                    : 'bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-[var(--andrea-accent)] hover:text-[var(--andrea-text)]'
                 }`}
                 title="Dictée vocale"
                 aria-label="Activer la dictée vocale"
@@ -2038,15 +2318,15 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
       {/* Modale Planning de Révisions Éditable avec Andrea (Rôle Étudiant) */}
       {isRevisionPlannerOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
-          <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-[#5A33FF66] bg-[#11173b] shadow-2xl overflow-hidden">
-            <header className="shrink-0 px-4 sm:px-6 py-3.5 border-b border-[#273473] bg-[#0d122c] flex items-center justify-between gap-3">
+          <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl border border-[var(--andrea-border-strong)] bg-[var(--andrea-surface)] shadow-2xl overflow-hidden">
+            <header className="shrink-0 px-4 sm:px-6 py-3.5 border-b border-[var(--andrea-border)] bg-[var(--andrea-surface-soft)] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <Calendar className="w-5 h-5 text-sky-400 shrink-0" />
+                <Calendar className="w-5 h-5 text-[var(--andrea-accent)] shrink-0" />
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-base font-extrabold text-white truncate">
+                  <h2 className="text-sm sm:text-base font-extrabold text-[var(--andrea-text)] truncate">
                     Organiser mes révisions avec Andrea
                   </h2>
-                  <p className="text-[11px] text-slate-400 truncate">
+                  <p className="text-[11px] text-[var(--andrea-text-sec)] truncate">
                     Renseignez vos cours directement ci-dessous, générez votre planning et modifiez chaque créneau librement.
                   </p>
                 </div>
@@ -2055,7 +2335,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                 type="button"
                 onClick={() => setIsRevisionPlannerOpen(false)}
                 aria-label="Fermer le planning"
-                className="p-1.5 rounded-lg bg-[#141b3d] hover:bg-[#1b2766] text-slate-300 hover:text-white cursor-pointer"
+                className="p-1.5 rounded-lg bg-[var(--andrea-surface)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2063,9 +2343,9 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
 
             <div className="flex-1 min-h-0 overflow-y-auto bea-scroll p-4 sm:p-6 space-y-5">
               {/* Étape 1 : Saisie directe des cours et paramètres */}
-              <div className="rounded-xl border border-[#273473] bg-[#0d122c] p-3.5 space-y-3">
+              <div className="rounded-xl border border-[var(--andrea-border)] bg-[var(--andrea-surface-soft)] p-3.5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-white">
+                  <span className="text-xs font-bold text-[var(--andrea-text)]">
                     1. Vos cours &amp; matières à réviser ({studyCourses.length})
                   </span>
                   <button
@@ -2076,7 +2356,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                         { id: `c_${Date.now()}`, name: '', priority: 'Normale', examDate: '' },
                       ])
                     }
-                    className="px-2.5 py-1 rounded-lg bg-[#172152] hover:bg-[#203075] border border-[#2b3c8a] text-xs font-semibold text-sky-300 flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-[var(--andrea-surface)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] text-xs font-semibold text-[var(--andrea-accent)] flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Ajouter un cours</span>
@@ -2098,7 +2378,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                           )
                         }
                         placeholder="Nom du cours (ex : Anatomie, Droit civil, Algorithmique...)"
-                        className="sm:col-span-6 px-3 py-1.5 rounded-lg bg-[#11173b] border border-[#273473] text-xs text-white"
+                        className="andrea-input sm:col-span-6 px-3 py-1.5 rounded-lg text-xs"
                       />
                       <select
                         value={course.priority}
@@ -2111,7 +2391,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                             )
                           )
                         }
-                        className="sm:col-span-2 px-2 py-1.5 rounded-lg bg-[#11173b] border border-[#273473] text-xs text-white"
+                        className="andrea-input sm:col-span-2 px-2 py-1.5 rounded-lg text-xs"
                       >
                         <option value="Haute">Priorité Haute</option>
                         <option value="Normale">Normale</option>
@@ -2125,7 +2405,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                             prev.map((c) => (c.id === course.id ? { ...c, examDate: e.target.value } : c))
                           )
                         }
-                        className="sm:col-span-3 px-2 py-1.5 rounded-lg bg-[#11173b] border border-[#273473] text-xs text-white"
+                        className="andrea-input sm:col-span-3 px-2 py-1.5 rounded-lg text-xs"
                       />
                       <button
                         type="button"
@@ -2135,7 +2415,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                           )
                         }
                         title="Retirer ce cours"
-                        className="sm:col-span-1 p-1.5 rounded-lg bg-[#141b3d] hover:bg-rose-950 text-slate-400 hover:text-rose-300 flex items-center justify-center cursor-pointer"
+                        className="sm:col-span-1 p-1.5 rounded-lg bg-[var(--andrea-surface)] hover:bg-[var(--andrea-surface-soft)] dark:hover:bg-[var(--andrea-surface-soft)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] dark:hover:text-[var(--andrea-text)] flex items-center justify-center cursor-pointer border border-[var(--andrea-border)]"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -2143,8 +2423,8 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                   ))}
                 </div>
 
-                <div className="pt-2 border-t border-[#1e2754] flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+                <div className="pt-2 border-t border-[var(--andrea-border)] flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--andrea-text-sec)]">
                     <label className="flex items-center gap-2">
                       <span>Heures / jour :</span>
                       <input
@@ -2153,7 +2433,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                         max={10}
                         value={studyHoursPerDay}
                         onChange={(e) => setStudyHoursPerDay(Math.max(1, Math.min(10, Number(e.target.value) || 2)))}
-                        className="w-16 px-2 py-1 rounded-lg bg-[#11173b] border border-[#273473] text-xs text-white font-mono tabular-nums"
+                        className="andrea-input w-16 px-2 py-1 rounded-lg text-xs font-mono tabular-nums"
                       />
                     </label>
                     <label className="flex items-center gap-2">
@@ -2163,7 +2443,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                         onChange={(e) =>
                           setStudyPreferredSlot(e.target.value as 'Matin' | 'Après-midi' | 'Soir' | 'Mixte')
                         }
-                        className="px-2.5 py-1 rounded-lg bg-[#11173b] border border-[#273473] text-xs text-white"
+                        className="andrea-input px-2.5 py-1 rounded-lg text-xs"
                       >
                         <option value="Mixte">Mixte (équilibré)</option>
                         <option value="Matin">Matin</option>
@@ -2183,7 +2463,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                       );
                       setStudyPlanRows(generated);
                     }}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="andrea-cta px-3.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>Générer / Recalculer le planning</span>
@@ -2192,13 +2472,13 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               </div>
 
               {/* Étape 2 : Planning généré entièrement éditable */}
-              <div className="rounded-xl border border-[#273473] bg-[#0d122c] p-3.5 space-y-3">
+              <div className="rounded-xl border border-[var(--andrea-border)] bg-[var(--andrea-surface-soft)] p-3.5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="text-xs font-bold text-white">
+                    <span className="text-xs font-bold text-[var(--andrea-text)]">
                       2. Votre planning personnalisé (modifiable directement)
                     </span>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-[var(--andrea-text-sec)]">
                       Cliquez dans n’importe quelle case pour modifier le jour, l’horaire, la matière, la durée ou la méthode.
                     </p>
                   </div>
@@ -2218,7 +2498,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                         },
                       ])
                     }
-                    className="px-2.5 py-1 rounded-lg bg-[#172152] border border-[#2b3c8a] text-xs font-semibold text-sky-300 flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-[var(--andrea-surface)] border border-[var(--andrea-border)] text-xs font-semibold text-[var(--andrea-accent)] flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Ajouter un créneau</span>
@@ -2226,8 +2506,8 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                 </div>
 
                 {studyPlanRows.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-slate-400">
-                    Ajoutez vos matières ci-dessus puis cliquez sur <strong>Générer / Recalculer le planning</strong>.
+                  <div className="py-6 text-center text-xs text-[var(--andrea-text-sec)]">
+                    Ajoutez vos matières ci-dessus puis cliquez sur <strong className="text-[var(--andrea-text)]">Générer / Recalculer le planning</strong>.
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -2236,8 +2516,8 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                         key={row.id}
                         className={`grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2 rounded-lg border ${
                           row.done
-                            ? 'bg-emerald-950/30 border-emerald-500/40'
-                            : 'bg-[#11173b] border-[#232f6b]'
+                            ? 'bg-[var(--andrea-accent-soft)] dark:bg-[var(--andrea-accent-soft)] border-[var(--andrea-border-strong)]'
+                            : 'bg-[var(--andrea-surface)] border-[var(--andrea-border)]'
                         }`}
                       >
                         <div className="md:col-span-2 flex items-center gap-1.5">
@@ -2251,8 +2531,8 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                             aria-label="Marquer comme terminé"
                             className={`w-5 h-5 rounded flex items-center justify-center border shrink-0 cursor-pointer ${
                               row.done
-                                ? 'bg-emerald-600 border-emerald-400 text-white'
-                                : 'bg-[#0d122c] border-[#273473] text-transparent'
+                                ? 'bg-[var(--andrea-accent-soft)] border-[var(--andrea-border-strong)] text-[#F5F1EB]'
+                                : 'bg-[var(--andrea-surface-soft)] border-[var(--andrea-border)] text-transparent'
                             }`}
                           >
                             <Check className="w-3 h-3" />
@@ -2265,7 +2545,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                                 prev.map((r) => (r.id === row.id ? { ...r, day: e.target.value } : r))
                               )
                             }
-                            className="w-full px-2 py-1 rounded bg-[#0d122c] border border-[#273473] text-xs text-white"
+                            className="andrea-input w-full px-2 py-1 rounded text-xs"
                           />
                         </div>
 
@@ -2277,7 +2557,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                               prev.map((r) => (r.id === row.id ? { ...r, timeSlot: e.target.value } : r))
                             )
                           }
-                          className="md:col-span-2 px-2 py-1 rounded bg-[#0d122c] border border-[#273473] text-xs text-sky-300 font-mono tabular-nums"
+                          className="andrea-input md:col-span-2 px-2 py-1 rounded text-xs text-[var(--andrea-accent)] font-mono tabular-nums"
                         />
 
                         <input
@@ -2288,7 +2568,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                               prev.map((r) => (r.id === row.id ? { ...r, course: e.target.value } : r))
                             )
                           }
-                          className="md:col-span-3 px-2 py-1 rounded bg-[#0d122c] border border-[#273473] text-xs font-semibold text-white"
+                          className="andrea-input md:col-span-3 px-2 py-1 rounded text-xs font-semibold"
                         />
 
                         <input
@@ -2303,7 +2583,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                               )
                             )
                           }
-                          className="md:col-span-1 px-2 py-1 rounded bg-[#0d122c] border border-[#273473] text-xs text-white font-mono tabular-nums"
+                          className="andrea-input md:col-span-1 px-2 py-1 rounded text-xs font-mono tabular-nums"
                         />
 
                         <input
@@ -2314,7 +2594,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                               prev.map((r) => (r.id === row.id ? { ...r, method: e.target.value } : r))
                             )
                           }
-                          className="md:col-span-3 px-2 py-1 rounded bg-[#0d122c] border border-[#273473] text-[11px] text-slate-200"
+                          className="andrea-input md:col-span-3 px-2 py-1 rounded text-[11px]"
                         />
 
                         <button
@@ -2323,7 +2603,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                             setStudyPlanRows((prev) => prev.filter((r) => r.id !== row.id))
                           }
                           aria-label="Supprimer ce créneau"
-                          className="md:col-span-1 p-1.5 rounded bg-[#0d122c] hover:bg-rose-950 text-slate-400 hover:text-rose-300 flex items-center justify-center cursor-pointer"
+                          className="md:col-span-1 p-1.5 rounded bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-soft)] dark:hover:bg-[var(--andrea-surface-soft)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] dark:hover:text-[var(--andrea-text)] flex items-center justify-center cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -2334,8 +2614,8 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               </div>
             </div>
 
-            <footer className="shrink-0 px-4 sm:px-6 py-3 border-t border-[#273473] bg-[#0d122c] flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] text-emerald-400">
+            <footer className="shrink-0 px-4 sm:px-6 py-3 border-t border-[var(--andrea-border)] bg-[var(--andrea-surface-soft)] flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] text-[var(--andrea-accent)] dark:text-[var(--andrea-accent)]">
                 Planning enregistré automatiquement pour vos prochaines sessions.
               </span>
               <div className="flex items-center gap-2">
@@ -2351,14 +2631,14 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                       `Voici mes cours : ${courseList || 'révisions générales'} à raison de ${studyHoursPerDay}h/jour (${studyPreferredSlot}). Donne-moi ta stratégie cognitive exacte pour retenir chaque cours sans surcharge.`
                     );
                   }}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold cursor-pointer"
+                  className="andrea-cta px-3.5 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer"
                 >
                   Demander le coaching d’Andrea
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsRevisionPlannerOpen(false)}
-                  className="px-3 py-1.5 rounded-lg bg-[#141b3d] border border-[#273473] text-xs font-semibold text-slate-200 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[var(--andrea-surface)] border border-[var(--andrea-border)] text-xs font-semibold text-[var(--andrea-text)] cursor-pointer"
                 >
                   Fermer
                 </button>
@@ -2368,6 +2648,118 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
         </div>
       )}
       </div>
+
+      {/* Fenêtre Montage guidé à DROITE (vidéo au-dessus + piste unique des demandes + son de fond) */}
+      {isAtelierOpen && !isCoachPanelOpen && (
+        <div
+          className={`min-w-0 h-full min-h-0 flex-1 ${
+            isMontageFullscreen ? 'w-full' : 'lg:w-[56%] xl:w-[58%]'
+          }`}
+        >
+          <MontageTimelinePane
+            files={orderedFiles}
+            markers={montageMarkers}
+            backgroundAudio={backgroundAudioTrack}
+            audioVolume={audioVolume}
+            isFullscreen={isMontageFullscreen}
+            onToggleFullscreen={() => setIsMontageFullscreen((v) => !v)}
+            onChangeAudioVolume={setAudioVolume}
+            onSelectBackgroundAudio={(track) => {
+              setBackgroundAudioTrack(track);
+              setMontageMarkers((prev) => {
+                const filtered = prev.filter((m) => m.effectKind !== 'audio');
+                const next: MontageTimelineMarker[] = [
+                  ...filtered,
+                  {
+                    id: `mk_au_${Date.now()}`,
+                    atSec: 0,
+                    endSec: 45,
+                    label: `${track.title} (fond sonore)`,
+                    effectKind: 'audio',
+                  },
+                ];
+                persistMontageProject(next, track, messages);
+                return next;
+              });
+            }}
+            onUploadAudioFile={(file) => {
+              const uploadedTrack: OnlineMusicTrack = {
+                id: `up_${Date.now()}`,
+                title: file.name.replace(/\.\w+$/, ''),
+                artist: 'Fichier importé',
+                category: 'Musiques',
+                duration: 30,
+                previewUrl: URL.createObjectURL(file),
+                freq: 260,
+              };
+              setBackgroundAudioTrack(uploadedTrack);
+              setMontageMarkers((prev) => {
+                const filtered = prev.filter((m) => m.effectKind !== 'audio');
+                const next: MontageTimelineMarker[] = [
+                  ...filtered,
+                  {
+                    id: `mk_au_${Date.now()}`,
+                    atSec: 0,
+                    endSec: 45,
+                    label: `${uploadedTrack.title} (fond sonore)`,
+                    effectKind: 'audio',
+                  },
+                ];
+                persistMontageProject(next, uploadedTrack, messages);
+                return next;
+              });
+            }}
+            onRemoveBackgroundAudio={() => {
+              setBackgroundAudioTrack(null);
+              setMontageMarkers((prev) => {
+                const next = prev.filter((m) => m.effectKind !== 'audio');
+                persistMontageProject(next, null, messages);
+                return next;
+              });
+            }}
+            onRemoveMarker={(id) => {
+              setMontageMarkers((prev) => {
+                const target = prev.find((m) => m.id === id);
+                const next = prev.filter((m) => m.id !== id);
+                const nextAudio = target?.effectKind === 'audio' ? null : backgroundAudioTrack;
+                if (target?.effectKind === 'audio') setBackgroundAudioTrack(null);
+                persistMontageProject(next, nextAudio, messages);
+                return next;
+              });
+            }}
+            onRemoveFile={handleRemoveOrderedFile}
+            onAddMediaFiles={handleAddOrderedFiles}
+            onSubmitModification={(text) => void handleSendMessage(text)}
+            onClose={() => {
+              setIsAtelierOpen(false);
+              setIsMontageFullscreen(false);
+            }}
+            isBusy={isGenerating}
+          />
+        </div>
+      )}
+
+      {/* Panneau latéral Accompagnement (façon Bolt / Gemini Canvas) */}
+      {isCoachPanelOpen && (
+        <div
+          className={`min-w-0 h-full min-h-0 flex-1 ${
+            isCoachFullscreen ? 'w-full' : 'lg:w-[56%] xl:w-[58%]'
+          }`}
+        >
+          <AccompagnementPage
+            displayName={displayName}
+            initialSituation={coachSituation}
+            situationVersion={coachSituationVersion}
+            embedded
+            isFullscreen={isCoachFullscreen}
+            onToggleFullscreen={() => setIsCoachFullscreen((v) => !v)}
+            onClose={() => {
+              setIsCoachPanelOpen(false);
+              setIsCoachFullscreen(false);
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 };

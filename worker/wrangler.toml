@@ -1,0 +1,22 @@
+# ============================================================================
+# ANDREA — Configuration Cloudflare Worker (AUCUNE CLÉ SECRÈTE ICI)
+# Emplacement dans le dépôt GitHub : worker/wrangler.toml
+#
+# Secret unique à ajouter via la CLI Cloudflare :
+#   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+# ============================================================================
+
+name = "andrea-relais-prive"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+# Préchauffage automatique permanent ("faux clients") toutes les 10 minutes
+[triggers]
+crons = ["*/10 * * * *"]
+
+[vars]
+SUPABASE_URL = "https://VOTRE-PROJET.supabase.co"
+SUPABASE_ANON_KEY = "VOTRE_CLE_PUBLIQUE_ANON_SUPABASE"
+ALLOWED_ORIGIN = "https://VOTRE-UTILISATEUR.github.io"
+MANIFEST_URL = "https://VOTRE-UTILISATEUR.github.io/VOTRE-DEPOT/manifest.json"

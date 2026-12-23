@@ -1,67 +1,107 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
   <defs>
-    <linearGradient id="andreaBrainGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8" />
-      <stop offset="50%" stop-color="#6366f1" />
-      <stop offset="100%" stop-color="#a855f7" />
+    <linearGradient id="andreaFrameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="50%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#111827" />
+    </linearGradient>
+    <linearGradient id="andreaBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111419" />
+      <stop offset="100%" stop-color="#07090C" />
     </linearGradient>
   </defs>
 
-  <!-- Bulle de dialogue transparente sans fond -->
+  <!-- Cadre arrondi façon ancien logo : noir profond + fine bordure blanche / touche de bleu -->
+  <rect
+    x="20"
+    y="20"
+    width="472"
+    height="472"
+    rx="116"
+    ry="116"
+    fill="url(#andreaBgGrad)"
+    stroke="url(#andreaFrameGrad)"
+    stroke-width="20"
+  />
+
+  <!-- Étoiles minimalistes (fines étincelles de l'ancien logo) -->
+  <!-- Grande étoile haut gauche -->
   <path
-    d="M312 88 C 402 110, 444 196, 434 294 C 424 378, 358 432, 240 432 C 194 432, 162 422, 136 408 L 88 446 C 82 451, 74 445, 77 438 L 98 378 C 72 342, 60 296, 64 244 C 72 146, 152 80, 256 80 C 276 80, 295 83, 312 88 Z"
+    d="M140 100 L145 119 L164 124 L145 129 L140 148 L135 129 L116 124 L135 119 Z"
+    fill="#FFFFFF"
+  />
+  <!-- Petite étoile haut gauche -->
+  <path
+    d="M119 144 L121.5 152 L129.5 154.5 L121.5 157 L119 165 L116.5 157 L108.5 154.5 L116.5 152 Z"
+    fill="#60A5FA"
+  />
+  <!-- Étoile haut droit (touche de bleu subtile) -->
+  <path
+    d="M362 111 L366 125 L380 129 L366 133 L362 147 L358 133 L344 129 L358 125 Z"
+    fill="#3B82F6"
+  />
+  <!-- Petite étoile haut droit -->
+  <path
+    d="M383 145 L385.5 153 L393.5 155.5 L385.5 158 L383 166 L380.5 158 L372.5 155.5 L380.5 153 Z"
+    fill="#FFFFFF"
+  />
+
+  <!-- Contour de bulle de dialogue ouvert entourant le cerveau (ancien logo exact) -->
+  <path
+    d="M300 130
+       C 362 152, 404 202, 404 264
+       C 404 306, 384 342, 352 366
+       L 358 412
+       L 304 378
+       C 282 384, 240 388, 194 374"
     fill="none"
-    stroke="url(#andreaBrainGrad)"
-    stroke-width="24"
+    stroke="#FFFFFF"
+    stroke-width="15"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
 
-  <!-- Hémisphère gauche du cerveau -->
+  <!-- Hémisphère gauche du cerveau (blanc pur) -->
   <path
-    d="M 244 136
-       C 214 136, 186 154, 186 180
-       C 162 182, 144 202, 144 226
-       C 144 238, 150 248, 158 256
-       C 142 268, 134 286, 134 308
-       C 134 336, 156 358, 186 358
-       C 190 374, 206 386, 228 386
-       C 238 386, 244 382, 244 376
-       L 244 136 Z"
+    d="M 244 134
+       C 214 134, 192 152, 189 175
+       C 162 178, 144 200, 144 224
+       C 122 232, 112 252, 114 274
+       C 116 294, 130 310, 148 316
+       C 150 338, 168 356, 194 358
+       C 202 372, 222 380, 244 374
+       L 244 134 Z"
     fill="none"
-    stroke="url(#andreaBrainGrad)"
-    stroke-width="18"
+    stroke="#FFFFFF"
+    stroke-width="15"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
-  <path d="M 186 222 C 200 222, 214 234, 214 248 C 214 262, 200 274, 186 274 C 172 274, 164 288, 164 302"
-        fill="none" stroke="url(#andreaBrainGrad)" stroke-width="15" stroke-linecap="round" />
-  <path d="M 244 200 C 224 200, 214 184, 214 170"
-        fill="none" stroke="url(#andreaBrainGrad)" stroke-width="15" stroke-linecap="round" />
-  <path d="M 244 322 C 224 322, 210 336, 210 354"
-        fill="none" stroke="url(#andreaBrainGrad)" stroke-width="15" stroke-linecap="round" />
+  <path d="M 190 175 C 204 176, 218 188, 220 202" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" />
+  <path d="M 148 228 C 166 226, 180 236, 184 250" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" />
+  <path d="M 244 222 C 224 222, 212 234, 206 246" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" />
+  <path d="M 244 300 C 222 300, 208 312, 204 328" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" />
+  <path d="M 150 314 C 164 304, 178 302, 190 306" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" />
 
-  <!-- Hémisphère droit du cerveau -->
+  <!-- Hémisphère droit du cerveau (blanc pur + fine touche de bleu sur le nerf central) -->
   <path
-    d="M 268 136
-       C 298 136, 326 154, 326 180
-       C 350 182, 368 202, 368 226
-       C 368 238, 362 248, 354 256
-       C 370 268, 378 286, 378 308
-       C 378 336, 356 358, 326 358
-       C 322 374, 306 386, 284 386
-       C 274 386, 268 382, 268 376
-       L 268 136 Z"
+    d="M 268 134
+       C 298 134, 320 152, 323 175
+       C 344 178, 360 198, 360 222
+       C 374 234, 380 254, 376 276
+       C 372 296, 356 312, 338 318
+       C 334 340, 316 358, 294 360
+       C 286 372, 276 378, 268 374
+       L 268 134 Z"
     fill="none"
-    stroke="url(#andreaBrainGrad)"
-    stroke-width="18"
+    stroke="#FFFFFF"
+    stroke-width="15"
     stroke-linecap="round"
     stroke-linejoin="round"
   />
-  <path d="M 326 222 C 312 222, 298 234, 298 248 C 298 262, 312 274, 326 274 C 340 274, 348 288, 348 302"
-        fill="none" stroke="url(#andreaBrainGrad)" stroke-width="15" stroke-linecap="round" />
-  <path d="M 268 200 C 288 200, 298 184, 298 170"
-        fill="none" stroke="url(#andreaBrainGrad)" stroke-width="15" stroke-linecap="round" />
-  <path d="M 268 322 C 288 322, 302 336, 302 354"
-        fill="none" stroke="url(#andreaBrainGrad)" stroke-width="15" stroke-linecap="round" />
+  <path d="M 322 175 C 308 176, 294 188, 292 202" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" />
+  <path d="M 358 228 C 342 226, 328 236, 324 250" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" />
+  <path d="M 268 222 C 288 222, 300 234, 306 246" fill="none" stroke="#60A5FA" stroke-width="13" stroke-linecap="round" />
+  <path d="M 268 300 C 290 300, 304 312, 308 328" fill="none" stroke="#60A5FA" stroke-width="13" stroke-linecap="round" />
+  <path d="M 336 316 C 322 306, 310 304, 298 308" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" />
 </svg>

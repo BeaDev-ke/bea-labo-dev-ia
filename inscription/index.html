@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Andrea — Créer mon espace</title>
+  <meta name="description" content="Andrea vous fait passer à l'action grâce à des méthodes prouvées, accompagne la création de visuels et de vidéos et s'adapte à votre rythme." />
+  <link rel="icon" type="image/svg+xml" href="../public/logo_andrea.svg" />
+  <style>
+    :root {
+      --bg: #07080A;
+      --surface: #0D0F12;
+      --surface-soft: #13161B;
+      --text: #F2F3F5;
+      --text-sec: #969CA6;
+      --border: #20242C;
+      --accent: #7FA7E0;
+      --cta-bg: #F2F3F5;
+      --cta-hover: #FFFFFF;
+      --cta-text: #07080A;
+      --danger: #F2F3F5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+    .brand img { width: 32px; height: 32px; object-fit: contain; }
+    .theme-btn {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 500px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.08);
+    }
+    .progress {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 24px;
+    }
+    .progress span {
+      flex: 1;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--surface-soft);
+      transition: background 0.25s ease;
+    }
+    .progress span.active { background: var(--accent); }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0 0 8px 0;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+    p.sub {
+      margin: 0 0 22px 0;
+      font-size: 14px;
+      color: var(--text-sec);
+      line-height: 1.5;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      margin-bottom: 18px;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--text-sec);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 10px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    input[type="email"],
+    input[type="password"],
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 14px;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    .choice-grid {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .choice-btn:hover { border-color: var(--accent); }
+    .choice-btn.selected {
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      border-color: var(--cta-bg);
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .btn-primary {
+      flex: 1;
+      border: none;
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      font-weight: 800;
+      font-size: 14px;
+      padding: 13px 18px;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--cta-hover); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 13px 16px;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+    .error {
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 600;
+      margin: 4px 0 12px 0;
+      min-height: 18px;
+    }
+    .loader-wrap {
+      text-align: center;
+      padding: 20px 0;
+    }
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid var(--surface-soft);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      margin: 0 auto 20px auto;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="../public/logo_andrea.svg" alt="Andrea" />
+      <span>Andrea</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" aria-live="polite">
+      <div class="progress" id="progressBar">
+        <span class="active"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+
+      <!-- ÉTAPE 0 : COMPTE (jamais pré-rempli) -->
+      <div id="stepAuth">
+        <div class="eyebrow">Espace Membre Andrea</div>
+        <h1 id="authTitle">Créer votre compte</h1>
+        <p class="sub" id="authSub">Renseignez vos identifiants pour démarrer votre personnalisation.</p>
+
+        <div class="tabs">
+          <button type="button" class="tab active" id="tabRegister">Créer un compte</button>
+          <button type="button" class="tab" id="tabLogin">Se connecter</button>
+        </div>
+
+        <form id="authForm" autocomplete="off">
+          <label for="emailInput">Adresse e-mail</label>
+          <input id="emailInput" type="email" autocomplete="off" data-lpignore="true" placeholder="Adresse e-mail" required />
+
+          <label for="passwordInput">Mot de passe</label>
+          <input id="passwordInput" type="password" autocomplete="new-password" data-lpignore="true" placeholder="6+ caractères" minlength="6" required />
+
+          <div class="error" id="authError"></div>
+
+          <button type="submit" class="btn-primary" id="authSubmit">Continuer</button>
+        </form>
+      </div>
+
+      <!-- ÉTAPE 1 : Nom d'appel -->
+      <div id="step1" class="hidden">
+        <div class="eyebrow">Question 1 sur 10</div>
+        <h1>Comment Andrea doit-elle vous appeler ?</h1>
+        <p class="sub">Votre prénom ou pseudo sera utilisé naturellement dans vos échanges.</p>
+        <input id="displayNameInput" type="text" maxlength="40" placeholder="Votre prénom ou pseudo" autocomplete="off" />
+        <div class="error" id="err1"></div>
+        <div class="actions">
+          <button type="button" class="btn-primary" id="next1">Suivant</button>
+        </div>
+      </div>
+
+      <!-- ÉTAPE 2 : Rôle principal (+ Autre objectif libre) -->
+      <div id="step2" class="hidden">
+        <div class="eyebrow">Question 2 sur 10</div>
+        <h1>Rôle principal</h1>
+        <p class="sub">Choisissez le profil qui correspond le mieux à votre activité.</p>
+        <div class="choice-grid" id="roleChoices"></div>
+        <div id="customRoleWrap" class="hidden">
+          <label for="customRoleInput">Précisez votre objectif ou votre rôle</label>
+          <input id="customRoleInput" type="text" maxlength="120" placeholder="Ex : reprendre le sport, écrire un livre, changer de métier…" autocomplete="off" />
+        </div>
+        <div class="error" id="err2"></div>
+        <div class="actions">
+          <button type="button" class="btn-secondary" id="back2">Retour</button>
+          <button type="button" class="btn-primary" id="next2">Suivant</button>
+        </div>
+      </div>
+
+      <!-- ÉTAPE 3 : Priorité avec Andrea (+ Autre objectif libre) -->
+      <div id="step3" class="hidden">
+        <div class="eyebrow">Question 3 sur 10</div>
+        <h1>Que souhaitez-vous faire en priorité avec Andrea ?</h1>
+        <p class="sub">Cela nous permet d’ouvrir directement les bons outils dans votre espace.</p>
+        <div class="choice-grid" id="focusChoices"></div>
+        <div id="customFocusWrap" class="hidden">
+          <label for="customFocusInput">Décrivez votre priorité</label>
+          <input id="customFocusInput" type="text" maxlength="120" placeholder="Ex : organiser mon quotidien, préparer un examen…" autocomplete="off" />
+        </div>
+        <div class="error" id="err3"></div>
+        <div class="actions">
+          <button type="button" class="btn-secondary" id="back3">Retour</button>
+          <button type="button" class="btn-primary" id="next3">Suivant</button>
+        </div>
+      </div>
+
+      <!-- ÉTAPE 4 : Frein principal -->
+      <div id="step4" class="hidden">
+        <div class="eyebrow">Question 4 sur 10</div>
+        <h1>Qu’est-ce qui vous freine le plus souvent aujourd’hui ?</h1>
+        <p class="sub">Andrea choisira les leviers comportementaux adaptés à votre situation.</p>
+        <div class="choice-grid" id="obstacleChoices"></div>
+        <div class="actions">
+          <button type="button" class="btn-secondary" id="back4">Retour</button>
+          <button type="button" class="btn-primary" id="next4">Suivant</button>
+        </div>
+      </div>
+
+      <!-- ÉTAPE 5 : Moment de concentration -->
+      <div id="step5" class="hidden">
+        <div class="eyebrow">Question 5 sur 10</div>
+        <h1>À quel moment de la journée êtes-vous le plus concentré ?</h1>
+        <p class="sub">Cela nous aide à vous proposer vos sessions au moment où vous avancez le plus facilement.</p>
+        <div class="choice-grid" id="momentChoices"></div>
+        <div class="actions">
+          <button type="button" class="btn-secondary" id="back5">Retour</button>
+          <button type="button" class="btn-primary" id="next5">Suivant</button>
+        </div>
+      </div>
+
+      <!-- ÉTAPE 6 : Durée courte de départ -->
+      <div id="step6" class="hidden">
+        <div class="eyebrow">Question 6 sur 10</div>
+        <h1>Quelle durée courte vous semble réaliste pour commencer ?</h1>
+        <p class="sub">L’important est de rendre le premier pas facile, même les jours chargés.</p>
+        <div class="choice-grid" id="durationChoices"></div>
+        <div class="actions">
+          <button type="button" class="btn-secondary" id="back6">Retour</button>
+          <button type="button" class="btn-primary" id="next6">Suivant</button>
+        </div>
+      </div>
+
+      <!-- ÉTAPE 7 : Style préféré -->
+      <div id="step7" class="hidden">
+        <div class="eyebrow">Question 7 sur 10</div>
+        <h1>Style préféré</h1>
+        <p class="sub">Choisissez la manière dont Andrea vous accompagne au quotidien.</p>
+        <div class="choice-grid" id="styleChoices"></div>
+        <div class="actions">
+          <button type="button" class="btn-secondary" id="back7">Retour</button>
+          <button type="button" class="btn-primary" id="next7">Suivant</button>
+        </div>
+      </div>
+
+      <!-- ÉTAPE 8 : Voix optionnelle -->
+      <div id="step8" class="hidden">
+        <div class="eyebrow">Question 8 sur 10</div>
+        <h1>Souhaitez-vous que Andrea puisse répondre aussi à l’oral ?</h1>
+        <p class="sub">La voix reste désactivée par défaut et peut être changée à tout moment.</p>
+        <div class="choice-grid" id="voiceChoices"></div>
+        <div class="actions">
+          <button type="button" class="btn-secondary" id="back8">Retour</button>
+          <button type="button" class="btn-primary" id="next8">Suivant</button>
+        </div>
+      </div>
+
+      <!-- ÉTAPE 9 : Sexe (seule question facultative) -->
+      <div id="step9" class="hidden">
+        <div class="eyebrow">Question 9 sur 10</div>
+        <h1>Quel est votre sexe ?</h1>
+        <p class="sub">Facultatif : permet simplement d’adapter les formulations. C’est la seule question que vous pouvez passer.</p>
+        <div class="choice-grid" id="genderChoices"></div>
+        <div class="actions">
+          <button type="button" class="btn-secondary" id="back9">Retour</button>
+          <button type="button" class="btn-secondary" id="skip9">Passer</button>
+          <button type="button" class="btn-primary" id="next9">Suivant</button>
+        </div>
+      </div>
+
+      <!-- ÉTAPE 10 : Objectif principal -->
+      <div id="step10" class="hidden">
+        <div class="eyebrow">Question 10 sur 10</div>
+        <h1>Votre objectif principal</h1>
+        <p class="sub">Décrivez ce que vous souhaitez accomplir en priorité.</p>
+        <textarea id="goalInput" rows="3" maxlength="220" placeholder="Décrivez votre objectif principal"></textarea>
+        <div class="error" id="err10"></div>
+        <div class="actions">
+          <button type="button" class="btn-secondary" id="back10">Retour</button>
+          <button type="button" class="btn-primary" id="finishBtn">Préparer mon espace</button>
+        </div>
+      </div>
+
+      <!-- Écran "Préparation de votre espace" -->
+      <div id="stepPreparing" class="hidden">
+        <div class="loader-wrap">
+          <div class="spinner"></div>
+          <h1>Préparation de votre espace</h1>
+          <p class="sub" id="prepText">Enregistrement de vos préférences et configuration de votre espace personnel…</p>
+          <div class="error" id="prepError"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../config/public.js"></script>
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+    const cfg = window.ANDREA_CONFIG || {};
+    const supabase = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+
+    // Mode sombre exclusif
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('andrea_theme', 'dark');
+
+    // Questions existantes + nouvelles catégories (comportement, création, rythme, voix)
+    const ROLE_OPTIONS = [
+      { id: 'createur', label: 'Créateur de contenu' },
+      { id: 'developpeur', label: 'Développeur / Tech' },
+      { id: 'independant', label: 'Indépendant' },
+      { id: 'entreprise', label: 'Entrepreneur / PME' },
+      { id: 'etudiant', label: 'Étudiant' },
+      { id: 'autre', label: 'Autre objectif' },
+    ];
+
+    const FOCUS_OPTIONS = [
+      { id: 'action', label: 'Passer à l’action & discipline personnelle' },
+      { id: 'video', label: 'Créer des visuels & vidéos 9:16' },
+      { id: 'structurer', label: 'Apprendre, réviser ou structurer mes idées' },
+      { id: 'projet', label: 'Lancer un projet ou développer mon activité' },
+      { id: 'autre', label: 'Autre objectif' },
+    ];
+
+    const OBSTACLE_OPTIONS = [
+      { id: 'procrastination', label: 'Procrastination / du mal à démarrer' },
+      { id: 'distractions', label: 'Distractions & dispersion' },
+      { id: 'perfectionnisme', label: 'Perfectionnisme / peur de mal faire' },
+      { id: 'energie', label: 'Manque de temps ou fatigue décisionnelle' },
+      { id: 'regularite', label: 'Difficulté à tenir dans la durée' },
+    ];
+
+    const MOMENT_OPTIONS = [
+      { id: 'matin', label: 'Le matin au calme' },
+      { id: 'midi', label: 'En milieu de journée' },
+      { id: 'aprem', label: 'En fin d’après-midi' },
+      { id: 'soir', label: 'Le soir' },
+      { id: 'variable', label: 'Variable selon les jours' },
+    ];
+
+    const DURATION_OPTIONS = [
+      { id: '2min', label: '2 minutes (micro-départ)' },
+      { id: '10min', label: '10 minutes' },
+      { id: '15min', label: '15 minutes' },
+      { id: '25min', label: '25 minutes ou plus' },
+    ];
+
+    const STYLE_OPTIONS = [
+      { id: 'expert', label: 'Expert & Stratégique' },
+      { id: 'bienveillant', label: 'Bienveillant & Motivant' },
+      { id: 'synthetique', label: 'Synthétique & Direct' },
+      { id: 'challengeur', label: 'Challengeur & Socratique' },
+    ];
+
+    const VOICE_OPTIONS = [
+      { id: 'off', label: 'Texte uniquement (silencieux, par défaut)' },
+      { id: 'on', label: 'Activer la voix d’Andrea' },
+    ];
+
+    const GENDER_OPTIONS = [
+      { id: 'masculin', label: 'Masculin' },
+      { id: 'feminin', label: 'Féminin' },
+    ];
+
+    const state = {
+      mode: 'register',
+      user: null,
+      displayName: '',
+      profile: 'createur',
+      customProfile: '',
+      focusDomain: 'action',
+      customFocusDomain: '',
+      mainObstacle: 'procrastination',
+      bestMoment: 'matin',
+      sessionDuration: '15min',
+      tone: 'expert',
+      voiceEnabled: false,
+      gender: '',
+      objective: '',
+      language: (navigator.language || 'fr').slice(0, 2),
+    };
+    if (!['fr', 'en', 'es', 'de', 'pt', 'it'].includes(state.language)) state.language = 'fr';
+
+    const sections = ['stepAuth', 'step1', 'step2', 'step3', 'step4', 'step5', 'step6', 'step7', 'step8', 'step9', 'step10', 'stepPreparing'];
+    const progressSpans = Array.from(document.querySelectorAll('#progressBar span'));
+
+    function afficherEtape(id, progressIndex) {
+      sections.forEach((s) => document.getElementById(s).classList.toggle('hidden', s !== id));
+      progressSpans.forEach((sp, i) => sp.classList.toggle('active', i < progressIndex));
+    }
+
+    function construireChoix(containerId, options, selectedValue, onSelect) {
+      const container = document.getElementById(containerId);
+      container.replaceChildren();
+      options.forEach((opt) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'choice-btn' + (opt.id === selectedValue ? ' selected' : '');
+        btn.textContent = opt.label;
+        btn.addEventListener('click', () => {
+          onSelect(opt.id);
+          construireChoix(containerId, options, opt.id, onSelect);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    const customRoleWrap = document.getElementById('customRoleWrap');
+    const customFocusWrap = document.getElementById('customFocusWrap');
+
+    construireChoix('roleChoices', ROLE_OPTIONS, state.profile, (v) => {
+      state.profile = v;
+      customRoleWrap.classList.toggle('hidden', v !== 'autre');
+      document.getElementById('err2').textContent = '';
+      if (v === 'autre') document.getElementById('customRoleInput').focus();
+    });
+
+    construireChoix('focusChoices', FOCUS_OPTIONS, state.focusDomain, (v) => {
+      state.focusDomain = v;
+      customFocusWrap.classList.toggle('hidden', v !== 'autre');
+      document.getElementById('err3').textContent = '';
+      if (v === 'autre') document.getElementById('customFocusInput').focus();
+    });
+
+    construireChoix('obstacleChoices', OBSTACLE_OPTIONS, state.mainObstacle, (v) => { state.mainObstacle = v; });
+    construireChoix('momentChoices', MOMENT_OPTIONS, state.bestMoment, (v) => { state.bestMoment = v; });
+    construireChoix('durationChoices', DURATION_OPTIONS, state.sessionDuration, (v) => { state.sessionDuration = v; });
+    construireChoix('styleChoices', STYLE_OPTIONS, state.tone, (v) => { state.tone = v; });
+    construireChoix('voiceChoices', VOICE_OPTIONS, state.voiceEnabled ? 'on' : 'off', (v) => { state.voiceEnabled = v === 'on'; });
+    construireChoix('genderChoices', GENDER_OPTIONS, state.gender, (v) => { state.gender = v; });
+
+    // Bascule Inscription / Connexion (les champs restent vides)
+    const tabRegister = document.getElementById('tabRegister');
+    const tabLogin = document.getElementById('tabLogin');
+    const authTitle = document.getElementById('authTitle');
+    const authSub = document.getElementById('authSub');
+    const authSubmit = document.getElementById('authSubmit');
+    const authError = document.getElementById('authError');
+
+    function majMode(mode) {
+      state.mode = mode;
+      authError.textContent = '';
+      tabRegister.classList.toggle('active', mode === 'register');
+      tabLogin.classList.toggle('active', mode === 'login');
+      authTitle.textContent = mode === 'register' ? 'Créer votre compte' : 'Connexion';
+      authSub.textContent = mode === 'register'
+        ? 'Renseignez vos identifiants pour démarrer votre personnalisation.'
+        : 'Retrouvez votre espace personnel Andrea.';
+      authSubmit.textContent = mode === 'register' ? 'Continuer' : 'Se connecter';
+    }
+
+    tabRegister.addEventListener('click', () => majMode('register'));
+    tabLogin.addEventListener('click', () => majMode('login'));
+
+    // Nettoyage sécurité si déjà connecté et profil déjà complété
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (sessionData?.session?.user) {
+      const { data: profil } = await supabase
+        .from('profils')
+        .select('personnalisation')
+        .eq('id', sessionData.session.user.id)
+        .maybeSingle();
+      if (profil?.personnalisation?.displayName) {
+        window.location.href = '../espace/index.html';
+      } else {
+        state.user = sessionData.session.user;
+        afficherEtape('step1', 1);
+      }
+    }
+
+    document.getElementById('authForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      authError.textContent = '';
+      const email = document.getElementById('emailInput').value.trim().toLowerCase();
+      const password = document.getElementById('passwordInput').value;
+      if (!email || password.length < 6) {
+        authError.textContent = 'Vérifiez votre adresse e-mail et votre mot de passe (6 caractères minimum).';
+        return;
+      }
+
+      authSubmit.disabled = true;
+      try {
+        if (state.mode === 'login') {
+          const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+          if (error || !data?.user) {
+            authError.textContent = 'Identifiants incorrects. Réessayez.';
+            return;
+          }
+          window.location.href = '../espace/index.html';
+        } else {
+          const { data, error } = await supabase.auth.signUp({ email, password });
+          if (error) {
+            authError.textContent = 'Impossible de créer le compte pour le moment. Vérifiez l’adresse saisie.';
+            return;
+          }
+          if (!data?.session) {
+            authError.textContent = 'Un lien de confirmation vient d’être envoyé à votre adresse e-mail.';
+            return;
+          }
+          state.user = data.user;
+          afficherEtape('step1', 1);
+          document.getElementById('displayNameInput').focus();
+        }
+      } finally {
+        authSubmit.disabled = false;
+      }
+    });
+
+    // Navigation question par question (une seule question visible à l'écran)
+    document.getElementById('next1').addEventListener('click', () => {
+      const val = document.getElementById('displayNameInput').value.trim();
+      if (val.length < 2) {
+        document.getElementById('err1').textContent = 'Veuillez indiquer comment Andrea doit vous appeler (2 caractères minimum).';
+        return;
+      }
+      document.getElementById('err1').textContent = '';
+      state.displayName = val;
+      afficherEtape('step2', 2);
+    });
+
+    document.getElementById('back2').addEventListener('click', () => afficherEtape('step1', 1));
+    document.getElementById('next2').addEventListener('click', () => {
+      if (state.profile === 'autre') {
+        const custom = document.getElementById('customRoleInput').value.trim();
+        if (custom.length < 2) {
+          document.getElementById('err2').textContent = 'Merci de préciser votre autre objectif (2 caractères minimum).';
+          return;
+        }
+        state.customProfile = custom;
+      } else {
+        state.customProfile = '';
+      }
+      document.getElementById('err2').textContent = '';
+      afficherEtape('step3', 3);
+    });
+
+    document.getElementById('back3').addEventListener('click', () => afficherEtape('step2', 2));
+    document.getElementById('next3').addEventListener('click', () => {
+      if (state.focusDomain === 'autre') {
+        const custom = document.getElementById('customFocusInput').value.trim();
+        if (custom.length < 2) {
+          document.getElementById('err3').textContent = 'Merci de préciser votre priorité (2 caractères minimum).';
+          return;
+        }
+        state.customFocusDomain = custom;
+      } else {
+        state.customFocusDomain = '';
+      }
+      document.getElementById('err3').textContent = '';
+      afficherEtape('step4', 4);
+    });
+
+    document.getElementById('back4').addEventListener('click', () => afficherEtape('step3', 3));
+    document.getElementById('next4').addEventListener('click', () => afficherEtape('step5', 5));
+
+    document.getElementById('back5').addEventListener('click', () => afficherEtape('step4', 4));
+    document.getElementById('next5').addEventListener('click', () => afficherEtape('step6', 6));
+
+    document.getElementById('back6').addEventListener('click', () => afficherEtape('step5', 5));
+    document.getElementById('next6').addEventListener('click', () => afficherEtape('step7', 7));
+
+    document.getElementById('back7').addEventListener('click', () => afficherEtape('step6', 6));
+    document.getElementById('next7').addEventListener('click', () => afficherEtape('step8', 8));
+
+    document.getElementById('back8').addEventListener('click', () => afficherEtape('step7', 7));
+    document.getElementById('next8').addEventListener('click', () => afficherEtape('step9', 9));
+
+    document.getElementById('back9').addEventListener('click', () => afficherEtape('step8', 8));
+    document.getElementById('skip9').addEventListener('click', () => {
+      state.gender = '';
+      construireChoix('genderChoices', GENDER_OPTIONS, state.gender, (v) => { state.gender = v; });
+      afficherEtape('step10', 10);
+    });
+    document.getElementById('next9').addEventListener('click', () => afficherEtape('step10', 10));
+
+    document.getElementById('back10').addEventListener('click', () => afficherEtape('step9', 9));
+
+    document.getElementById('finishBtn').addEventListener('click', async () => {
+      const goal = document.getElementById('goalInput').value.trim();
+      if (!goal) {
+        document.getElementById('err10').textContent = 'Décrivez brièvement votre objectif principal.';
+        return;
+      }
+      document.getElementById('err10').textContent = '';
+      state.objective = goal;
+
+      // Écran "Préparation de votre espace"
+      afficherEtape('stepPreparing', 10);
+      document.getElementById('prepError').textContent = '';
+
+      const personnalisation = {
+        displayName: state.displayName,
+        profile: state.profile,
+        customProfile: state.customProfile,
+        focusDomain: state.focusDomain,
+        customFocusDomain: state.customFocusDomain,
+        mainObstacle: state.mainObstacle,
+        bestMoment: state.bestMoment,
+        sessionDuration: state.sessionDuration,
+        tone: state.tone,
+        voiceEnabled: state.voiceEnabled,
+        gender: state.gender,
+        objective: state.objective,
+        language: state.language,
+      };
+
+      const { data: sessionRes } = await supabase.auth.getSession();
+      const user = sessionRes?.session?.user || state.user;
+      if (!user) {
+        document.getElementById('prepError').textContent = 'Votre session a expiré. Merci de vous reconnecter.';
+        return;
+      }
+
+      const { error } = await supabase
+        .from('profils')
+        .update({ personnalisation })
+        .eq('id', user.id);
+
+      if (error) {
+        document.getElementById('prepError').textContent = 'Impossible d’enregistrer vos préférences. Réessayez.';
+        return;
+      }
+
+      // Laisse la transition visible un bref instant puis entre dans l'espace
+      setTimeout(() => {
+        window.location.href = '../espace/index.html';
+      }, 1200);
+    });
+  </script>
+</body>
+</html>

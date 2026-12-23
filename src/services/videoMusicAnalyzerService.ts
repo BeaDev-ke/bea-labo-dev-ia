@@ -3,7 +3,7 @@ import {
   VideoMusicAnalysisKeyframe,
   VideoMusicAnalysisResult,
 } from '../types';
-import { getAuthHeaders } from './authClient';
+import { getAuthHeaders, notifyTokenQuotaUpdated } from './authClient';
 import { OnlineMusicTrack } from './musicSearchService';
 
 export interface ReverseEngineerInput {
@@ -425,7 +425,15 @@ export async function runVideoMusicReverseEngineering(
     });
     if (resp.ok) {
       const json = await resp.json().catch(() => null);
+      if (json?.tokenQuota) {
+        notifyTokenQuotaUpdated(json.tokenQuota);
+      }
       if (json?.analysis) serverData = json.analysis;
+    } else if (resp.status === 429) {
+      const json = await resp.json().catch(() => null);
+      if (json?.tokenQuota) {
+        notifyTokenQuotaUpdated(json.tokenQuota);
+      }
     }
   } catch {
     // Fallback structuré local ci-dessous

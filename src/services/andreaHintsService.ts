@@ -154,6 +154,8 @@ export interface DailyPsychTip {
   title: string;
   insight: string;
   actionPrompt: string;
+  source?: 'web' | 'catalog';
+  updatedAt?: string;
 }
 
 const ROLE_PSYCH_TIPS: Record<string, DailyPsychTip[]> = {
@@ -173,6 +175,22 @@ const ROLE_PSYCH_TIPS: Record<string, DailyPsychTip[]> = {
       insight:
         'Plus un spectateur déchiffre vite votre visuel (moins de 400 ms), plus il juge votre message crédible. Simplifiez vos titres à 5 mots maximum sur fond fortement contrasté.',
       actionPrompt: 'Analysons comment simplifier mes titres et miniatures pour maximiser la fluidité cognitive.',
+    },
+    {
+      id: 'crea_lighting_attention',
+      trendTag: 'Lumière & attention',
+      title: 'Une meilleure luminosité attire mieux le regard sur vos vidéos',
+      insight:
+        'L’œil humain se fixe d’abord sur la zone la plus claire et nette de l’image. Éclairer franchement votre sujet et assombrir légèrement le fond améliore la rétention dès la première seconde.',
+      actionPrompt: 'Améliore la luminosité et le contraste sur ma vidéo pour que le regard reste fixé sur le sujet.',
+    },
+    {
+      id: 'crea_audio_contrast',
+      trendTag: 'Rythme sonore',
+      title: 'Un léger changement sonore réveille l’attention toutes les 4 secondes',
+      insight:
+        'Un fond sonore continu endort l’écoute. Placer un bref effet ou une micro-pause avant la phrase clé relance naturellement l’attention jusqu’à la fin.',
+      actionPrompt: 'Aide-moi à placer une musique de fond et des accents sonores discrets sur mes moments forts.',
     },
     {
       id: 'crea_authenticity_bias',
@@ -334,6 +352,66 @@ export function getDailyPsychologyTip(
   }
 
   return picked;
+}
+
+export function getNextCatalogPsychTip(
+  userProfile = 'createur',
+  currentId?: string
+): DailyPsychTip {
+  const rolePool = ROLE_PSYCH_TIPS[userProfile] || [];
+  const pool = [...rolePool, ...ROLE_PSYCH_TIPS.default];
+  const idx = pool.findIndex((t) => t.id === currentId);
+  return pool[(idx + 1) % pool.length];
+}
+
+export function loadCachedFreshTip(userProfile: string, dateKey = getTodayIsoDate()): DailyPsychTip | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(`andrea_fresh_tip_v1_${userProfile || 'default'}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.dateKey === dateKey && parsed?.tip?.title && parsed?.tip?.insight) {
+      return parsed.tip as DailyPsychTip;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchFreshPsychTip(
+  userProfile = 'createur',
+  language: AppLanguage = 'fr',
+  avoidTitles: string[] = []
+): Promise<DailyPsychTip | null> {
+  try {
+    const res = await fetch('/api/andrea/fresh-tips', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: userProfile, language, avoidTitles }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    if (!data?.tip?.title || !data?.tip?.insight) return null;
+
+    const tip: DailyPsychTip = {
+      ...data.tip,
+      source: data.source || 'web',
+      updatedAt: data.updatedAt || new Date().toISOString(),
+    };
+
+    try {
+      localStorage.setItem(
+        `andrea_fresh_tip_v1_${userProfile || 'default'}`,
+        JSON.stringify({ dateKey: getTodayIsoDate(), tip })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+    return tip;
+  } catch {
+    return null;
+  }
 }
 
 const DEFAULT_STUDENT_COURSES: StudyCourseInput[] = [

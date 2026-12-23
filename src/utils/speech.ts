@@ -6,7 +6,40 @@
  * - Classement prioritaire des voix neuronales et haute définition du navigateur
  */
 
-import { SupportedLanguageCode, SUPPORTED_LANGUAGES } from '../types/bea';
+export type SupportedLanguageCode =
+  | 'fr'
+  | 'en'
+  | 'es'
+  | 'de'
+  | 'pt'
+  | 'it'
+  | 'nl'
+  | 'ar'
+  | 'zh'
+  | 'ja'
+  | 'ko'
+  | 'ru'
+  | 'hi'
+  | 'tr'
+  | 'pl';
+
+const VOICE_CODE_BY_LANG: Record<SupportedLanguageCode, string> = {
+  fr: 'fr-FR',
+  en: 'en-US',
+  es: 'es-ES',
+  de: 'de-DE',
+  pt: 'pt-BR',
+  it: 'it-IT',
+  nl: 'nl-NL',
+  ar: 'ar-SA',
+  zh: 'zh-CN',
+  ja: 'ja-JP',
+  ko: 'ko-KR',
+  ru: 'ru-RU',
+  hi: 'hi-IN',
+  tr: 'tr-TR',
+  pl: 'pl-PL',
+};
 
 export interface VoiceOption {
   name: string;
@@ -25,6 +58,9 @@ class AndreaVoiceAssistantEngine {
   private heartbeatInterval: ReturnType<typeof setInterval> | null = null;
   private speechQueue: string[] = [];
   private queueGenerationId = 0;
+  private activeAudio: HTMLAudioElement | null = null;
+  private activeAbortController: AbortController | null = null;
+  private audioCache = new Map<string, string>();
 
   // Hands-free wake-word recognition state
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -273,11 +309,6 @@ class AndreaVoiceAssistantEngine {
     onEnd?: () => void,
     options?: { pitch?: number; rate?: number; gender?: VoiceGender; lang?: SupportedLanguageCode }
   ): void {
-    if (!this.synth) {
-      if (onEnd) onEnd();
-      return;
-    }
-
     this.stop();
 
     const humanized = this.humanizeTextForSpeech(text);
@@ -288,18 +319,11 @@ class AndreaVoiceAssistantEngine {
 
     const targetLang = options?.lang ?? this.currentLanguage;
     const targetGender = options?.gender ?? this.selectedGender;
-    const langMeta = SUPPORTED_LANGUAGES.find((l) => l.code === targetLang);
-    const voiceCode = langMeta?.voiceCode || 'fr-FR';
-    const bestVoice = this.selectBestVoice(targetGender, targetLang);
-
-    this.speechQueue = this.splitIntoSpeechChunks(humanized);
     const myGenId = ++this.queueGenerationId;
     this.notify(true);
-    this.startHeartbeat();
 
-    const speakNext = () => {
-      if (!this.synth || myGenId !== this.queueGenerationId || this.speechQueue.length === 0) {
-        this.stopHeartbeat();
+    const speakWithBrowserFallback = () => {
+      if (!this.synth || myGenId !== this.queueGenerationId) {
         if (myGenId === this.queueGenerationId) {
           this.notify(false);
           if (onEnd) onEnd();
@@ -307,28 +331,119 @@ class AndreaVoiceAssistantEngine {
         return;
       }
 
-      const chunk = this.speechQueue.shift()!;
-      const utterance = new SpeechSynthesisUtterance(chunk);
-      utterance.lang = voiceCode;
-      utterance.pitch = options?.pitch ?? 1.04;
-      utterance.rate = options?.rate ?? 1.03;
-      if (bestVoice) utterance.voice = bestVoice;
+      const voiceCode = VOICE_CODE_BY_LANG[targetLang] || 'fr-FR';
+      const bestVoice = this.selectBestVoice(targetGender, targetLang);
+      this.speechQueue = this.splitIntoSpeechChunks(humanized);
+      this.startHeartbeat();
 
-      utterance.onend = () => {
-        if (myGenId === this.queueGenerationId) speakNext();
-      };
-      utterance.onerror = () => {
-        if (myGenId === this.queueGenerationId) speakNext();
+      const speakNext = () => {
+        if (!this.synth || myGenId !== this.queueGenerationId || this.speechQueue.length === 0) {
+          this.stopHeartbeat();
+          if (myGenId === this.queueGenerationId) {
+            this.notify(false);
+            if (onEnd) onEnd();
+          }
+          return;
+        }
+
+        const chunk = this.speechQueue.shift()!;
+        const utterance = new SpeechSynthesisUtterance(chunk);
+        utterance.lang = voiceCode;
+        utterance.pitch = options?.pitch ?? 1.04;
+        utterance.rate = options?.rate ?? 1.03;
+        if (bestVoice) utterance.voice = bestVoice;
+
+        utterance.onend = () => {
+          if (myGenId === this.queueGenerationId) speakNext();
+        };
+        utterance.onerror = () => {
+          if (myGenId === this.queueGenerationId) speakNext();
+        };
+
+        try {
+          this.synth.speak(utterance);
+        } catch {
+          speakNext();
+        }
       };
 
+      speakNext();
+    };
+
+    const playAudioUrl = (audioSrc: string) => {
+      if (myGenId !== this.queueGenerationId) return;
       try {
-        this.synth.speak(utterance);
+        const audio = new Audio(audioSrc);
+        this.activeAudio = audio;
+        if (options?.rate) audio.playbackRate = options.rate;
+        audio.onended = () => {
+          if (this.activeAudio === audio) this.activeAudio = null;
+          if (myGenId === this.queueGenerationId) {
+            this.notify(false);
+            if (onEnd) onEnd();
+          }
+        };
+        audio.onerror = () => {
+          if (this.activeAudio === audio) this.activeAudio = null;
+          speakWithBrowserFallback();
+        };
+        audio.play().catch(() => {
+          if (this.activeAudio === audio) this.activeAudio = null;
+          speakWithBrowserFallback();
+        });
       } catch {
-        speakNext();
+        speakWithBrowserFallback();
       }
     };
 
-    speakNext();
+    const clipped = humanized.slice(0, 1200);
+    const cacheKey = `${targetLang}:${targetGender}:${clipped}`;
+    const cachedUrl = this.audioCache.get(cacheKey);
+    if (cachedUrl) {
+      playAudioUrl(cachedUrl);
+      return;
+    }
+
+    const controller = new AbortController();
+    this.activeAbortController = controller;
+    const timer = setTimeout(() => controller.abort(), 7500);
+
+    fetch('/api/andrea/voice', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: clipped,
+        language: targetLang,
+        gender: targetGender,
+      }),
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        clearTimeout(timer);
+        if (!res.ok || myGenId !== this.queueGenerationId) {
+          speakWithBrowserFallback();
+          return;
+        }
+        const data = (await res.json().catch(() => null)) as { dataUrl?: string } | null;
+        if (myGenId !== this.queueGenerationId) return;
+        if (data?.dataUrl) {
+          if (this.audioCache.size > 30) {
+            const firstKey = this.audioCache.keys().next().value;
+            if (firstKey) this.audioCache.delete(firstKey);
+          }
+          this.audioCache.set(cacheKey, data.dataUrl);
+          playAudioUrl(data.dataUrl);
+        } else {
+          speakWithBrowserFallback();
+        }
+      })
+      .catch(() => {
+        clearTimeout(timer);
+        if (myGenId === this.queueGenerationId) {
+          speakWithBrowserFallback();
+        }
+      });
   }
 
   /**
@@ -436,10 +551,24 @@ class AndreaVoiceAssistantEngine {
     this.queueGenerationId++;
     this.speechQueue = [];
     this.stopHeartbeat();
-    if (!this.synth) return;
-    try {
-      this.synth.cancel();
-    } catch {}
+    if (this.activeAbortController) {
+      try {
+        this.activeAbortController.abort();
+      } catch {}
+      this.activeAbortController = null;
+    }
+    if (this.activeAudio) {
+      try {
+        this.activeAudio.pause();
+        this.activeAudio.src = '';
+      } catch {}
+      this.activeAudio = null;
+    }
+    if (this.synth) {
+      try {
+        this.synth.cancel();
+      } catch {}
+    }
     this.notify(false);
   }
 

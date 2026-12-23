@@ -87,8 +87,8 @@ export const DEFAULT_PLUGINS_STATE: PluginsState = {
     enabled: false,
     brandName: '',
     logoUrl: '',
-    primaryColor: '#2563eb',
-    secondaryColor: '#facc15',
+    primaryColor: '#60A5FA',
+    secondaryColor: '#12161C',
     fontFamily: "'Plus Jakarta Sans', sans-serif",
     tagline: '',
   },
@@ -214,9 +214,9 @@ export function getSubtitleStyleFromPlugin(preset: SubtitleStylePreset): {
 } {
   switch (preset) {
     case 'impact_jaune':
-      return { bg: 'rgba(15, 23, 42, 0.86)', color: '#facc15', accent: '#facc15' };
+      return { bg: 'rgba(18, 18, 20, 0.90)', color: '#60A5FA', accent: '#60A5FA' };
     case 'neon_bleu':
-      return { bg: 'rgba(11, 20, 54, 0.88)', color: '#38bdf8', accent: '#2563eb' };
+      return { bg: 'rgba(18, 18, 20, 0.92)', color: '#93C5FD', accent: '#60A5FA' };
     case 'classique_blanc':
     default:
       return { bg: 'rgba(0, 0, 0, 0.78)', color: '#ffffff', accent: '#ffffff' };

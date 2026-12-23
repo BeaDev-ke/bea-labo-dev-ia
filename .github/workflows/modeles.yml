@@ -1,0 +1,315 @@
+# ============================================================================
+# ANDREA — Installation, découpage et manifeste automatique des modèles WebGPU
+# Emplacement dans le dépôt GitHub : .github/workflows/modeles.yml
+#
+# - Déclenchement automatique au push (et manuel via workflow_dispatch).
+# - 1 tâche isolée par modèle pour respecter les limites disque/temps du runner.
+# - Vérifie d'abord si les morceaux existent déjà dans GitHub Releases (ne
+#   retélécharge jamais un modèle déjà présent lors des push suivants).
+# - Récupère les poids DÉJÀ quantifiés pour navigateur WebGPU (ONNX q4f16/q8),
+#   les découpe en morceaux de 25 Mo (< limite 2 GiB de GitHub Releases),
+#   puis génère manifest.json avec URL exacte, taille et SHA-256.
+# - Ne modifie ni les clés API ni le code serveur (aucune clé Groq/HF requise).
+# ============================================================================
+
+name: Installer et découper les modèles WebGPU
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/modeles.yml'
+      - 'worker/src/routeur.js'
+  workflow_dispatch:
+    inputs:
+      forcer_modele:
+        description: 'Forcer la reconstruction d’un modèle précis (vide = aucun)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: andrea-modeles
+  cancel-in-progress: false
+
+jobs:
+  preparer_modele:
+    name: "Modèle · ${{ matrix.id }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - id: qwen3_5_2b
+            repo: onnx-community/Qwen3.5-2B-ONNX
+            release_tag: model-qwen35-2b-v1
+            categorie: principal
+            niveau: 2b
+            licence: Apache-2.0
+            multimodal: 'true'
+            a_la_demande: 'false'
+            patterns: 'config.json,generation_config.json,tokenizer.json,tokenizer_config.json,special_tokens_map.json,vocab.json,merges.txt,preprocessor_config.json,onnx/*q4f16*'
+          - id: qwen3_5_4b
+            repo: onnx-community/Qwen3.5-4B-ONNX
+            release_tag: model-qwen35-4b-v1
+            categorie: principal
+            niveau: 4b
+            licence: Apache-2.0
+            multimodal: 'true'
+            a_la_demande: 'false'
+            patterns: 'config.json,generation_config.json,tokenizer.json,tokenizer_config.json,special_tokens_map.json,vocab.json,merges.txt,preprocessor_config.json,onnx/*q4f16*'
+          - id: qwen3_5_9b
+            repo: onnx-community/Qwen3.5-9B-Onnx
+            release_tag: model-qwen35-9b-v1
+            categorie: principal
+            niveau: 9b
+            licence: Apache-2.0
+            multimodal: 'true'
+            a_la_demande: 'false'
+            patterns: 'config.json,generation_config.json,tokenizer.json,tokenizer_config.json,special_tokens_map.json,vocab.json,merges.txt,preprocessor_config.json,onnx/*q4f16*'
+          - id: whisper_base
+            repo: onnx-community/whisper-base
+            release_tag: model-whisper-base-v1
+            categorie: ecoute
+            niveau: base
+            licence: MIT
+            multimodal: 'false'
+            a_la_demande: 'false'
+            patterns: 'config.json,generation_config.json,preprocessor_config.json,tokenizer.json,tokenizer_config.json,vocab.json,merges.txt,onnx/*quantized*,onnx/*q8*'
+          - id: whisper_small
+            repo: onnx-community/whisper-small
+            release_tag: model-whisper-small-v1
+            categorie: ecoute
+            niveau: small
+            licence: MIT
+            multimodal: 'false'
+            a_la_demande: 'false'
+            patterns: 'config.json,generation_config.json,preprocessor_config.json,tokenizer.json,tokenizer_config.json,vocab.json,merges.txt,onnx/*quantized*,onnx/*q8*'
+          - id: kokoro_82m_fr
+            repo: onnx-community/Kokoro-82M-v1.0-ONNX
+            release_tag: model-kokoro-82m-fr-v1
+            categorie: voix
+            niveau: fr
+            licence: Apache-2.0
+            multimodal: 'false'
+            a_la_demande: 'false'
+            patterns: 'config.json,tokenizer.json,tokenizer_config.json,onnx/model_q8.onnx,onnx/model_quantized.onnx,voices/ff_siwis.bin'
+          - id: z_image_turbo
+            repo: webnn/Z-Image-Turbo
+            release_tag: model-z-image-turbo-v1
+            categorie: image
+            niveau: pc_puissant
+            licence: Apache-2.0
+            multimodal: 'false'
+            a_la_demande: 'true'
+            patterns: '*.json,*.txt,*.onnx,*q4f16*,*f16*'
+
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      MODEL_ID: ${{ matrix.id }}
+      HF_REPO: ${{ matrix.repo }}
+      RELEASE_TAG: ${{ matrix.release_tag }}
+      CATEGORIE: ${{ matrix.categorie }}
+      NIVEAU: ${{ matrix.niveau }}
+      LICENCE: ${{ matrix.licence }}
+      MULTIMODAL: ${{ matrix.multimodal }}
+      A_LA_DEMANDE: ${{ matrix.a_la_demande }}
+      PATTERNS: ${{ matrix.patterns }}
+      FORCER: ${{ github.event.inputs.forcer_modele || '' }}
+
+    steps:
+      - name: Vérifier si les morceaux existent déjà sur GitHub Releases
+        id: check
+        run: |
+          set -euo pipefail
+          mkdir -p meta_out
+          if [ "$FORCER" != "$MODEL_ID" ] && gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            if gh release download "$RELEASE_TAG" --repo "${{ github.repository }}" --pattern "meta.json" --dir meta_out --clobber >/dev/null 2>&1; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "Morceaux déjà présents pour $MODEL_ID ($RELEASE_TAG) — aucune opération."
+              exit 0
+            fi
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Libérer de l’espace disque avant téléchargement (modèles lourds)
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h
+
+      - name: Installer Python et huggingface_hub (source publique sans clé)
+        if: steps.check.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Télécharger le modèle quantifié WebGPU (4 bits / 8 bits)
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet --upgrade huggingface_hub
+          mkdir -p work_model chunks
+          python - <<'PY'
+          import os
+          from huggingface_hub import snapshot_download
+
+          repo = os.environ["HF_REPO"]
+          patterns = [p.strip() for p in os.environ["PATTERNS"].split(",") if p.strip()]
+          print(f"Téléchargement officiel (sans clé) de {repo} -> {patterns}")
+          snapshot_download(
+              repo_id=repo,
+              local_dir="work_model",
+              allow_patterns=patterns,
+              local_dir_use_symlinks=False,
+              max_workers=4,
+          )
+          PY
+          du -sh work_model
+
+      - name: Empaqueter, découper en morceaux de 25 Mo et calculer les SHA-256
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          rm -rf work_model/.cache work_model/.gitattributes
+          tar -cf "archive_${MODEL_ID}.tar" -C work_model .
+          rm -rf work_model
+          split -b 25M -d -a 3 "archive_${MODEL_ID}.tar" "chunks/${MODEL_ID}.part"
+          rm -f "archive_${MODEL_ID}.tar"
+          for f in chunks/${MODEL_ID}.part*; do
+            mv "$f" "${f}.bin"
+          done
+          ls -lh chunks/
+
+          python - <<'PY'
+          import hashlib, json, os, pathlib, urllib.parse
+
+          repo_gh = os.environ["GITHUB_REPOSITORY"]
+          model_id = os.environ["MODEL_ID"]
+          tag = os.environ["RELEASE_TAG"]
+          base_url = f"https://github.com/{repo_gh}/releases/download/{urllib.parse.quote(tag)}"
+          chunks_dir = pathlib.Path("chunks")
+          morceaux = []
+          total = 0
+
+          for idx, path in enumerate(sorted(chunks_dir.glob(f"{model_id}.part*.bin")), start=1):
+              h = hashlib.sha256()
+              with path.open("rb") as fh:
+                  for block in iter(lambda: fh.read(1024 * 1024), b""):
+                      h.update(block)
+              size = path.stat().st_size
+              total += size
+              morceaux.append({
+                  "id": f"{model_id}_{idx:03d}",
+                  "fichier": path.name,
+                  "url": f"{base_url}/{urllib.parse.quote(path.name)}",
+                  "tailleBytes": size,
+                  "sha256": h.hexdigest(),
+              })
+
+          meta = {
+              "id": model_id,
+              "categorie": os.environ["CATEGORIE"],
+              "niveau": os.environ["NIVEAU"],
+              "licence": os.environ["LICENCE"],
+              "source": os.environ["HF_REPO"],
+              "releaseTag": tag,
+              "multimodal": os.environ["MULTIMODAL"] == "true",
+              "aLaDemandeUniquement": os.environ["A_LA_DEMANDE"] == "true",
+              "totalBytes": total,
+              "morceaux": morceaux,
+          }
+          pathlib.Path("meta_out").mkdir(exist_ok=True)
+          pathlib.Path("meta_out/meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+          print(f"{model_id}: {len(morceaux)} morceau(x), {total / (1024**2):.1f} Mo")
+          PY
+
+      - name: Envoyer les morceaux et meta.json sur GitHub Releases
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          if ! gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" \
+              --repo "${{ github.repository }}" \
+              --title "Andrea Model · $MODEL_ID" \
+              --notes "Poids quantifiés WebGPU ($LICENCE) découpés en morceaux de 25 Mo."
+          fi
+          gh release upload "$RELEASE_TAG" chunks/*.bin meta_out/meta.json \
+            --repo "${{ github.repository }}" \
+            --clobber
+          rm -rf chunks
+
+      - name: Transmettre meta.json pour l’assemblage de manifest.json
+        uses: actions/upload-artifact@v4
+        with:
+          name: meta-${{ matrix.id }}
+          path: meta_out/meta.json
+          retention-days: 1
+
+  assembler_manifest:
+    name: Assembler et publier manifest.json
+    needs: preparer_modele
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Télécharger les métadonnées de chaque modèle
+        uses: actions/download-artifact@v4
+        with:
+          path: metas
+          pattern: meta-*
+          merge-multiple: false
+
+      - name: Générer manifest.json
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import datetime, json, pathlib
+
+          manifest_path = pathlib.Path("manifest.json")
+          ancien = {}
+          if manifest_path.exists():
+              try:
+                  ancien = json.loads(manifest_path.read_text(encoding="utf-8")).get("modeles", {})
+              except Exception:
+                  ancien = {}
+
+          modeles = dict(ancien)
+          metas_dir = pathlib.Path("metas")
+          if metas_dir.exists():
+              for meta_file in sorted(metas_dir.rglob("meta.json")):
+                  data = json.loads(meta_file.read_text(encoding="utf-8"))
+                  modeles[data["id"]] = data
+
+          manifest = {
+              "version": 1,
+              "updatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "modeles": modeles,
+          }
+          manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+          print(f"manifest.json généré avec {len(modeles)} modèle(s).")
+          PY
+
+      - name: Enregistrer manifest.json uniquement s’il a changé
+        run: |
+          set -euo pipefail
+          if git diff --quiet manifest.json 2>/dev/null && git ls-files --error-unmatch manifest.json >/dev/null 2>&1; then
+            echo "manifest.json déjà à jour."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git commit -m "chore(modeles): mise à jour manifest.json [skip ci]"
+          git push

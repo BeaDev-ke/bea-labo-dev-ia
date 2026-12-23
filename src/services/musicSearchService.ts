@@ -8,7 +8,7 @@ export interface OnlineMusicTrack {
   artworkUrl?: string;
   freq: number;
   bpm?: number;
-  sfxKind?: 'whoosh' | 'impact' | 'bell' | 'pop' | 'glitch' | 'sparkle' | 'thunder' | 'noise';
+  sfxKind?: 'whoosh' | 'impact' | 'bell' | 'pop' | 'glitch' | 'sparkle' | 'thunder' | 'noise' | 'birdsong' | 'wind' | 'fire';
 }
 
 export const BUILTIN_MUSIC_TRACKS: OnlineMusicTrack[] = [
@@ -31,8 +31,12 @@ export const BUILTIN_SFX_TRACKS: OnlineMusicTrack[] = [
   { id: 'snd_8', title: 'Révélation scintillement', artist: 'Bruitage Studio', category: 'Transitions', duration: 2.2, freq: 780, sfxKind: 'sparkle' },
   { id: 'snd_9', title: 'Clavier mécanique ASMR', artist: 'Bruitage Ambiance', category: 'Ambiance', duration: 4.0, freq: 480, sfxKind: 'pop' },
   { id: 'snd_10', title: 'Glitch numérique électrique', artist: 'Bruitage Studio', category: 'Transitions', duration: 1.1, freq: 580, sfxKind: 'glitch' },
-  { id: 'snd_11', title: 'Pluie douce sur vitre', artist: 'Bruitage Ambiance', category: 'Ambiance', duration: 5.0, freq: 340, sfxKind: 'noise' },
+  { id: 'snd_11', title: 'Pluie douce sur vitre', artist: 'Ambiance naturelle', category: 'Ambiance', duration: 6.0, freq: 340, sfxKind: 'noise' },
   { id: 'snd_12', title: 'Applaudissements de salle', artist: 'Bruitage Ambiance', category: 'Ambiance', duration: 4.5, freq: 410, sfxKind: 'noise' },
+  { id: 'snd_13', title: 'Chant d’oiseau', artist: 'Ambiance naturelle', category: 'Ambiance', duration: 6.0, freq: 2400, sfxKind: 'birdsong' },
+  { id: 'snd_14', title: 'Vent léger dans les arbres', artist: 'Ambiance naturelle', category: 'Ambiance', duration: 6.0, freq: 300, sfxKind: 'wind' },
+  { id: 'snd_15', title: 'Feu de camp apaisant', artist: 'Ambiance naturelle', category: 'Ambiance', duration: 6.0, freq: 180, sfxKind: 'fire' },
+  { id: 'snd_16', title: 'Ruisseau calme', artist: 'Ambiance naturelle', category: 'Ambiance', duration: 6.0, freq: 520, sfxKind: 'noise' },
 ];
 
 export const BUILTIN_SOUND_EFFECTS: OnlineMusicTrack[] = [
@@ -63,7 +67,7 @@ export function createSynthesizedSfxUrl(kind: OnlineMusicTrack['sfxKind'] = 'who
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const ctx = new AudioCtx();
     const sampleRate = ctx.sampleRate;
-    const dur = Math.max(0.4, Math.min(3.0, duration));
+    const dur = Math.max(0.4, Math.min(6.0, duration));
     const frameCount = Math.floor(sampleRate * dur);
     const buffer = ctx.createBuffer(1, frameCount, sampleRate);
     const data = buffer.getChannelData(0);
@@ -86,6 +90,30 @@ export function createSynthesizedSfxUrl(kind: OnlineMusicTrack['sfxKind'] = 'who
       } else if (kind === 'glitch') {
         const step = Math.floor(t * 24) % 3;
         val = Math.sin(2 * Math.PI * (freq + step * 180) * t) * 0.25 * (1 - p);
+      } else if (kind === 'birdsong') {
+        // Petits gazouillis mélodiques espacés (chant d'oiseau réaliste synthétisé)
+        const cycle = t % 1.45;
+        let chirp = 0;
+        if (cycle < 0.16) {
+          const lt = cycle / 0.16;
+          const f = 2200 + Math.sin(lt * Math.PI) * 1100;
+          chirp = Math.sin(2 * Math.PI * f * t) * Math.sin(lt * Math.PI) * 0.24;
+        } else if (cycle > 0.24 && cycle < 0.39) {
+          const lt = (cycle - 0.24) / 0.15;
+          const f = 2800 - lt * 950 + Math.sin(lt * Math.PI * 3) * 260;
+          chirp = Math.sin(2 * Math.PI * f * t) * Math.sin(lt * Math.PI) * 0.22;
+        } else if (cycle > 0.72 && cycle < 0.90) {
+          const lt = (cycle - 0.72) / 0.18;
+          const f = 2500 + Math.sin(lt * Math.PI * 4) * 520;
+          chirp = Math.sin(2 * Math.PI * f * t) * Math.sin(lt * Math.PI) * 0.19;
+        }
+        val = chirp + (Math.random() * 2 - 1) * 0.015;
+      } else if (kind === 'wind') {
+        const swell = 0.4 + 0.6 * Math.sin(t * 0.9) * Math.sin(t * 0.35 + 1.2);
+        val = (Math.random() * 2 - 1) * 0.12 * swell;
+      } else if (kind === 'fire') {
+        const crackle = Math.random() > 0.996 ? (Math.random() * 2 - 1) * 0.55 : 0;
+        val = (Math.random() * 2 - 1) * 0.06 + crackle;
       } else if (kind === 'noise') {
         val = (Math.random() * 2 - 1) * 0.16 * Math.sin(p * Math.PI);
       } else {

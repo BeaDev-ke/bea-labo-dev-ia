@@ -134,20 +134,13 @@ export function buildProfessorResponse(prompt: string, ctx: ProfessorEngineConte
       return {
         nextStyle,
         text:
-          `${langPack.hello} ${name}, let's switch into interactive Game Design mode! Here are original game concepts built around strong player psychology rather than generic mechanics:\n\n` +
-          `• **Echo Chronos (Memory & Rhythm Puzzle)** — Every action you take leaves a physical echo 3 seconds later that you must cooperate with to unlock doors. Core hook: tension between anticipation and timing.\n` +
-          `• **Signal Lost (Asymmetric Social Deduction)** — One player transmits coded visual clues using only 4 minimalist shapes while others decode before the timer decays. Ideal for rapid social sessions.\n` +
-          `• **Kinetic Forge (Physics Micro-Builder)** — Combine 3 simple materials under changing gravity rules every 20 seconds to protect a fragile core.\n\n` +
-          `Which concept sparks your curiosity, ${name}? Tell me if you want me to detail the gameplay loop, adjust the genre, or prototype it directly in code.`,
+          `${name}, one mechanic worth exploring is leaving a physical echo of your own actions 3 seconds later so timing becomes the puzzle—or asymmetric deduction using only four visual clues.\n\nTell me which direction fits best and I can flesh out the loop or prototype it.`,
       };
     }
     return {
       nextStyle,
       text:
-        `${langPack.hello} ${name}. Let's examine « ${prompt.slice(0, 70)} » deeply, as we would in an applied masterclass.\n\n` +
-        `Most challenges stall when people jump directly to surface tactics without examining the underlying mechanism. Whether your priority is ${userProfile} or creative execution, meaningful mastery starts by separating your **real objective** from the **habitual reflexes** that surround it.\n\n` +
-        `Notice how each variable alters cognitive load and clarity: when you isolate a single bottleneck, observe the immediate cause-and-effect feedback on a small scale, and refine based on real reactions rather than assumptions, everything becomes far easier to steer.\n\n` +
-        `${langPack.askFollow}`,
+        `I suggest starting with one small, concrete lever because **habit stacking** or narrowing the first step cuts decision fatigue right away. Once the opening action feels obvious, momentum takes over naturally.\n\nWant me to dig deeper or open a focus space next to our chat?`,
     };
   }
 
@@ -157,20 +150,13 @@ export function buildProfessorResponse(prompt: string, ctx: ProfessorEngineConte
       return {
         nextStyle,
         text:
-          `${langPack.hello} ${name}, adapto mi enfoque para proponerte ideas originales de juego basadas en mecánicas memorables:\n\n` +
-          `• **Eco Temporal** — Un juego de puzles donde tus movimientos de hace 4 segundos ayudan a tu versión actual a resolver salas.\n` +
-          `• **Señal Oculta** — Deducción rápida por pistas visuales mínimas contra reloj.\n` +
-          `• **Gravedad Variable** — Micro-construcción física donde las leyes cambian cada 20 segundos.\n\n` +
-          `¿Cuál de estas ideas quieres desarrollar juntos, ${name}?`,
+          `Una idea potente es un puzle donde tus acciones de hace unos segundos colaboran contigo, o una deducción rápida con solo cuatro pistas visuales.\n\n¿Qué estilo prefieres desarrollar, ${name}?`,
       };
     }
     return {
       nextStyle,
       text:
-        `${langPack.hello} ${name}. Analicemos « ${prompt.slice(0, 70)} » con profundidad pedagógica.\n\n` +
-        `Para dominar de verdad cualquier tema — incluso dentro de tu ámbito (${userProfile}) — conviene comprender primero el mecanismo invisible antes de aplicar técnicas aisladas. Cada decisión modifica la atención, la fricción y la respuesta real de quien tienes delante.\n\n` +
-        `Si observas qué variable produce el mayor cambio real y pones a prueba una sola hipótesis medible hoy mismo, ganarás control sin sobrecargarte.\n\n` +
-        `${langPack.askFollow}`,
+        `Te propongo empezar aislando un solo paso observable: gracias a la **regla de los dos minutos**, la resistencia inicial baja y avanzar resulta mucho más ligero.\n\nSi quieres, profundizamos o abrimos un espacio de concentración al lado.`,
     };
   }
 
@@ -180,18 +166,13 @@ export function buildProfessorResponse(prompt: string, ctx: ProfessorEngineConte
       return {
         nextStyle,
         text:
-          `${langPack.hello} ${name}, hier sind originelle Spielideen mit starker Spielmechanik:\n\n` +
-          `• **Zeit-Echo** — Jede Bewegung hinterlässt nach 4 Sekunden ein physikalisches Echo, mit dem du gemeinsam Rätsel löst.\n` +
-          `• **Verzerrtes Signal** — Schnelle soziale Deduktion mit nur vier Lichtsymbolen gegen die Zeit.\n\n` +
-          `Welche Idee möchtest du weiter vertiefen, ${name}?`,
+          `Spannend wäre eine Mechanik, bei der deine Bewegungen nach wenigen Sekunden als Echo zurückkehren und dir helfen, Rätsel zu lösen. Welche Richtung spricht dich an, ${name}?`,
       };
     }
     return {
       nextStyle,
       text:
-        `${langPack.hello} ${name}. Betrachten wir « ${prompt.slice(0, 70)} » gemeinsam mit akademischer Klarheit.\n\n` +
-        `In fast jedem Bereich — auch rund um ${userProfile} — entstehen Durchbrüche erst dann, wenn wir das zugrunde liegende Prinzip verstehen, statt nur oberflächliche Rezepte anzuwenden. Achte auf das konkrete Ursache-Wirkungs-Verhältnis einer einzelnen Veränderung, bevor du weitere Faktoren hinzufügst.\n\n` +
-        `${langPack.askFollow}`,
+        `Ich schlage einen kleinen, klaren ersten Schritt vor: Mit der **Zwei-Minuten-Regel** sinkt die Einstiegshürde sofort und du kommst ohne Druck ins Tun. Möchtest du das weiter vertiefen?`,
     };
   }
 
@@ -201,18 +182,13 @@ export function buildProfessorResponse(prompt: string, ctx: ProfessorEngineConte
       return {
         nextStyle,
         text:
-          `${langPack.hello} ${name}, aqui estão ideias originais de jogos focadas em psicologia de jogador:\n\n` +
-          `• **Eco Cronos** — Um quebra-cabeça em que suas ações de 4 segundos atrás cooperam com você para abrir passagens.\n` +
-          `• **Sinal Oculto** — Dedução rápida usando apenas quatro símbolos visuais mínimos.\n\n` +
-          `Qual desses conceitos você gostaria de detalhar agora, ${name}?`,
+          `Uma boa pista é criar um quebra-cabeça em que suas ações de alguns segundos atrás viram um eco que ajuda você a avançar. Qual estilo faz mais sentido agora, ${name}?`,
       };
     }
     return {
       nextStyle,
       text:
-        `${langPack.hello} ${name}. Vamos analisar « ${prompt.slice(0, 70)} » com rigor e clareza.\n\n` +
-        `Em vez de seguir fórmulas rígidas, observe sempre a relação direta entre causa e efeito no seu contexto (${userProfile}): identifique o ponto exato de atrito, valide uma melhoria simples e analise a resposta real antes de escalar.\n\n` +
-        `${langPack.askFollow}`,
+        `Sugiro começar com uma ação bem curta: graças à **regra dos dois minutos**, o atrito inicial cai e manter o ritmo fica bem mais simples. Quer abrir um espaço de foco ao lado?`,
     };
   }
 
@@ -222,68 +198,47 @@ export function buildProfessorResponse(prompt: string, ctx: ProfessorEngineConte
       return {
         nextStyle,
         text:
-          `${langPack.hello} ${name}, ecco alcune idee originali di giochi incentrate sulla psicologia del giocatore:\n\n` +
-          `• **Eco Cronos** — Un puzzle game in cui le tue azioni di 4 secondi fa collaborano con te per sbloccare porte.\n` +
-          `• **Segnale Nascosto** — Deduzione rapida usando solo quattro simboli visivi essenziali.\n\n` +
-          `Quale concetto vuoi sviluppare insieme, ${name}?`,
+          `Un’idea interessante è un puzzle in cui le tue azioni di pochi secondi fa diventano un’eco che collabora con te. Quale atmosfera preferisci esplorare, ${name}?`,
       };
     }
     return {
       nextStyle,
       text:
-        `${langPack.hello} ${name}. Analizziamo « ${prompt.slice(0, 70)} » con chiarezza e rigore.\n\n` +
-        `Per padroneggiare davvero qualsiasi tema nel tuo ambito (${userProfile}), conviene comprendere prima il meccanismo profondo dietro il risultato, testando una variabile alla volta e osservando la reazione concreta.\n\n` +
-        `${langPack.askFollow}`,
+        `Ti propongo di partire da un gesto minimo: grazie alla **regola dei due minuti**, l’attrito iniziale cala subito e diventa molto più semplice continuare. Vuoi approfondire?`,
     };
   }
 
-  // MODE JEU CRÉATIF / IDÉES DE JEU (adaptation demandée en conversation)
+  // MODE JEU CRÉATIF
   if (nextStyle === 'jeu_creatif') {
     if (isFollowUpNumber && prevTopic) {
       return {
         nextStyle,
         text:
-          `Excellente direction, ${name} ! Approfondissons cette piste ludique à la manière d'un cours de Game Design appliqué :\n\n` +
-          `**Boucle principale (Core Loop) :**\n` +
-          `Un bon jeu repose sur une boucle de 15 à 30 secondes claire : *Observer un indice → Prendre une décision risquée → Recevoir un retour visuel et sonore immédiat → Débloquer une nouvelle règle*.\n\n` +
-          `**Équilibrage & Rétention :**\n` +
-          `Au lieu d'ajouter des menus complexes, introduis une contrainte nouvelle toutes les 3 vagues (gravité inversée, champ de vision réduit ou chrono partagé). C'est ce contraste qui maintient la curiosité éveillée.\n\n` +
-          `Veux-tu que je rédige le cahier des mécaniques complet, qu'on explore un autre univers (enquête, survie, coop), ou que je code un prototype jouable dès maintenant ?`,
+          `Ce qui tient le joueur en haleine ici, c’est une boucle courte où chaque action déclenche un retour immédiat avant d’ajouter une nouvelle contrainte toutes les quelques vagues.\n\nJe peux détailler les règles, imaginer l’ambiance visuelle ou coder un premier prototype jouable.`,
       };
     }
-
     return {
       nextStyle,
       text:
-        `Avec grand plaisir, ${name} ! J'adapte mon style en mode **Atelier d'Idées de Jeu & Game Design** pour te proposer des concepts originaux :\n\n` +
-        `• **Écho Chronos (Puzzle & Mémoire)** — Chaque déplacement que tu effectues laisse un double fantôme 4 secondes plus tard. Tu dois collaborer avec ton propre passé pour actionner des leviers simultanément.\n` +
-        `• **Signal Brouillé (Déduction Rapide / Multi)** — Un joueur voit la carte complète mais ne peut communiquer qu'avec 4 symboles lumineux ; les autres doivent décoder la sortie avant l'extinction du radar.\n` +
-        `• **Atelier Instable (Physique & Réflexes)** — Construis une passerelle avec des matériaux légers pendant que la gravité change de direction toutes les 15 secondes.\n\n` +
-        `Lequel de ces univers t'attire le plus, ${name} ? Tu peux aussi me préciser ton genre préféré (mobile, narration, multijoueur, éducatif) et j'ajusterai les propositions !`,
+        `Je te propose ça car grâce à **l’effet Zeigarnik**, une boucle courte qui laisse une tension ouverte donne naturellement envie de relancer une partie. On pourrait partir sur un puzzle où ton double d’il y a 4 secondes t’aide à ouvrir les portes, ou une déduction rapide avec seulement quatre symboles.\n\nTu préfères quel rythme ?`,
     };
   }
 
-  // MODE CONCIS (si l'utilisateur a demandé d'être plus court)
+  // MODE CONCIS
   if (nextStyle === 'concis') {
     return {
       nextStyle,
       text:
-        `${name}, voici l'essentiel de manière directe et condensée sur « ${prompt.slice(0, 60)} » :\n\n` +
-        `Le cœur du sujet repose sur un mécanisme simple : isole la variable qui bloque réellement le résultat, teste une correction ciblée immédiatement, puis observe le retour factuel avant d'ajuster.\n\n` +
-        `Dis-moi si tu veux développer un détail précis ou revenir à une explication complète et détaillée.`,
+        `L’essentiel ici tient en un geste simple : retire une friction évidente et teste une première version courte avant d’ajuster.`,
     };
   }
 
-  // MODE SOCRATIQUE (si l'utilisateur veut être questionné / challengé)
+  // MODE SOCRATIQUE
   if (nextStyle === 'socratique') {
     return {
       nextStyle,
       text:
-        `Très bien ${name}, passons en méthode socratique pour aiguiser ta réflexion sur « ${prompt.slice(0, 60)} » :\n\n` +
-        `Avant de te livrer toute la réponse, posons deux questions décisives :\n` +
-        `• Quel est l'élément exact que tu supposes vrai aujourd'hui, mais que tu n'as pas encore vérifié concrètement ?\n` +
-        `• Si tu n'avais droit qu'à une seule action de 15 minutes pour prouver ton hypothèse, laquelle choisirais-tu ?\n\n` +
-        `Réponds-moi librement, et je construirai la suite de la leçon à partir de ta réponse.`,
+        `Avant de trancher, qu’est-ce qui te paraît le plus flou dans ce que tu veux obtenir, et quelle toute petite étape de 10 minutes te permettrait déjà de vérifier ta piste ?`,
     };
   }
 
@@ -292,40 +247,39 @@ export function buildProfessorResponse(prompt: string, ctx: ProfessorEngineConte
     return {
       nextStyle,
       text:
-        `C'est parti ${name} ! Explorons « ${prompt.slice(0, 60)} » sous un angle ludique et imagé :\n\n` +
-        `Imagine ton sujet comme un plateau de jeu où chaque obstacle est une énigme qui cache une règle secrète. En comprenant le *pourquoi* derrière la mécanique — plutôt que d'appliquer une recette figée — tu gagnes la capacité d'improviser dans n'importe quelle situation.\n\n` +
-        `Tu veux qu'on transforme ce sujet en mini-défi pratique, en quiz interactif, ou en explication encore plus poussée ?`,
+        `Vois-le comme une règle de jeu à débloquer : tant que tu gardes l’étape simple et visible, ton cerveau joue volontiers le coup suivant. Tu veux qu’on transforme ça en mini-défi ?`,
     };
   }
 
-  // POSTURE PAR DÉFAUT : PROFESSEUR DÉTAILLÉ & PÉDAGOGUE (prose continue, jamais de plan en 3 étapes)
-  if (isFollowUpNumber && prevTopic) {
-    return {
-      nextStyle: 'professeur',
-      text:
-        `Très bonne question de suivi, ${name}. Reprenons notre fil sur « ${prevTopic.slice(0, 50)} » pour entrer dans le détail mécanique.\n\n` +
-        `Lorsque l'on observe ce phénomène de près, on remarque qu'il ne s'agit pas d'un simple réglage superficiel, mais d'une véritable relation de cause à effet. Chaque choix que vous faites modifie la charge cognitive, la lisibilité et l'engagement de la personne en face de vous. En formulant d'abord clairement votre intention, puis en l'appuyant sur un fait concret et vérifiable, vous supprimez l'ambiguïté qui freine l'action.\n\n` +
-        `Prenez garde toutefois à une erreur fréquente : vouloir tout optimiser simultanément. Concentrez votre attention sur un seul levier à la fois, observez ce qui change réellement sur le terrain, et conservez uniquement ce qui apporte de la clarté. Dans quelle direction souhaitez-vous orienter la suite de notre échange, ${name} ?`,
-    };
-  }
-
+  // RÉVISION / APPRENTISSAGE
   if (lower.includes('médecine') || lower.includes('révis') || lower.includes('cours') || lower.includes('apprendre') || lower.includes('mémoriser')) {
     return {
       nextStyle: 'professeur',
       text:
-        `${langPack.hello} ${name}. Permettez-moi de vous expliquer d'abord *pourquoi* notre mémoire résiste parfois aux révisions classiques, avant de voir comment la débloquer durablement.\n\n` +
-        `Relire passivement un cours crée ce que les chercheurs en sciences cognitives appellent *l'illusion de compétence* : vos yeux reconnaissent les mots sur la page, donc votre cerveau croit savoir, alors qu'il n'a pas encore reconstruit le chemin neuronal pour retrouver l'information par lui-même. À l'inverse, l'effort actif de restitution — fermer votre support et tenter d'expliquer le mécanisme à voix haute avec vos propres mots — oblige vos synapses à se consolider.\n\n` +
-        `De plus, démarrer par une micro-tâche très accessible lève la barrière émotionnelle de l'effort, tandis que des pauses courtes sans écran laissent à l'hippocampe le temps de consolider ce que vous venez d'étudier. Sur quelle notion précise souhaitez-vous que nous approfondissions ou construisions un exercice ensemble, ${name} ?`,
+        `Je te propose de fermer ton support et d’écrire de mémoire les trois idées clés, car grâce à la **récupération active**, ton cerveau consolide vraiment le chemin neuronal au lieu de simplement reconnaître la page.\n\nSi tu veux, j’ouvre un espace de concentration à côté pour caler un court créneau.`,
     };
   }
 
+  // ADAPTATIF NATUREL (aucune répétition de la requête, aucun schéma figé)
+  const variant = prompt.trim().length % 3;
+  if (variant === 0) {
+    return {
+      nextStyle: 'professeur',
+      text:
+        `Je te propose d’aller droit au point le plus concret : isoler une seule priorité et lui fixer une durée courte. Grâce à la **loi de Parkinson**, borner le temps aide naturellement à rester concentré sans s’éparpiller.\n\nDis-moi si tu veux creuser un point précis ou passer à l’action dans un espace dédié.`,
+    };
+  }
+  if (variant === 1) {
+    return {
+      nextStyle: 'professeur',
+      text:
+        `Pour avancer sans t’alourdir, le mieux est de réduire l’action de départ à quelque chose de très simple : c’est grâce à la **règle des deux minutes** qu’on casse l’inertie au début.\n\nTu veux qu’on détaille ça ou qu’on passe directement à la suite ?`,
+    };
+  }
   return {
     nextStyle: 'professeur',
     text:
-      `${langPack.hello} ${name}. Prenons le temps d'examiner « ${prompt.slice(0, 75)} » avec rigueur et pédagogie, comme dans un cours approfondi.\n\n` +
-      `Derrière toute situation qui semble complexe — qu'il s'agisse de votre activité (${userProfile}), d'un projet créatif ou d'une question technique — se cache une distinction fondamentale entre *l'intention* (ce que l'on espère obtenir) et *le mécanisme réel* (ce qui déclenche concrètement le résultat). Lorsque l'on comprend cette mécanique intime plutôt que d'appliquer une recette figée, chaque décision devient beaucoup plus juste et on cesse de disperser son énergie sur des détails secondaires.\n\n` +
-      `Concrètement, observez comment une seule variable influence l'ensemble du système : posez un socle clair, mettez une hypothèse précise à l'épreuve du réel à petite échelle, puis analysez objectivement la réaction obtenue. C'est cette démarche d'analyse et de compréhension profonde qui vous rend pleinement autonome.\n\n` +
-      `Nous pouvons poursuivre cette discussion comme vous le souhaitez, ${name} : demandez-moi d'approfondir une notion précise, d'adapter mon style (par exemple pour imaginer des idées de jeu, un quiz ou une explication plus courte), ou de passer directement à la création d'une vidéo 9:16 ou d'un site interactif.`,
+      `On peut rendre ça beaucoup plus fluide en découpant ce qui te préoccupe en une seule petite étape visible. Grâce au **découpage cognitif**, ton attention respire et tu gardes une vue claire sur ce qui compte vraiment.\n\nQuel angle préfères-tu approfondir, ${name} ?`,
   };
 }
 
@@ -381,7 +335,7 @@ export async function executeInternalPhotoTextSkill(
           color: '#ffffff',
           gradientEnabled: false,
           gradientStart: '#38bdf8',
-          gradientEnd: '#a855f7',
+          gradientEnd: '#2aa5b0',
           strokeEnabled: true,
           strokeColor: '#020617',
           strokeWidth: 3,

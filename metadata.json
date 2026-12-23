@@ -1,6 +1,6 @@
 {
   "name": "Bea Labo Dev IA",
-  "description": "Plateforme IA créative pour la conception de sites web, génération vidéo Wan 2.1, voix F5-TTS, avatars parlants et découpage de scènes en montage.",
+  "description": "Andrea vous fait passer à l'action grâce à des méthodes comportementales prouvées, accompagne la création de visuels et de vidéos, structure vos idées et s'adapte à votre rythme.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -24,7 +24,8 @@ export type MontageTemplateCategory =
   | 'retro_vintage'
   | 'beat_sync'
   | 'collages_split'
-  | 'thematiques';
+  | 'thematiques'
+  | 'styles_animation';
 
 export type TemplateVisualArchetype =
   | 'photo_sequence'
@@ -93,10 +94,23 @@ export type TemplateVisualArchetype =
   | 'liquid_morph_ultra'
   | 'product_hero_360_ultra'
   | 'hook_3sec_viral_ultra'
+  | 'anim_pixel_art'
+  | 'anim_gravure_bois'
+  | 'anim_vitrail'
+  | 'anim_origami'
+  | 'anim_ligne_claire'
+  | 'anim_craie_tableau'
+  | 'anim_mosaique_romaine'
+  | 'anim_film_noir'
+  | 'anim_encre_sumie'
+  | 'anim_retrowave'
+  | 'anim_blocs_jouet'
+  | 'anim_feutrine_brodee'
   | 'custom_ai_visual';
 
 export const MONTAGE_TEMPLATE_CATEGORIES: Array<{ id: MontageTemplateCategory | 'all' | 'ultra_exclusif'; label: string }> = [
-  { id: 'all', label: 'Tous (66)' },
+  { id: 'all', label: 'Tous (78)' },
+  { id: 'styles_animation', label: 'Styles d’animation (12)' },
   { id: 'ultra_exclusif', label: 'Exclusifs Ultra (10)' },
   { id: 'photo_dumps', label: 'Diaporamas & Dumps' },
   { id: 'retro_vintage', label: 'Rétro & Pellicule' },
@@ -450,7 +464,7 @@ export const CHAT_MONTAGE_TEMPLATES: ChatMontageTemplate[] = [
     lumetriPresetId: 'neon_mmv',
     motionStyle: 'Scanlines VHS + aberration RVB',
     defaultMusicId: 'mus_4',
-    accentColor: '#c084fc',
+    accentColor: '#60A5FA',
     secondaryColor: '#22d3ee',
     autoPromptTemplate: 'Crée un VHS Montage avec look cassette analogique, couleurs saturées et scanlines',
   },
@@ -528,7 +542,7 @@ export const CHAT_MONTAGE_TEMPLATES: ChatMontageTemplate[] = [
     lumetriPresetId: 'cinema_teal_orange',
     motionStyle: 'Coupes calées sur les beats',
     defaultMusicId: 'mus_6',
-    accentColor: '#8b5cf6',
+    accentColor: '#2563EB',
     secondaryColor: '#38bdf8',
     autoPromptTemplate: 'Cale mes images et clips sur la musique avec le modèle Beat Sync',
   },
@@ -1411,6 +1425,248 @@ export const CHAT_MONTAGE_TEMPLATES: ChatMontageTemplate[] = [
     secondaryColor: '#38bdf8',
     autoPromptTemplate: 'Construis une accroche irrésistible dès 0–3s avec Hook Viral 3 Secondes',
   },
+
+  // 8. Styles d'animation illustrés (67-78)
+  {
+    id: 'anim_pixel_art',
+    number: 67,
+    planTier: 'pro',
+    category: 'styles_animation',
+    visualArchetype: 'anim_pixel_art',
+    name: 'Pixel art rétro',
+    tagline: 'Rendu 16 bits chaleureux aux pixels nets, inspiré des jeux classiques.',
+    biasLabel: 'Nostalgie ludique',
+    biasExplanation: 'Le grain pixelisé attire immédiatement le regard et donne un ton mémorable.',
+    aspectRatio: '9:16',
+    defaultDurationPerClip: 2.0,
+    transitionPattern: ['cut', 'push', 'white_flash'],
+    lumetriPresetId: 'vintage_pellicule',
+    motionStyle: 'Animation 16 bits image par image',
+    defaultMusicId: 'mus_2',
+    accentColor: '#d97706',
+    secondaryColor: '#38bdf8',
+    autoPromptTemplate: 'Transforme ma vidéo dans le style d’animation Pixel art rétro 16 bits',
+  },
+  {
+    id: 'anim_gravure_bois',
+    number: 68,
+    planTier: 'pro',
+    category: 'styles_animation',
+    visualArchetype: 'anim_gravure_bois',
+    name: 'Gravure sur bois',
+    tagline: 'Traits noirs sculptés et hachures artisanales sur papier parchemin.',
+    biasLabel: 'Signature éditoriale',
+    biasExplanation: 'Le contraste encré crée une forte identité visuelle qui se démarque dans un fil.',
+    aspectRatio: '9:16',
+    defaultDurationPerClip: 2.2,
+    transitionPattern: ['fade', 'masking', 'fade'],
+    lumetriPresetId: 'vintage_pellicule',
+    motionStyle: 'Hachures vivantes façon estampe',
+    defaultMusicId: 'mus_4',
+    accentColor: '#92400e',
+    secondaryColor: '#d6d3d1',
+    autoPromptTemplate: 'Applique le style d’animation Gravure sur bois avec traits encrés et parchemin',
+  },
+  {
+    id: 'anim_vitrail',
+    number: 69,
+    planTier: 'ultra',
+    category: 'styles_animation',
+    visualArchetype: 'anim_vitrail',
+    name: 'Vitrail lumineux',
+    tagline: 'Panneaux de verre coloré sertis de plomb et traversés de lumière chaude.',
+    biasLabel: 'Éclat lumineux',
+    biasExplanation: 'La transparence des couleurs saturées capte l’attention dès la première image.',
+    aspectRatio: '9:16',
+    defaultDurationPerClip: 2.4,
+    transitionPattern: ['fade', 'zoom_in', 'fade'],
+    lumetriPresetId: 'cinema_teal_orange',
+    motionStyle: 'Éclats de lumière à travers le vitrail',
+    defaultMusicId: 'mus_4',
+    accentColor: '#0284c7',
+    secondaryColor: '#f59e0b',
+    autoPromptTemplate: 'Recrée ma scène dans le style d’animation Vitrail lumineux rétroéclairé',
+  },
+  {
+    id: 'anim_origami',
+    number: 70,
+    planTier: 'ultra',
+    category: 'styles_animation',
+    visualArchetype: 'anim_origami',
+    name: 'Origami plié',
+    tagline: 'Décors et personnages en papier cartonné plié avec ombres naturelles.',
+    biasLabel: 'Relief tactile',
+    biasExplanation: 'Les plis géométriques donnent une sensation de maquette réelle très attachante.',
+    aspectRatio: '9:16',
+    defaultDurationPerClip: 2.1,
+    transitionPattern: ['masking', 'slide', 'zoom_out'],
+    lumetriPresetId: 'studio_propre',
+    motionStyle: 'Pliages et dépliages stop-motion',
+    defaultMusicId: 'mus_5',
+    accentColor: '#94a3b8',
+    secondaryColor: '#ef4444',
+    autoPromptTemplate: 'Anime ma vidéo dans le style Origami plié en maquette papier',
+  },
+  {
+    id: 'anim_ligne_claire',
+    number: 71,
+    planTier: 'pro',
+    category: 'styles_animation',
+    visualArchetype: 'anim_ligne_claire',
+    name: 'BD ligne claire',
+    tagline: 'Contour noir net et aplats de couleurs propres façon bande dessinée.',
+    biasLabel: 'Lisibilité immédiate',
+    biasExplanation: 'Chaque scène reste ultra claire et expressive même regardée sans le son.',
+    aspectRatio: '9:16',
+    defaultDurationPerClip: 2.0,
+    transitionPattern: ['slide', 'push', 'cut'],
+    lumetriPresetId: 'studio_propre',
+    motionStyle: 'Cases de BD animées en douceur',
+    defaultMusicId: 'mus_1',
+    accentColor: '#3b82f6',
+    secondaryColor: '#f59e0b',
+    autoPromptTemplate: 'Adapte ma vidéo en animation BD ligne claire aux couleurs nettes',
+  },
+  {
+    id: 'anim_craie_tableau',
+    number: 72,
+    planTier: 'pro',
+    category: 'styles_animation',
+    visualArchetype: 'anim_craie_tableau',
+    name: 'Craie tableau noir',
+    tagline: 'Dessin pastel tracé à la main sur ardoise mate avec légère poussière.',
+    biasLabel: 'Pédagogie chaleureuse',
+    biasExplanation: 'Le format tableau aide à retenir une explication étape par étape.',
+    aspectRatio: '9:16',
+    defaultDurationPerClip: 2.2,
+    transitionPattern: ['fade', 'masking', 'slide'],
+    lumetriPresetId: 'studio_propre',
+    motionStyle: 'Tracé craie progressif animé',
+    defaultMusicId: 'mus_5',
+    accentColor: '#f472b6',
+    secondaryColor: '#7dd3fc',
+    autoPromptTemplate: 'Illustre ma vidéo dans le style Craie sur tableau noir dessiné à la main',
+  },
+  {
+    id: 'anim_mosaique_romaine',
+    number: 73,
+    planTier: 'pro',
+    category: 'styles_animation',
+    visualArchetype: 'anim_mosaique_romaine',
+    name: 'Mosaïque romaine',
+    tagline: 'Scène composée de petites tesselles de pierre ocre, cobalt et dorées.',
+    biasLabel: 'Texture artisanale',
+    biasExplanation: 'Le découpage en carreaux transforme un récit simple en fresque mémorable.',
+    aspectRatio: '9:16',
+    defaultDurationPerClip: 2.3,
+    transitionPattern: ['fade', 'zoom_out', 'fade'],
+    lumetriPresetId: 'vintage_pellicule',
+    motionStyle: 'Assemblage progressif de tesselles',
+    defaultMusicId: 'mus_4',
+    accentColor: '#b45309',
+    secondaryColor: '#2563eb',
+    autoPromptTemplate: 'Rends ma vidéo dans le style d’animation Mosaïque romaine en tesselles',
+  },
+  {
+    id: 'anim_film_noir',
+    number: 74,
+    planTier: 'pro',
+    category: 'styles_animation',
+    visualArchetype: 'anim_film_noir',
+    name: 'Film noir',
+    tagline: 'Noir et blanc très contrasté avec rayons lumineux de stores vénitiens.',
+    biasLabel: 'Tension dramatique',
+    biasExplanation: 'Le jeu d’ombres concentré sur le sujet installe un suspense immédiat.',
+    aspectRatio: '9:16',
+    defaultDurationPerClip: 2.4,
+    transitionPattern: ['fade', 'white_flash', 'fade'],
+    lumetriPresetId: 'vintage_pellicule',
+    motionStyle: 'Clair-obscur cinématographique',
+    defaultMusicId: 'mus_4',
+    accentColor: '#e5e7eb',
+    secondaryColor: '#52525b',
+    autoPromptTemplate: 'Donne à ma vidéo le style d’animation Film noir en clair-obscur',
+  },
+  {
+    id: 'anim_encre_sumie',
+    number: 75,
+    planTier: 'pro',
+    category: 'styles_animation',
+    visualArchetype: 'anim_encre_sumie',
+    name: 'Encre sumi-e',
+    tagline: 'Lavis minimaliste à l’encre noire sur papier de riz et sceau rouge.',
+    biasLabel: 'Calme expressif',
+    biasExplanation: 'L’espace vide autour du geste renforce l’attention sur l’idée essentielle.',
+    aspectRatio: '9:16',
+    defaultDurationPerClip: 2.5,
+    transitionPattern: ['fade', 'masking', 'fade'],
+    lumetriPresetId: 'vintage_pellicule',
+    motionStyle: 'Coup de pinceau fluide à l’encre',
+    defaultMusicId: 'mus_1',
+    accentColor: '#b91c1c',
+    secondaryColor: '#78716c',
+    autoPromptTemplate: 'Anime ma scène dans le style Encre de Chine sumi-e sur papier de riz',
+  },
+  {
+    id: 'anim_retrowave',
+    number: 76,
+    planTier: 'ultra',
+    category: 'styles_animation',
+    visualArchetype: 'anim_retrowave',
+    name: 'Rétrowave 80s',
+    tagline: 'Soleil couchant rayé, grille cyan en perspective et contours magenta.',
+    biasLabel: 'Énergie synthé',
+    biasExplanation: 'Les néons chauds et froids rythment fortement les vidéos musicales ou tech.',
+    aspectRatio: '9:16',
+    defaultDurationPerClip: 1.5,
+    transitionPattern: ['whip_pan', 'zoom_in', 'white_flash'],
+    lumetriPresetId: 'neon_mmv',
+    motionStyle: 'Glisse sur grille néon années 80',
+    defaultMusicId: 'mus_6',
+    accentColor: '#ec4899',
+    secondaryColor: '#22d3ee',
+    autoPromptTemplate: 'Passe ma vidéo en style d’animation Rétrowave années 80 avec grille néon',
+  },
+  {
+    id: 'anim_blocs_jouet',
+    number: 77,
+    planTier: 'pro',
+    category: 'styles_animation',
+    visualArchetype: 'anim_blocs_jouet',
+    name: 'Blocs jouet',
+    tagline: 'Univers lumineux de briques imbriquées façon stop-motion enfantin.',
+    biasLabel: 'Capital sympathie',
+    biasExplanation: 'Le rendu jouet rend n’importe quel sujet sérieux simple et plaisant à suivre.',
+    aspectRatio: '9:16',
+    defaultDurationPerClip: 1.8,
+    transitionPattern: ['push', 'cut', 'slide'],
+    lumetriPresetId: 'studio_propre',
+    motionStyle: 'Animation en briques clippées',
+    defaultMusicId: 'mus_2',
+    accentColor: '#eab308',
+    secondaryColor: '#2563eb',
+    autoPromptTemplate: 'Reconstruis ma vidéo dans le style d’animation Blocs jouet en briques',
+  },
+  {
+    id: 'anim_feutrine_brodee',
+    number: 78,
+    planTier: 'pro',
+    category: 'styles_animation',
+    visualArchetype: 'anim_feutrine_brodee',
+    name: 'Feutrine brodée',
+    tagline: 'Couches de tissu doux assemblées au point de couture apparent.',
+    biasLabel: 'Chaleur artisanale',
+    biasExplanation: 'La texture cousue main rassure et invite à regarder la vidéo jusqu’au bout.',
+    aspectRatio: '9:16',
+    defaultDurationPerClip: 2.3,
+    transitionPattern: ['fade', 'slide', 'fade'],
+    lumetriPresetId: 'vintage_pellicule',
+    motionStyle: 'Stop-motion textile tout en douceur',
+    defaultMusicId: 'mus_5',
+    accentColor: '#d45f4c',
+    secondaryColor: '#6c9a75',
+    autoPromptTemplate: 'Crée une animation dans le style Feutrine brodée aux coutures apparentes',
+  },
 ];
 
 export function findMatchingTemplates(
@@ -1649,7 +1905,7 @@ function buildTimedAudioTrackClips(
   template?: ChatMontageTemplate | null,
   naturalRange?: { start: number; end: number }
 ): AudioTrackClip[] {
-  const palette = ['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b'];
+  const palette = ['#3b82f6', '#2563EB', '#06b6d4', '#10b981', '#f59e0b'];
   if (audioCues.length > 0) {
     return audioCues.map((cue, idx) => {
       const url =
@@ -1829,7 +2085,7 @@ export async function assembleDraggedFilesVideo(
         x: 50,
         y: 18,
         fontSize: 21,
-        color: '#fde047',
+        color: '#60A5FA',
         isBold: true,
         highlightColor: 'rgba(15, 23, 42, 0.78)',
         startTime: 0,
@@ -1857,7 +2113,7 @@ export async function assembleDraggedFilesVideo(
     prompt: input.prompt || `Montage ordonné (${scenes.length} clips)`,
     aspectRatio,
     duration: totalDuration,
-    providerUsed: 'Client Synthesis Fallback',
+    providerUsed: 'Studio Vidéo Andrea',
     hookText,
     subtitles: cues,
     srtContent,
@@ -1879,7 +2135,7 @@ export async function assembleDraggedFilesVideo(
 }
 
 /**
- * Crée une vidéo complète DE ZÉRO en s'appuyant sur Z-Image-Turbo pour générer 3 visuels HD distincts
+ * Crée une vidéo complète DE ZÉRO en générant 3 visuels HD distincts
  * selon la requête et le biais comportemental choisi, puis compose transitions + effets + audio.
  */
 export async function createVideoFromScratchWithZImage(
@@ -1908,7 +2164,7 @@ export async function createVideoFromScratchWithZImage(
     `Memorable finale reveal for: ${topic}. Inspiring futuristic atmosphere, sharp focus, studio color grading`,
   ];
 
-  onProgress?.('Z-Image-Turbo génère les 3 scènes visuelles sur mesure...');
+  onProgress?.('Andrea génère les 3 scènes visuelles sur mesure...');
   const generatedFrames = await Promise.all(
     beatPrompts.map((bp, idx) =>
       generateImageZImageTurbo(bp).catch(() => ({
@@ -1945,8 +2201,8 @@ export async function createVideoFromScratchWithZImage(
       thumbnailUrl: res.imageUrl || '',
       mediaUrl: res.imageUrl || undefined,
       mediaType: 'image',
-      description: idx === 0 ? 'Accroche Z-Image' : idx === 1 ? 'Développement visuel' : 'Révélation finale',
-      cameraMovement: input.template?.motionStyle || 'Dolly In Z-Image',
+      description: idx === 0 ? 'Accroche visuelle' : idx === 1 ? 'Développement visuel' : 'Révélation finale',
+      cameraMovement: input.template?.motionStyle || 'Travelling Avant Fluide',
       colorGrade: biasUsed,
       transitionToNext: transPreset || transitions[idx % transitions.length],
       transitionDuration: 0.7,
@@ -1982,7 +2238,7 @@ export async function createVideoFromScratchWithZImage(
     parsed.detectedAudioRange
   );
 
-  onProgress?.('Assemblage cinématique Z-Image + effets & transitions...');
+  onProgress?.('Assemblage cinématique + effets & transitions...');
   const videoUrl = await exportCompositedMontageVideo({
     scenes,
     aspectRatio,
@@ -1992,7 +2248,7 @@ export async function createVideoFromScratchWithZImage(
         x: 50,
         y: 17,
         fontSize: 22,
-        color: '#fde047',
+        color: '#60A5FA',
         isBold: true,
         highlightColor: 'rgba(11, 18, 43, 0.82)',
         startTime: 0,
@@ -2023,7 +2279,7 @@ export async function createVideoFromScratchWithZImage(
     prompt: topic,
     aspectRatio,
     duration: totalDuration,
-    providerUsed: 'Wan 2.1 (HF Space)',
+    providerUsed: 'Moteur Vidéo Andrea',
     hookText,
     subtitles: subRes.cues,
     srtContent: subRes.srtContent,
@@ -2033,7 +2289,7 @@ export async function createVideoFromScratchWithZImage(
     createdAt: Date.now(),
   };
 
-  const summaryText = `Vidéo créée **de zéro avec Z-Image-Turbo** (${totalDuration}s · ${aspectRatio}) sur le thème « ${topic.slice(
+  const summaryText = `Vidéo créée **de zéro par Andrea** (${totalDuration}s · ${aspectRatio}) sur le thème « ${topic.slice(
     0,
     70
   )} » avec le levier **${biasUsed}**${
@@ -2060,7 +2316,7 @@ export async function buildInteractiveAnimatedVisual(
     BEHAVIORAL_BIAS_OPTIONS.find((b) => b.id === options?.biasId) || BEHAVIORAL_BIAS_OPTIONS[1];
   const topic = prompt.trim() || 'Présentation visuelle interactive';
 
-  onProgress?.('Z-Image-Turbo compose le visuel HD et ses points d’attention animés...');
+  onProgress?.('Andrea compose le visuel HD et ses points d’attention animés...');
   let backdropUrl = options?.customImageUrl || '';
   if (!backdropUrl) {
     const imgRes = await generateImageZImageTurbo(

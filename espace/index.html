@@ -1,0 +1,1448 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Andrea — Mon Espace</title>
+  <meta name="description" content="Andrea vous fait passer à l'action grâce à des méthodes comportementales prouvées, accompagne la création de visuels et de vidéos, structure vos idées et s'adapte à votre rythme." />
+  <link rel="icon" type="image/svg+xml" href="../public/logo_andrea.svg" />
+  <style>
+    :root {
+      --bg: #07080A;
+      --surface: #0D0F12;
+      --surface-soft: #13161B;
+      --text: #F2F3F5;
+      --text-sec: #969CA6;
+      --border: #20242C;
+      --accent: #7FA7E0;
+      --cta-bg: #F2F3F5;
+      --cta-hover: #FFFFFF;
+      --cta-text: #07080A;
+      --danger: #F2F3F5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; }
+    .brand img { width: 30px; height: 30px; object-fit: contain; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .chip-btn {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .layout {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+    aside.sidebar {
+      width: 220px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { background: var(--surface-soft); }
+    .nav-btn.active {
+      background: var(--cta-bg);
+      color: var(--cta-text);
+    }
+    .workspace-split {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      gap: 14px;
+      padding: 16px 18px 24px 18px;
+      overflow: hidden;
+    }
+    main {
+      flex: 1;
+      min-width: 0;
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    .workspace-split.has-panel main#viewDiscussion {
+      max-width: none;
+      flex: 0 0 44%;
+    }
+    aside.canvas-panel {
+      flex: 1;
+      min-width: 0;
+      width: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    aside.canvas-panel.fullscreen {
+      position: fixed;
+      inset: 60px 14px 14px 14px;
+      z-index: 40;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    }
+    .canvas-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .offer-btn {
+      margin-top: 10px;
+      border: none;
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .greeting { font-size: 22px; font-weight: 800; margin: 0; }
+    .greeting-sub { margin: 4px 0 0 0; font-size: 13px; color: var(--text-sec); }
+    .mode-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .mode-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-btn.active { background: var(--cta-bg); color: var(--cta-text); border-color: var(--cta-bg); }
+    .feed {
+      flex: 1;
+      min-height: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    .msg {
+      max-width: 86%;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user { align-self: flex-end; background: var(--cta-bg); color: var(--cta-text); font-weight: 600; }
+    .msg.assistant { align-self: flex-start; background: var(--surface-soft); color: var(--text); }
+    .msg.error { align-self: flex-start; background: var(--surface-soft); color: var(--danger); border: 1px solid var(--danger); }
+    .generated-img { display: block; margin-top: 10px; max-width: 100%; width: 340px; border-radius: 14px; border: 1px solid var(--border); }
+    .video-preview { display: block; margin-top: 10px; max-width: 100%; width: 300px; border-radius: 14px; border: 1px solid var(--border); background: #000; }
+    .sources-wrap {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sources-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-sec);
+    }
+    .sources-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .source-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+      padding: 5px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      text-decoration: none;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .source-link:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .source-site {
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .source-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 240px;
+    }
+    .options-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    select, .goal-input {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+    }
+    .goal-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
+    }
+    .goal-input { flex: 1; min-width: 220px; }
+    .composer {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 10px;
+    }
+    .composer-tools {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tool-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .attached-note {
+      font-size: 12px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 4px;
+    }
+    textarea {
+      flex: 1;
+      resize: none;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      padding: 6px 8px;
+      max-height: 160px;
+    }
+    .send-btn, .acc-btn-primary {
+      border: none;
+      background: var(--cta-bg);
+      color: var(--cta-text);
+      font-weight: 800;
+      font-size: 13px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .send-btn:hover, .acc-btn-primary:hover { background: var(--cta-hover); }
+    .acc-btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    /* Composants animés réutilisables : Accompagnement */
+    @keyframes accFadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes accPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+      100% { transform: scale(1); }
+    }
+    .acc-head { margin-bottom: 14px; }
+    .acc-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .acc-title { margin: 0; font-size: 22px; font-weight: 800; }
+    .acc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .acc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      animation: accFadeUp 0.35s ease both;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .acc-card-message_action, .acc-card-emploi_du_temps { grid-column: 1 / -1; }
+    .acc-card-title { margin: 0; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
+    .acc-text { margin: 0; font-size: 14px; line-height: 1.5; }
+    .acc-muted { margin: 0; font-size: 12px; color: var(--text-sec); }
+    .acc-streak-row { display: flex; align-items: baseline; gap: 8px; }
+    .acc-streak-num { font-size: 38px; font-weight: 900; line-height: 1; }
+    .acc-streak-unit { font-size: 13px; color: var(--text-sec); font-weight: 700; }
+    .acc-streak-dots { display: flex; gap: 6px; }
+    .acc-dot { flex: 1; height: 10px; border-radius: 99px; background: var(--surface-soft); transition: background 0.3s ease; }
+    .acc-dot.active { background: var(--accent); }
+    .acc-progress-track { width: 100%; height: 10px; border-radius: 99px; background: var(--surface-soft); overflow: hidden; }
+    .acc-progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.35s ease; }
+    .acc-timer-display { font-size: 38px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .acc-timer-controls { display: flex; gap: 8px; }
+    .acc-steps { display: flex; flex-direction: column; gap: 8px; }
+    .acc-step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      width: 100%;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .acc-step-first { border-color: var(--accent); }
+    .acc-step-done { opacity: 0.72; }
+    .acc-step-done strong { text-decoration: line-through; }
+    .acc-step-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .acc-step-text { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+    .acc-step-text small { font-size: 11px; color: var(--accent); font-weight: 700; }
+    .acc-timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .acc-slot { padding: 12px; border-radius: 12px; background: var(--surface-soft); border: 1px solid var(--border); }
+    .acc-slot-day { font-size: 11px; font-weight: 800; color: var(--accent); }
+    .acc-slot-action { font-size: 13px; font-weight: 600; margin-top: 4px; }
+    .acc-card-explication_methodes, .acc-card-intention_si_alors, .acc-card-tracker_semaine, .acc-card-journal_rapide { grid-column: 1 / -1; }
+    .acc-field { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .acc-field-label { font-size: 12px; font-weight: 700; color: var(--text); }
+    .acc-field-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .acc-field-input:focus { outline: none; border-color: var(--accent); }
+    .acc-week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+    .acc-week-cell {
+      padding: 10px 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-sec);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .acc-week-cell.active { border-color: var(--accent); color: var(--text); }
+    .acc-week-mark {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+    .acc-week-cell.active .acc-week-mark { background: var(--accent); border-color: var(--accent); color: #07080A; }
+    .acc-celebrate { animation: accPulse 0.4s ease; }
+
+    .hidden { display: none !important; }
+    canvas#cineticCanvas { display: none; }
+
+    @media (max-width: 820px) {
+      .layout { flex-direction: column; }
+      aside.sidebar { width: 100%; flex-direction: row; border-right: none; border-bottom: 1px solid var(--border); }
+      .workspace-split { flex-direction: column; overflow-y: auto; }
+      .workspace-split.has-panel main#viewDiscussion { flex: none; }
+      .nav-btn { text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="../public/logo_andrea.svg" alt="Andrea" />
+      <span>Andrea</span>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="chip-btn" id="voiceToggleBtn" aria-pressed="false">Voix : Off</button>
+      <button type="button" class="chip-btn" id="logoutBtn">Déconnexion</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Barre latérale : Accompagnement placé juste en dessous de Discussion -->
+    <aside class="sidebar" aria-label="Navigation principale">
+      <button type="button" class="nav-btn active" id="navDiscussion">Discussion</button>
+      <button type="button" class="nav-btn" id="navAccompagnement">Accompagnement</button>
+    </aside>
+
+    <div class="workspace-split" id="workspaceSplit">
+      <!-- VUE DISCUSSION -->
+      <main id="viewDiscussion">
+        <div>
+          <h1 class="greeting" id="greetingTitle">Bienvenue</h1>
+          <p class="greeting-sub">Passez à l’action grâce à des méthodes prouvées, créez des visuels et vidéos ou structurez vos idées.</p>
+        </div>
+
+        <div class="mode-bar" role="tablist">
+          <button type="button" class="mode-btn active" data-mode="chat">Conversation</button>
+          <button type="button" class="mode-btn" data-mode="search">Recherche</button>
+          <button type="button" class="mode-btn" data-mode="image">Image</button>
+          <button type="button" class="mode-btn" data-mode="video">Vidéo</button>
+        </div>
+
+        <div class="options-row hidden" id="imageOptions">
+          <select id="imageSize">
+            <option value="1024x1024">Format carré (1:1)</option>
+            <option value="768x1344">Format vertical (9:16)</option>
+            <option value="1344x768">Format paysage (16:9)</option>
+          </select>
+          <select id="imageStyle">
+            <option value="moderne">Style moderne</option>
+            <option value="illustration épurée claire">Illustration épurée</option>
+            <option value="cinématique sombre">Cinématique</option>
+          </select>
+        </div>
+
+        <div class="options-row hidden" id="videoOptions">
+          <select id="videoTemplate"></select>
+          <select id="videoRatio">
+            <option value="9:16">Vertical (9:16)</option>
+            <option value="16:9">Paysage (16:9)</option>
+            <option value="1:1">Carré (1:1)</option>
+          </select>
+        </div>
+
+        <section class="feed" id="feed" aria-live="polite"></section>
+
+        <div id="attachedImageBar" class="attached-note hidden">
+          <span id="attachedImageName">Image jointe</span>
+          <button type="button" class="chip-btn" id="removeAttachedImageBtn">Retirer</button>
+        </div>
+
+        <form class="composer" id="composerForm">
+          <div class="composer-tools">
+            <input type="file" id="imageAttachInput" accept="image/*" class="hidden" />
+            <button type="button" class="tool-btn" id="attachImageBtn" title="Joindre une image">Image</button>
+            <button type="button" class="tool-btn" id="micBtn" title="Parler à Andrea">Micro</button>
+          </div>
+          <textarea id="promptInput" rows="2" placeholder="Écrivez ou parlez à Andrea…"></textarea>
+          <button type="submit" class="send-btn" id="sendBtn">Envoyer</button>
+        </form>
+        <canvas id="cineticCanvas"></canvas>
+      </main>
+
+      <!-- PANNEAU ACCOMPAGNEMENT (accessible sous Discussion et en vue partagée) -->
+      <aside id="viewAccompagnement" class="canvas-panel hidden" aria-label="Espace Accompagnement">
+        <div class="canvas-head">
+          <div>
+            <div style="font-weight:800;font-size:15px;">Espace Accompagnement</div>
+            <div class="greeting-sub" style="margin-top:2px;">Personnalisez votre programme et cochez vos étapes.</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="chip-btn" id="expandCoachBtn">Agrandir</button>
+            <button type="button" class="chip-btn" id="closeCoachBtn">Fermer</button>
+          </div>
+        </div>
+
+        <form class="goal-form" id="goalForm">
+          <input class="goal-input" id="goalInput" type="text" maxlength="400" placeholder="Décrivez librement votre objectif ou blocage…" required />
+          <button type="submit" class="send-btn" id="goalSubmitBtn">Créer mon espace</button>
+          <button type="button" class="acc-btn-secondary hidden" id="adaptGoalBtn">Adapter</button>
+        </form>
+
+        <div id="accompagnementRoot"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../config/public.js"></script>
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+    import { CINETIC_V3_TEMPLATES, rendreVideoCinetic } from '../cerveau/cinetic/templates.js';
+    import { chargerRessourcesEnParallele } from '../cerveau/chargeur-morceaux.js';
+    import { rendreInterfaceAccompagnement } from '../cerveau/composants-accompagnement.js';
+    import {
+      genererPlanVideoLocal,
+      genererVisuelLocal,
+    } from '../cerveau/local-ai.js';
+
+    const cfg = window.ANDREA_CONFIG || {};
+    const supabase = cfg.SUPABASE_URL && !String(cfg.SUPABASE_URL).includes('VOTRE-PROJET')
+      ? createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY)
+      : null;
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('../cerveau/sw-cache.js').catch(() => {});
+    }
+
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('andrea_theme', 'dark');
+
+    // ========================================================================
+    // 1. DÉTECTION SILENCIEUSE DES CAPACITÉS APPAREIL
+    // ========================================================================
+    function detecterCapacitesAppareil() {
+      const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      const ramGo = Number(navigator.deviceMemory || (mobile ? 4 : 8));
+      const coeurs = Number(navigator.hardwareConcurrency || (mobile ? 4 : 6));
+      const webgpu = Boolean(navigator.gpu);
+      const gpuPuissant = !mobile && webgpu && ramGo >= 12 && coeurs >= 6;
+      return { mobile, ramGo, coeurs, webgpu, gpuPuissant };
+    }
+    const capacitesAppareil = detecterCapacitesAppareil();
+
+    // ========================================================================
+    // 2. SESSION & PROFIL
+    // ========================================================================
+    let session = null;
+    let personnalisation = { displayName: '', profile: 'createur', tone: 'expert', objective: '', language: 'fr' };
+    if (supabase) {
+      const { data: sData } = await supabase.auth.getSession();
+      session = sData?.session || null;
+      if (!session) {
+        window.location.href = '../inscription/index.html';
+      } else {
+        const { data: profil } = await supabase
+          .from('profils')
+          .select('personnalisation')
+          .eq('id', session.user.id)
+          .maybeSingle();
+        if (profil?.personnalisation) {
+          personnalisation = { ...personnalisation, ...profil.personnalisation };
+        }
+      }
+    }
+
+    const displayName = personnalisation.displayName || '';
+    const userLang = personnalisation.language || 'fr';
+    document.getElementById('greetingTitle').textContent = displayName
+      ? `Bonjour ${displayName}`
+      : 'Bienvenue dans votre espace';
+
+    // Appel sécurisé au relais (ne calcule pas la réponse, dirige uniquement)
+    async function appelerRelais(body) {
+      if (!cfg.RELAY_URL || String(cfg.RELAY_URL).includes('VOTRE-SOUS-DOMAINE') || !session) {
+        return null;
+      }
+      const { data: latest } = await supabase.auth.getSession();
+      const token = latest?.session?.access_token;
+      if (!token) return null;
+
+      const resp = await fetch(cfg.RELAY_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+      });
+      if (!resp.ok) return null;
+      return await resp.json().catch(() => null);
+    }
+
+    // ========================================================================
+    // 3. GESTIONNAIRE DE MOTEURS LOCAUX (1 seul gros modèle en mémoire à la fois,
+    //    streaming mot à mot, bascule silencieuse si trop lent)
+    // ========================================================================
+    let actifGrosModeleId = null;
+    let instancePrincipale = null;
+    let instanceEcoute = null;
+    let instanceVoix = null;
+    let voixActive = false; // Andrea ne parle JAMAIS par défaut
+    let imageJointeDataUrl = null;
+
+    const NOMS_INTERNES_EXPORTS = {
+      qwen3_5_2b: 'onnx-community/Qwen3.5-2B-ONNX',
+      qwen3_5_4b: 'onnx-community/Qwen3.5-4B-ONNX',
+      qwen3_5_9b: 'onnx-community/Qwen3.5-9B-Onnx',
+      whisper_base: 'onnx-community/whisper-base',
+      whisper_small: 'onnx-community/whisper-small',
+      kokoro_82m_fr: 'onnx-community/Kokoro-82M-v1.0-ONNX',
+    };
+
+    async function dechargerGrosModele() {
+      if (instancePrincipale) {
+        try {
+          if (typeof instancePrincipale.dispose === 'function') {
+            await instancePrincipale.dispose();
+          }
+        } catch {}
+        instancePrincipale = null;
+        actifGrosModeleId = null;
+      }
+    }
+
+    async function assurerModelePrincipal(modeleId) {
+      if (!capacitesAppareil.webgpu || !modeleId) return null;
+      if (actifGrosModeleId === modeleId && instancePrincipale) {
+        return instancePrincipale;
+      }
+      // Jamais deux gros modèles en même temps en mémoire
+      await dechargerGrosModele();
+      try {
+        const tf = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/+esm');
+        const cible = NOMS_INTERNES_EXPORTS[modeleId];
+        if (!cible) return null;
+        const pipe = await tf.pipeline('text-generation', cible, {
+          device: 'webgpu',
+          dtype: 'q4f16',
+        });
+        instancePrincipale = pipe;
+        actifGrosModeleId = modeleId;
+        return pipe;
+      } catch {
+        return null;
+      }
+    }
+
+    // Préchargement silencieux en arrière-plan dès l'arrivée dans l'espace
+    // Ordre strict : principal d'abord, puis écoute, puis voix. JAMAIS l'image.
+    async function prechargerEnArrierePlan() {
+      if (!session || !supabase) return;
+      try {
+        const planRes = await appelerRelais({
+          action: 'plan_prechargement',
+          capacites: capacitesAppareil,
+        });
+        const priorites = planRes?.preload?.priorites;
+        if (!Array.isArray(priorites) || priorites.length === 0) return;
+
+        const { data: latestSession } = await supabase.auth.getSession();
+        const freshToken = latestSession?.session?.access_token;
+        if (!freshToken) return;
+
+        for (const pack of priorites) {
+          if (!pack?.morceaux?.length) continue;
+          await chargerRessourcesEnParallele({
+            elements: pack.morceaux,
+            relayUrl: cfg.RELAY_URL,
+            token: freshToken,
+            concurrence: 4,
+          }).catch(() => {});
+        }
+      } catch {
+        // Totalement silencieux côté client
+      }
+    }
+
+    // Lancement différé non bloquant dès que l'espace est ouvert
+    window.setTimeout(() => { void prechargerEnArrierePlan(); }, 800);
+
+    function nettoyerSortieTexte(txt) {
+      return String(txt || '')
+        .replace(/<think>[\s\S]*?<\/think>/gi, '')
+        .replace(/\b(qwen[\w.-]*|whisper[\w.-]*|kokoro[\w.-]*|z-image[\w.-]*|onnx|webgpu|cloudflare|github|supabase|groq|hugging\s*face|duckduckgo|bing|wikip[ée]dia|wikipedia|vane|searxng|perplexity)\b/gi, 'Andrea')
+        .trim();
+    }
+
+    function afficherSources(conteneur, sources) {
+      if (!Array.isArray(sources) || sources.length === 0) return;
+      const valides = sources.filter((s) => {
+        try {
+          const u = new URL(String(s?.lien || ''));
+          return u.protocol === 'https:' || u.protocol === 'http:';
+        } catch {
+          return false;
+        }
+      });
+      if (!valides.length) return;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'sources-wrap';
+
+      const title = document.createElement('div');
+      title.className = 'sources-title';
+      title.textContent = 'Sources';
+      wrap.appendChild(title);
+
+      const list = document.createElement('div');
+      list.className = 'sources-list';
+
+      for (const s of valides.slice(0, 5)) {
+        const a = document.createElement('a');
+        a.className = 'source-link';
+        a.href = String(s.lien);
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer nofollow';
+
+        const nomBrut = String(s.nomSite || 'Source').trim();
+        const nomPropre = /wikip[ée]dia|duckduckgo|bing|vane|searxng|perplexity/i.test(nomBrut)
+          ? 'Source web'
+          : nomBrut;
+
+        const siteSpan = document.createElement('span');
+        siteSpan.className = 'source-site';
+        siteSpan.textContent = nomPropre;
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'source-label';
+        labelSpan.textContent = String(s.titre || nomPropre).replace(/\b(wikip[ée]dia|duckduckgo|bing)\b/gi, '').trim() || nomPropre;
+
+        a.appendChild(siteSpan);
+        a.appendChild(labelSpan);
+        list.appendChild(a);
+      }
+
+      wrap.appendChild(list);
+      conteneur.appendChild(wrap);
+    }
+
+    // Génération mot à mot avec réponse courte par défaut et bascule silencieuse
+    async function genererStreamingLocal({
+      message,
+      instructions,
+      history,
+      candidatsModeles,
+      onToken,
+    }) {
+      const promptCourt = `${instructions}\nRéponds de manière concise et naturelle.\n\n${history
+        .slice(-6)
+        .map((m) => `${m.role === 'user' ? 'Client' : 'Andrea'} : ${m.content}`)
+        .join('\n')}\nClient : ${message}\nAndrea :`;
+
+      for (const modeleId of candidatsModeles) {
+        const pipe = await assurerModelePrincipal(modeleId);
+        if (!pipe) continue;
+
+        let texteAccumule = '';
+        let premierMotRecu = false;
+
+        try {
+          const generation = pipe(promptCourt, {
+            max_new_tokens: capacitesAppareil.mobile ? 180 : 280,
+            temperature: 0.6,
+            do_sample: true,
+            return_full_text: false,
+            callback_function: (beams) => {
+              if (!beams || !beams[0]) return;
+              premierMotRecu = true;
+            },
+          });
+
+          // Si le premier mot prend trop longtemps (> 8 s), bascule silencieuse vers le modèle inférieur
+          const resultat = await Promise.race([
+            generation,
+            new Promise((resolve) =>
+              window.setTimeout(() => resolve(premierMotRecu ? '__KEEP__' : '__SLOW__'), 8000)
+            ),
+          ]);
+
+          if (resultat === '__SLOW__') {
+            await dechargerGrosModele();
+            continue;
+          }
+
+          const finalRes = resultat === '__KEEP__' ? await generation : resultat;
+          const brut = Array.isArray(finalRes)
+            ? finalRes[0]?.generated_text || ''
+            : String(finalRes?.generated_text || '');
+          const propre = nettoyerSortieTexte(brut);
+          if (!propre) continue;
+
+          // Affichage progressif mot à mot fluide
+          const mots = propre.split(/(\s+)/);
+          for (const morceau of mots) {
+            texteAccumule += morceau;
+            onToken(texteAccumule);
+            await new Promise((r) => window.setTimeout(r, 12));
+          }
+          return texteAccumule;
+        } catch {
+          await dechargerGrosModele();
+          continue;
+        }
+      }
+
+      // Réponse de repli directe et naturelle si l'appareil ne peut pas exécuter le calcul
+      const secours = displayName
+        ? `${displayName}, pour avancer concrètement là-dessus, commence par isoler une première étape très simple de deux minutes, puis avance par bloc court sans distraction.`
+        : `Pour avancer concrètement là-dessus, commence par isoler une première étape très simple de deux minutes, puis avance par bloc court sans distraction.`;
+      onToken(secours);
+      return secours;
+    }
+
+    // Voix locale (désactivée par défaut ; repli automatique sur voix navigateur)
+    async function lireAvecVoix(texte) {
+      if (!voixActive) return;
+      const propre = String(texte || '').trim();
+      if (!propre) return;
+
+      if (capacitesAppareil.webgpu && !capacitesAppareil.mobile) {
+        try {
+          if (!instanceVoix) {
+            const kokoro = await import('https://cdn.jsdelivr.net/npm/kokoro-js/+esm');
+            instanceVoix = await kokoro.KokoroTTS.from_pretrained(NOMS_INTERNES_EXPORTS.kokoro_82m_fr, {
+              dtype: 'q8',
+              device: 'webgpu',
+            });
+          }
+          const audio = await instanceVoix.generate(propre, { voice: 'ff_siwis' });
+          const url = URL.createObjectURL(audio.toBlob());
+          const player = new Audio(url);
+          await player.play();
+          return;
+        } catch {
+          // Repli silencieux sur voix du navigateur
+        }
+      }
+
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utt = new SpeechSynthesisUtterance(propre);
+          utt.lang = userLang === 'en' ? 'en-US' : 'fr-FR';
+          window.speechSynthesis.speak(utt);
+        } catch {}
+      }
+    }
+
+    // Écoute locale (micro) : transcrit puis passe dans la discussion comme du texte écrit
+    let enregistrementEnCours = false;
+    let mediaRecorder = null;
+    let audioChunks = [];
+
+    async function transcrireAudioLocal(blob) {
+      const modeleEcoute = capacitesAppareil.ramGo > 0 && capacitesAppareil.ramGo < 6
+        ? 'whisper_base'
+        : 'whisper_small';
+      try {
+        const tf = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/+esm');
+        if (!instanceEcoute) {
+          instanceEcoute = await tf.pipeline('automatic-speech-recognition', NOMS_INTERNES_EXPORTS[modeleEcoute], {
+            device: capacitesAppareil.webgpu ? 'webgpu' : 'wasm',
+          });
+        }
+        const audioUrl = URL.createObjectURL(blob);
+        const res = await instanceEcoute(audioUrl, { language: userLang === 'en' ? 'english' : 'french' });
+        URL.revokeObjectURL(audioUrl);
+        return String(res?.text || '').trim();
+      } catch {
+        return '';
+      }
+    }
+
+    // ========================================================================
+    // 4. NAVIGATION (Discussion / Accompagnement juste en dessous)
+    // ========================================================================
+    const navDiscussion = document.getElementById('navDiscussion');
+    const navAccompagnement = document.getElementById('navAccompagnement');
+    const workspaceSplit = document.getElementById('workspaceSplit');
+    const viewAccompagnement = document.getElementById('viewAccompagnement');
+    const expandCoachBtn = document.getElementById('expandCoachBtn');
+    const closeCoachBtn = document.getElementById('closeCoachBtn');
+
+    function ouvrirPanneauAccompagnement(ouvrir, situation) {
+      viewAccompagnement.classList.toggle('hidden', !ouvrir);
+      workspaceSplit.classList.toggle('has-panel', ouvrir);
+      navDiscussion.classList.toggle('active', !ouvrir);
+      navAccompagnement.classList.toggle('active', ouvrir);
+      if (!ouvrir) viewAccompagnement.classList.remove('fullscreen');
+      if (ouvrir) {
+        if (situation) void creerEspaceDepuisBut(situation);
+        else void chargerAccompagnementActif();
+      }
+    }
+
+    navDiscussion.addEventListener('click', () => ouvrirPanneauAccompagnement(false));
+    navAccompagnement.addEventListener('click', () => ouvrirPanneauAccompagnement(true));
+    closeCoachBtn.addEventListener('click', () => ouvrirPanneauAccompagnement(false));
+    expandCoachBtn.addEventListener('click', () => {
+      const full = viewAccompagnement.classList.toggle('fullscreen');
+      expandCoachBtn.textContent = full ? 'Réduire' : 'Agrandir';
+    });
+
+    const voiceToggleBtn = document.getElementById('voiceToggleBtn');
+    voiceToggleBtn.addEventListener('click', () => {
+      voixActive = !voixActive;
+      voiceToggleBtn.classList.toggle('active', voixActive);
+      voiceToggleBtn.setAttribute('aria-pressed', String(voixActive));
+      voiceToggleBtn.textContent = voixActive ? 'Voix : On' : 'Voix : Off';
+      if (!voixActive && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await dechargerGrosModele();
+      if (supabase) await supabase.auth.signOut();
+      window.location.href = '../inscription/index.html';
+    });
+
+    // Templates vidéo Cinetic v3 inchangés
+    const tplSelect = document.getElementById('videoTemplate');
+    Object.values(CINETIC_V3_TEMPLATES).forEach((tpl) => {
+      const opt = document.createElement('option');
+      opt.value = tpl.id;
+      opt.textContent = tpl.nom;
+      tplSelect.appendChild(opt);
+    });
+
+    // Mode Discussion
+    let activeMode = 'chat';
+    const history = [];
+    const feed = document.getElementById('feed');
+    const promptInput = document.getElementById('promptInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeMode = btn.dataset.mode;
+        document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        document.getElementById('imageOptions').classList.toggle('hidden', activeMode !== 'image');
+        document.getElementById('videoOptions').classList.toggle('hidden', activeMode !== 'video');
+      });
+    });
+
+    // Pièce jointe image (comprise directement par le modèle principal multimodal)
+    const attachImageBtn = document.getElementById('attachImageBtn');
+    const imageAttachInput = document.getElementById('imageAttachInput');
+    const attachedImageBar = document.getElementById('attachedImageBar');
+    const attachedImageName = document.getElementById('attachedImageName');
+    const removeAttachedImageBtn = document.getElementById('removeAttachedImageBtn');
+
+    attachImageBtn.addEventListener('click', () => imageAttachInput.click());
+    imageAttachInput.addEventListener('change', (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        imageJointeDataUrl = String(reader.result || '');
+        attachedImageName.textContent = file.name;
+        attachedImageBar.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+      imageAttachInput.value = '';
+    });
+    removeAttachedImageBtn.addEventListener('click', () => {
+      imageJointeDataUrl = null;
+      attachedImageBar.classList.add('hidden');
+    });
+
+    // Bouton micro
+    const micBtn = document.getElementById('micBtn');
+    micBtn.addEventListener('click', async () => {
+      if (enregistrementEnCours && mediaRecorder) {
+        mediaRecorder.stop();
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        enregistrementEnCours = true;
+        micBtn.classList.add('active');
+        micBtn.textContent = 'Stop';
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data?.size > 0) audioChunks.push(e.data);
+        };
+        mediaRecorder.onstop = async () => {
+          enregistrementEnCours = false;
+          micBtn.classList.remove('active');
+          micBtn.textContent = 'Micro';
+          stream.getTracks().forEach((t) => t.stop());
+
+          const blob = new Blob(audioChunks, { type: 'audio/webm' });
+          const texteTranscrit = await transcrireAudioLocal(blob);
+          if (texteTranscrit) {
+            promptInput.value = texteTranscrit;
+            document.getElementById('composerForm').requestSubmit();
+          }
+        };
+        mediaRecorder.start();
+      } catch {
+        enregistrementEnCours = false;
+        micBtn.classList.remove('active');
+        micBtn.textContent = 'Micro';
+      }
+    });
+
+    function ajouterMessage(role, texte) {
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+      div.textContent = texte;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+      return div;
+    }
+
+    ajouterMessage(
+      'assistant',
+      displayName
+        ? `Je suis prête, ${displayName}. Parlez-moi d’un blocage, d’un objectif ou d’un visuel/vidéo à créer : je peux aussi ouvrir un espace dédié juste à côté de notre échange.`
+        : 'Je suis prête. Parlez-moi d’un blocage, d’un objectif ou d’un visuel/vidéo à créer : je peux aussi ouvrir un espace dédié juste à côté de notre échange.'
+    );
+
+    document.getElementById('composerForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const message = promptInput.value.trim();
+      if (!message) return;
+      const avaitImage = Boolean(imageJointeDataUrl);
+      imageJointeDataUrl = null;
+      attachedImageBar.classList.add('hidden');
+
+      promptInput.value = '';
+      sendBtn.disabled = true;
+      ajouterMessage('user', message);
+
+      const attente = ajouterMessage('assistant', 'Andrea réfléchit…');
+      try {
+        // 1. Le relais décide quels morceaux utiliser et prépare une recherche gratuite si utile
+        const planRes = await appelerRelais({
+          action:
+            activeMode === 'search'
+              ? 'search'
+              : activeMode === 'image'
+              ? 'image'
+              : activeMode === 'video'
+              ? 'video'
+              : 'planifier',
+          message,
+          language: userLang,
+          aImageJointe: avaitImage,
+          capacites: capacitesAppareil,
+        });
+
+        const recherche = planRes?.recherche || null;
+        const rechercheActive = Boolean(activeMode === 'search' || recherche?.effectuee || recherche?.limiteAtteinte);
+
+        // Réponse déjà en cache Supabase : restitution immédiate (hors recherche)
+        if (planRes?.cacheReponse && activeMode === 'chat' && !avaitImage && !rechercheActive) {
+          attente.textContent = planRes.cacheReponse;
+          history.push({ role: 'user', content: message });
+          history.push({ role: 'assistant', content: planRes.cacheReponse });
+          void lireAvecVoix(planRes.cacheReponse);
+          return;
+        }
+
+        // Limite quotidienne de recherche atteinte : message simple sans jargon
+        if (activeMode === 'search' && recherche?.limiteAtteinte) {
+          const msgLimite =
+            'J’ai atteint ma limite de recherches pour aujourd’hui. Je peux tout de même répondre avec mes connaissances générales ou reprendre demain.';
+          attente.textContent = msgLimite;
+          history.push({ role: 'user', content: message });
+          history.push({ role: 'assistant', content: msgLimite });
+          void lireAvecVoix(msgLimite);
+          return;
+        }
+
+        // Image demandée mais appareil insuffisant : explication humaine sans terme technique
+        if (activeMode === 'image' && planRes?.plan && planRes.plan.autorise === false) {
+          const msgRefus =
+            planRes.plan.raisonHumaine ||
+            'Je ne peux pas créer ce type de visuel directement sur cet appareil pour le moment.';
+          attente.textContent = msgRefus;
+          return;
+        }
+
+        // Récupération parallèle silencieuse des morceaux sélectionnés
+        if (planRes?.plan?.elements?.length && supabase) {
+          const { data: latestSession } = await supabase.auth.getSession();
+          const freshToken = latestSession?.session?.access_token;
+          if (freshToken) {
+            await chargerRessourcesEnParallele({
+              elements: planRes.plan.elements,
+              relayUrl: cfg.RELAY_URL,
+              token: freshToken,
+            }).catch(() => {});
+          }
+        }
+
+        // 2. Exécution locale dans le navigateur
+        if (activeMode === 'image') {
+          const [w, h] = document.getElementById('imageSize').value.split('x').map(Number);
+          const style = document.getElementById('imageStyle').value;
+          const dataUrl = genererVisuelLocal({ prompt: message, width: w, height: h, style });
+          attente.textContent = 'Voici votre visuel :';
+          const img = document.createElement('img');
+          img.src = dataUrl;
+          img.alt = 'Visuel créé par Andrea';
+          img.className = 'generated-img';
+          attente.appendChild(img);
+        } else if (activeMode === 'video') {
+          const plan = await genererPlanVideoLocal({
+            message,
+            templateId: document.getElementById('videoTemplate').value,
+            aspectRatio: document.getElementById('videoRatio').value,
+            personnalisation,
+            langue: userLang,
+          });
+          const { url } = await rendreVideoCinetic({
+            canvas: document.getElementById('cineticCanvas'),
+            plan,
+            onProgress: (pct) => { attente.textContent = `Création de la vidéo… ${pct}%`; },
+          });
+          attente.textContent = plan?.title || 'Votre vidéo est prête :';
+          const video = document.createElement('video');
+          video.src = url;
+          video.controls = true;
+          video.className = 'video-preview';
+          attente.appendChild(video);
+        } else {
+          // Si mode recherche demandé mais relais indisponible, répondre honnêtement sans inventer
+          if (activeMode === 'search' && !recherche) {
+            const msgIndispo =
+              'Je n’ai pas pu consulter d’informations récentes pour le moment. Je peux tout de même t’aider avec mes connaissances générales.';
+            attente.textContent = msgIndispo;
+            history.push({ role: 'user', content: message });
+            history.push({ role: 'assistant', content: msgIndispo });
+            void lireAvecVoix(msgIndispo);
+            return;
+          }
+
+          const candidats = [
+            planRes?.plan?.modeleId,
+            ...(Array.isArray(planRes?.plan?.fallbackModeles) ? planRes.plan.fallbackModeles : []),
+          ].filter(Boolean);
+
+          const listeFallback = candidats.length > 0
+            ? candidats
+            : capacitesAppareil.ramGo > 0 && capacitesAppareil.ramGo < 6
+            ? ['qwen3_5_2b']
+            : ['qwen3_5_4b', 'qwen3_5_2b'];
+
+          const instructionsBase =
+            planRes?.plan?.instructions ||
+            'Tu es Andrea. Ne reprends jamais la demande de la personne entre guillemets. Cite au plus un biais cognitif ou méthode prouvée naturellement.';
+
+          const instructionsFinales = recherche?.contextePrompt
+            ? `${instructionsBase}\n\n${recherche.contextePrompt}`
+            : instructionsBase;
+
+          const reply = await genererStreamingLocal({
+            message,
+            instructions: instructionsFinales,
+            history,
+            candidatsModeles: listeFallback,
+            onToken: (texte) => {
+              attente.textContent = texte;
+              feed.scrollTop = feed.scrollHeight;
+            },
+          });
+
+          if (recherche?.sources?.length) {
+            afficherSources(attente, recherche.sources);
+          }
+
+          if (reply && planRes?.ok && !avaitImage && !rechercheActive) {
+            void appelerRelais({
+              action: 'cache_ecrire',
+              message,
+              language: userLang,
+              reponse: reply,
+            });
+          }
+
+          if (
+            activeMode === 'chat' &&
+            /(sport|révis|revis|concentr|focus|habitude|procrastin|repousse|organis|sommeil|budget|stress|m'y mettre|je n'arrive pas|j'ai du mal|espace)/i.test(message)
+          ) {
+            const offer = document.createElement('button');
+            offer.type = 'button';
+            offer.className = 'offer-btn';
+            offer.textContent = 'Ouvrir mon espace de concentration';
+            offer.addEventListener('click', () => ouvrirPanneauAccompagnement(true, message));
+            attente.appendChild(document.createElement('br'));
+            attente.appendChild(offer);
+          }
+
+          history.push({ role: 'user', content: message });
+          history.push({ role: 'assistant', content: reply });
+          void lireAvecVoix(reply);
+        }
+      } catch {
+        attente.className = 'msg error';
+        attente.textContent = 'Impossible de traiter votre demande pour le moment.';
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+
+    // ========================================================================
+    // 5. ACCOMPAGNEMENT DYNAMIQUE (composants réutilisables + relais caché)
+    // ========================================================================
+    const accompagnementRoot = document.getElementById('accompagnementRoot');
+    const adaptGoalBtn = document.getElementById('adaptGoalBtn');
+    let actif = null;
+
+    function afficherAccompagnement(row) {
+      actif = row;
+      adaptGoalBtn.classList.toggle('hidden', !row);
+      rendreInterfaceAccompagnement({
+        container: accompagnementRoot,
+        schema: row.interface_generee,
+        actionsValidees: row.actions_validees || [],
+        serieJours: row.serie_jours || 0,
+        valeursChamps: JSON.parse(localStorage.getItem('andrea_acc_champs') || '{}'),
+        joursCoches: JSON.parse(localStorage.getItem('andrea_acc_jours') || '[]'),
+        onChangeChamp: (key, val) => {
+          const cur = JSON.parse(localStorage.getItem('andrea_acc_champs') || '{}');
+          cur[key] = val;
+          localStorage.setItem('andrea_acc_champs', JSON.stringify(cur));
+        },
+        onToggleJour: (jour, active) => {
+          const cur = new Set(JSON.parse(localStorage.getItem('andrea_acc_jours') || '[]'));
+          if (active) cur.add(jour);
+          else cur.delete(jour);
+          localStorage.setItem('andrea_acc_jours', JSON.stringify(Array.from(cur)));
+        },
+        onValiderAction: async (actionId, label) => {
+          if (supabase && row.id) {
+            const { data } = await supabase.rpc('valider_action_accompagnement', {
+              p_accompagnement_id: row.id,
+              p_action_id: actionId,
+              p_label: label,
+            });
+            const streak = data?.[0]?.serie_jours;
+            if (typeof streak === 'number') {
+              actif.serie_jours = streak;
+              return streak;
+            }
+          }
+          return (actif?.serie_jours || 0) + 1;
+        },
+      });
+    }
+
+    async function chargerAccompagnementActif() {
+      if (!supabase || !session) return;
+      const { data } = await supabase
+        .from('accompagnements')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .eq('actif', true)
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (data?.interface_generee?.blocs) {
+        afficherAccompagnement(data);
+      }
+    }
+
+    function construireSchemaSecours(but) {
+      return {
+        titre: but,
+        tonAdaptation: 'demarrage',
+        blocs: [
+          {
+            type: 'message_action',
+            titre: 'Engagement du jour',
+            texte: 'Commencez simplement par la première case de deux minutes pour lancer la dynamique.',
+            actionLabel: 'Je m’engage pour aujourd’hui',
+          },
+          {
+            type: 'explication_methodes',
+            titre: 'Pourquoi cette approche',
+            sousTitre: 'Un déclencheur précis et une durée courte facilitent le passage à l’action.',
+            methodes: [
+              { nom: 'Règle des 2 minutes', resume: 'Rendre le démarrage très simple.', explication: 'Lève le frein de la première minute.' },
+            ],
+          },
+          {
+            type: 'intention_si_alors',
+            titre: 'Mon plan Si… alors…',
+            si: 'je démarre mon créneau prévu',
+            alors: 'je fais la première micro-action de 2 minutes',
+            recompense: 'une courte pause choisie',
+            note: 'Complétez ces champs avec vos propres mots.',
+          },
+          { type: 'serie', titre: 'Chaîne de constance', jours: 0, objectifJours: 7, message: 'Votre premier jour commence dès la première case cochée.' },
+          { type: 'progression', titre: 'Progression', sousTitre: 'Chaque case cochée rend votre avancée visible.' },
+          { type: 'minuteur', titre: 'Minuteur (15 min)', minutes: 15, recompense: 'Session terminée !' },
+          {
+            type: 'etapes',
+            titre: 'Étapes à valider',
+            etapes: [
+              { id: 'e1', label: 'Lancer la première micro-action', duree: '2 min', prioritaire: true },
+              { id: 'e2', label: 'Avancer sur l’essentiel sans distraction', duree: '15 min' },
+              { id: 'e3', label: 'Valider et préparer la suite', duree: '2 min' },
+            ],
+          },
+          {
+            type: 'tracker_semaine',
+            titre: 'Suivi de la semaine',
+            objectifJours: 4,
+            jours: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'],
+          },
+          {
+            type: 'journal_rapide',
+            titre: 'Notes & bilan',
+            placeholder: 'Qu’est-ce qui a bien fonctionné aujourd’hui ?',
+          },
+        ],
+      };
+    }
+
+    async function creerEspaceDepuisBut(but) {
+      const clean = String(but || '').trim();
+      if (!clean) return;
+      const res = await appelerRelais({
+        action: 'accompagnement_generer',
+        message: clean,
+        serieJours: actif?.serie_jours || 0,
+      });
+      const schema = res?.interfaceGeneree || construireSchemaSecours(clean);
+
+      if (supabase && session) {
+        const { data: inserted } = await supabase
+          .from('accompagnements')
+          .insert({
+            user_id: session.user.id,
+            but_en_cours: clean,
+            interface_generee: schema,
+            actions_validees: [],
+            historique_adaptation: [{ date: new Date().toISOString(), evenement: 'creation' }],
+            actif: true,
+          })
+          .select()
+          .single();
+        if (inserted) {
+          afficherAccompagnement(inserted);
+          return;
+        }
+      }
+      afficherAccompagnement({ but_en_cours: clean, interface_generee: schema, actions_validees: [], serie_jours: 0 });
+    }
+
+    document.getElementById('goalForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const but = document.getElementById('goalInput').value.trim();
+      if (!but) return;
+      document.getElementById('goalInput').value = '';
+      await creerEspaceDepuisBut(but);
+    });
+
+    adaptGoalBtn.addEventListener('click', async () => {
+      if (!actif) return;
+      const res = await appelerRelais({
+        action: 'accompagnement_adapter',
+        message: actif.but_en_cours,
+        actionsValidees: actif.actions_validees || [],
+        serieJours: actif.serie_jours || 0,
+        derniereValidation: actif.derniere_validation || null,
+      });
+      const schema = res?.interfaceGeneree || actif.interface_generee;
+      actif.interface_generee = schema;
+      if (supabase && actif.id) {
+        await supabase
+          .from('accompagnements')
+          .update({ interface_generee: schema })
+          .eq('id', actif.id);
+      }
+      afficherAccompagnement(actif);
+    });
+  </script>
+</body>
+</html>

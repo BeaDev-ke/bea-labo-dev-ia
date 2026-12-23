@@ -9,8 +9,11 @@ import {
   GripVertical,
   User,
   Palette,
+  History,
+  Trash2,
 } from 'lucide-react';
 import { PlanType } from '../types';
+import type { DiscussionHistoryEntry } from '../services/projectStorageService';
 
 export type MainNavTab =
   | 'discussion'
@@ -34,6 +37,10 @@ interface AndreaSidebarProps {
   isEditMode?: boolean;
   navOrder?: MainNavTab[];
   onReorderNav?: (next: MainNavTab[]) => void;
+  discussionHistory?: DiscussionHistoryEntry[];
+  activeDiscussionId?: string;
+  onOpenDiscussion?: (entry: DiscussionHistoryEntry) => void;
+  onDeleteDiscussion?: (id: string) => void;
 }
 
 const DEFAULT_NAV_ORDER: MainNavTab[] = [
@@ -59,6 +66,10 @@ export const AndreaSidebar: React.FC<AndreaSidebarProps> = ({
   isEditMode = false,
   navOrder = DEFAULT_NAV_ORDER,
   onReorderNav,
+  discussionHistory = [],
+  activeDiscussionId = '',
+  onOpenDiscussion,
+  onDeleteDiscussion,
 }) => {
   const [draggedTab, setDraggedTab] = useState<MainNavTab | null>(null);
   const [isHovered, setIsHovered] = useState(false);
@@ -66,10 +77,10 @@ export const AndreaSidebar: React.FC<AndreaSidebarProps> = ({
   const effectiveCollapsed = collapsed || (autoHideOnDesktop && !isHovered);
 
   const PLAN_TAGS: Record<PlanType, { label: string; color: string }> = {
-    free: { label: 'FREE', color: 'bg-[#10b981]/20 text-[#10b981] border-[#10b981]/40' },
-    bea: { label: 'PRO', color: 'bg-[#3b82f6]/20 text-[#3b82f6] border-[#3b82f6]/40' },
-    pro: { label: 'PRO', color: 'bg-[#6366f1]/20 text-[#6366f1] border-[#6366f1]/40' },
-    abo: { label: 'ULTRA', color: 'bg-[#8b5cf6]/20 text-[#8b5cf6] border-[#8b5cf6]/40' },
+    free: { label: 'FREE', color: 'bg-[var(--andrea-surface-soft)] text-[var(--andrea-text-sec)] border-[var(--andrea-border)]' },
+    bea: { label: 'PRO', color: 'bg-[var(--andrea-accent-soft)] text-[var(--andrea-accent)] border-[var(--andrea-border-strong)]' },
+    pro: { label: 'PRO', color: 'bg-[var(--andrea-accent-soft)] text-[var(--andrea-accent)] border-[var(--andrea-border-strong)]' },
+    abo: { label: 'ULTRA', color: 'bg-[var(--andrea-cta-bg)] text-[var(--andrea-cta-text)] border-transparent' },
   };
 
   const planTag = PLAN_TAGS[plan] || PLAN_TAGS.free;
@@ -109,7 +120,7 @@ export const AndreaSidebar: React.FC<AndreaSidebarProps> = ({
       onMouseLeave={() => {
         if (autoHideOnDesktop) setIsHovered(false);
       }}
-      className={`${railWidth} bg-[#0c0b17] border-r border-[#5A33FF33] flex flex-col h-full min-h-0 select-none shrink-0 overflow-hidden text-white transition-all duration-200 z-20`}
+      className={`${railWidth} bg-[var(--andrea-surface)] border-r border-[var(--andrea-border)] flex flex-col h-full min-h-0 select-none shrink-0 overflow-hidden text-[var(--andrea-text)] transition-all duration-200 z-20`}
     >
       <div
         className={`flex-1 min-h-0 overflow-y-auto overflow-x-hidden bea-scroll ${
@@ -119,7 +130,7 @@ export const AndreaSidebar: React.FC<AndreaSidebarProps> = ({
         {/* Logo Andrea en haut quand barre réduite façon barre des tâches */}
         {effectiveCollapsed ? (
           <div
-            className="w-9 h-9 mx-auto rounded-xl bg-[#18163a] border border-[#5A33FF66] flex items-center justify-center p-1.5"
+            className="w-9 h-9 mx-auto rounded-xl bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border-strong)] flex items-center justify-center p-1.5"
             title="Andrea Studio (survolez pour afficher le menu)"
           >
             <img src="/logo_andrea.svg" alt="Andrea" className="w-full h-full object-contain" />
@@ -127,14 +138,14 @@ export const AndreaSidebar: React.FC<AndreaSidebarProps> = ({
         ) : (
           <>
             <div
-              className="md:hidden w-9 h-9 mx-auto rounded-xl bg-[#18163a] border border-[#5A33FF66] flex items-center justify-center p-1.5"
+              className="md:hidden w-9 h-9 mx-auto rounded-xl bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border-strong)] flex items-center justify-center p-1.5"
               title={`${displayName || 'Utilisateur'} (${planTag.label})`}
             >
               <img src="/logo_andrea.svg" alt="Andrea" className="w-full h-full object-contain" />
             </div>
             <div className="hidden md:block space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-extrabold text-sm text-white tracking-tight truncate">
+                <span className="font-extrabold text-sm text-[var(--andrea-text)] tracking-tight truncate">
                   {displayName || 'Utilisateur'}
                 </span>
                 <span
@@ -143,8 +154,8 @@ export const AndreaSidebar: React.FC<AndreaSidebarProps> = ({
                   {planTag.label}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-400 font-medium truncate">
-                Espace : <span className="text-slate-300 font-semibold">{displayName || 'Utilisateur'}</span>
+              <div className="text-[11px] text-[var(--andrea-text-sec)] font-medium truncate">
+                Espace : <span className="text-[var(--andrea-text)] font-semibold">{displayName || 'Utilisateur'}</span>
               </div>
             </div>
           </>
@@ -154,7 +165,7 @@ export const AndreaSidebar: React.FC<AndreaSidebarProps> = ({
           onClick={onNewChat}
           title="Nouvelle discussion"
           aria-label="Nouvelle discussion"
-          className={`w-full bea-btn-primary text-white rounded-xl text-xs font-bold flex items-center justify-center cursor-pointer whitespace-nowrap ${
+          className={`w-full bea-btn-primary rounded-xl text-xs flex items-center justify-center cursor-pointer whitespace-nowrap ${
             effectiveCollapsed ? 'p-2.5' : 'p-2.5 md:py-2 md:px-3 md:gap-2'
           }`}
         >
@@ -168,78 +179,131 @@ export const AndreaSidebar: React.FC<AndreaSidebarProps> = ({
             const Icon = item.icon;
 
             return (
-              <button
-                key={item.id}
-                type="button"
-                draggable={isEditMode}
-                onDragStart={() => setDraggedTab(item.id)}
-                onDragOver={(e) => {
-                  if (isEditMode) e.preventDefault();
-                }}
-                onDrop={() => {
-                  if (isEditMode && draggedTab) reorderNavBySwap(draggedTab, item.id);
-                  setDraggedTab(null);
-                }}
-                onPointerDown={() => {
-                  if (isEditMode) setDraggedTab(item.id);
-                }}
-                onPointerEnter={() => {
-                  if (isEditMode && draggedTab && draggedTab !== item.id) {
-                    reorderNavBySwap(draggedTab, item.id);
-                  }
-                }}
-                onPointerUp={() => setDraggedTab(null)}
-                onClick={() => {
-                  if (!isEditMode) onSelectTab(item.id);
-                }}
-                title={isEditMode ? `Maintenir et glisser « ${item.label} »` : item.label}
-                aria-label={item.label}
-                aria-current={isActive ? 'page' : undefined}
-                className={`w-full rounded-xl text-xs font-bold transition-all flex items-center whitespace-nowrap ${
-                  effectiveCollapsed
-                    ? 'justify-center p-2.5'
-                    : 'justify-center md:justify-start p-2.5 md:px-3 md:py-2.5 md:gap-3'
-                } ${
-                  isEditMode
-                    ? 'cursor-grab active:cursor-grabbing border border-dashed border-sky-400/70 bg-[#18163a]'
-                    : isActive
-                    ? 'bg-[#2a2057] text-white shadow-md border border-[#5A33FF66] cursor-pointer'
-                    : 'text-slate-300 border border-transparent hover:bg-[#1A1930] hover:text-white cursor-pointer'
-                }`}
-              >
-                {isEditMode && !effectiveCollapsed && (
-                  <GripVertical className="hidden md:block w-3.5 h-3.5 text-sky-300 shrink-0" />
-                )}
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#a78bfa]' : 'text-slate-400'}`} />
-                {!effectiveCollapsed && (
-                  <span className="hidden md:flex items-center justify-between flex-1 min-w-0">
-                    <span className="truncate">{item.label}</span>
-                    {typeof item.badge === 'number' && item.badge > 0 && (
-                      <span className="text-[10px] font-mono tabular-nums text-slate-400 ml-1">
-                        {item.badge}
-                      </span>
+              <React.Fragment key={item.id}>
+                <button
+                  type="button"
+                  draggable={isEditMode}
+                  onDragStart={() => setDraggedTab(item.id)}
+                  onDragOver={(e) => {
+                    if (isEditMode) e.preventDefault();
+                  }}
+                  onDrop={() => {
+                    if (isEditMode && draggedTab) reorderNavBySwap(draggedTab, item.id);
+                    setDraggedTab(null);
+                  }}
+                  onPointerDown={() => {
+                    if (isEditMode) setDraggedTab(item.id);
+                  }}
+                  onPointerEnter={() => {
+                    if (isEditMode && draggedTab && draggedTab !== item.id) {
+                      reorderNavBySwap(draggedTab, item.id);
+                    }
+                  }}
+                  onPointerUp={() => setDraggedTab(null)}
+                  onClick={() => {
+                    if (!isEditMode) onSelectTab(item.id);
+                  }}
+                  title={isEditMode ? `Maintenir et glisser « ${item.label} »` : item.label}
+                  aria-label={item.label}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`w-full rounded-xl text-xs font-bold transition-all flex items-center whitespace-nowrap ${
+                    effectiveCollapsed
+                      ? 'justify-center p-2.5'
+                      : 'justify-center md:justify-start p-2.5 md:px-3 md:py-2.5 md:gap-3'
+                  } ${
+                    isEditMode
+                      ? 'cursor-grab active:cursor-grabbing border border-dashed border-[var(--andrea-accent)] bg-[var(--andrea-surface-soft)]'
+                      : isActive
+                      ? 'bg-[var(--andrea-surface-hover)] text-[var(--andrea-text)] shadow-sm border border-[var(--andrea-accent)] cursor-pointer'
+                      : 'text-[var(--andrea-text-sec)] border border-transparent hover:bg-[var(--andrea-surface-soft)] hover:text-[var(--andrea-text)] cursor-pointer'
+                  }`}
+                >
+                  {isEditMode && !effectiveCollapsed && (
+                    <GripVertical className="hidden md:block w-3.5 h-3.5 text-[var(--andrea-accent)] shrink-0" />
+                  )}
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[var(--andrea-accent)]' : 'text-[var(--andrea-text-sec)]'}`} />
+                  {!effectiveCollapsed && (
+                    <span className="hidden md:flex items-center justify-between flex-1 min-w-0">
+                      <span className="truncate">{item.label}</span>
+                      {typeof item.badge === 'number' && item.badge > 0 && (
+                        <span className="text-[10px] font-mono tabular-nums text-[var(--andrea-text-sec)] ml-1">
+                          {item.badge}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </button>
+
+                {item.id === 'memoire' && !effectiveCollapsed && (
+                  <div className="hidden md:block pl-2 pr-0.5 pt-1 pb-1.5 space-y-1">
+                    <div className="flex items-center gap-1.5 px-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--andrea-text-sec)]">
+                      <History className="w-3 h-3 text-[var(--andrea-accent)] shrink-0" />
+                      <span className="truncate">Historique de discussion</span>
+                    </div>
+                    {discussionHistory.length === 0 ? (
+                      <div className="px-2 py-1 text-[10px] text-[var(--andrea-text-sec)]/80 italic">
+                        Aucune ancienne discussion
+                      </div>
+                    ) : (
+                      <div className="max-h-36 overflow-y-auto bea-scroll space-y-0.5 pr-0.5">
+                        {discussionHistory.slice(0, 15).map((entry) => {
+                          const isCurrent = entry.id === activeDiscussionId;
+                          return (
+                            <div
+                              key={entry.id}
+                              className={`group flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] transition-colors ${
+                                isCurrent
+                                  ? 'bg-[var(--andrea-surface-hover)] text-[var(--andrea-text)] border border-[var(--andrea-border-strong)]'
+                                  : 'text-[var(--andrea-text-sec)] hover:bg-[var(--andrea-surface-soft)] hover:text-[var(--andrea-text)] border border-transparent'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => onOpenDiscussion?.(entry)}
+                                className="flex-1 min-w-0 text-left truncate cursor-pointer font-medium"
+                                title={entry.title}
+                              >
+                                {entry.title}
+                              </button>
+                              {onDeleteDiscussion && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onDeleteDiscussion(entry.id);
+                                  }}
+                                  aria-label={`Supprimer ${entry.title}`}
+                                  className="opacity-0 group-hover:opacity-100 p-0.5 text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)] cursor-pointer transition-opacity shrink-0"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     )}
-                  </span>
+                  </div>
                 )}
-              </button>
+              </React.Fragment>
             );
           })}
         </nav>
       </div>
 
-      {/* Profil déplacé dans le sidebar de gauche + Logo Andrea */}
-      <div className="p-2 border-t border-[#5A33FF33] shrink-0 space-y-2">
+      {/* Profil dans le sidebar de gauche + Logo Andrea */}
+      <div className="p-2 border-t border-[var(--andrea-border)] shrink-0 space-y-2">
         {onOpenProfile && (
           <button
             type="button"
             onClick={onOpenProfile}
             title="Profil & préférences"
             aria-label="Profil"
-            className={`w-full rounded-xl text-xs font-bold text-slate-200 hover:text-white bg-[#17162e] hover:bg-[#222042] border border-[#5A33FF44] transition-colors flex items-center cursor-pointer whitespace-nowrap ${
+            className={`w-full rounded-xl text-xs font-bold text-[var(--andrea-text)] bg-[var(--andrea-surface-soft)] hover:bg-[var(--andrea-surface-hover)] border border-[var(--andrea-border)] transition-colors flex items-center cursor-pointer whitespace-nowrap ${
               effectiveCollapsed ? 'justify-center p-2' : 'justify-center md:justify-start p-2 md:px-3 md:gap-2.5'
             }`}
           >
-            <User className="w-4 h-4 text-sky-400 shrink-0" />
+            <User className="w-4 h-4 text-[var(--andrea-accent)] shrink-0" />
             {!effectiveCollapsed && <span className="hidden md:inline truncate">Profil</span>}
           </button>
         )}
@@ -250,7 +314,7 @@ export const AndreaSidebar: React.FC<AndreaSidebarProps> = ({
           ) : (
             <>
               <img src="/logo_andrea.svg" alt="Andrea" className="md:hidden w-6 h-6 object-contain opacity-90" />
-              <div className="hidden md:block text-center text-[10px] text-slate-400 font-mono">
+              <div className="hidden md:block text-center text-[10px] text-[var(--andrea-text-sec)] font-mono">
                 Andrea Studio
               </div>
             </>
