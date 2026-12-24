@@ -79,6 +79,14 @@ import {
 import { andreaVoice } from '../utils/speech';
 import { VideoPlayer916 } from './VideoPlayer916';
 import { VideoStyleCarousel } from './VideoStyleCarousel';
+import { ContextualIdeaCards, FullscreenSpaceSeed } from './ContextualIdeaCards';
+import { DedicatedSpaceModal, ExpandedSpaceKind } from './DedicatedSpaceModal';
+import {
+  ContextualIdeaKind,
+  analyzeSafetyInput,
+  detectContextualIdeaKind,
+  filterAndreaOutput,
+} from '../services/andreaSafetyService';
 import { AnimatedVisualCard } from './AnimatedVisualCard';
 import { VideoMusicAnalysisCard } from './VideoMusicAnalysisCard';
 import { MontageTimelinePane } from './MontageTimelinePane';
@@ -240,6 +248,13 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
   const [isCoachFullscreen, setIsCoachFullscreen] = useState(false);
   const [coachSituation, setCoachSituation] = useState(initialCoachSituation);
   const [coachSituationVersion, setCoachSituationVersion] = useState(initialCoachSituation ? 1 : 0);
+
+  // Espaces dédiés plein écran (Studio visuel / Espace rédaction)
+  const [dedicatedSpace, setDedicatedSpace] = useState<{
+    kind: ExpandedSpaceKind;
+    prompt?: string;
+    text?: string;
+  } | null>(null);
 
   const [orderedFiles, setOrderedFiles] = useState<OrderedChatMediaItem[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<ChatMontageTemplate | null>(null);
@@ -576,6 +591,41 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
     setAttachedFile(null);
     setShowPlusPopover(false);
 
+    // 0. Filtres de sécurité d'Andrea (avant toute action, recherche ou génération)
+    const safety = analyzeSafetyInput(textToSend);
+    if (!safety.allowed) {
+      appendMessagesAndFocusLast([
+        {
+          id: `andrea_safe_${Date.now()}`,
+          sender: 'andrea',
+          text: safety.replyMessage,
+          safetyNotice:
+            safety.helpContacts.length > 0
+              ? {
+                  category: safety.category,
+                  helpContacts: safety.helpContacts,
+                }
+              : { category: safety.category },
+          timestamp: Date.now(),
+        },
+      ]);
+      return;
+    }
+
+    const safetyNoticeForReply =
+      safety.hasPii || safety.prudentNote
+        ? {
+            category: safety.category,
+            warning: safety.hasPii ? safety.piiWarning : safety.prudentNote,
+          }
+        : undefined;
+
+    const hasDroppedVideoOrAudio = Boolean(
+      (currentFile && (currentFile.type.startsWith('video/') || currentFile.type.startsWith('audio/'))) ||
+      orderedFiles.some((f) => f.kind === 'video') ||
+      stagedAudioCues.length > 0
+    );
+
     // 1. Création directe d'une compétence / routine sur-mesure via message
     const parsedRoutine = parseCustomRoutineCommand(textToSend);
     if (parsedRoutine.isCreateCommand && parsedRoutine.name && parsedRoutine.stepsCommand && pluginsState && onUpdatePluginsState) {
@@ -801,7 +851,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
         } else if (lastImgMsg?.imageUrl) {
           sourceUrl = lastImgMsg.imageUrl;
         } else {
-          const gen = await generateImageZImageTurbo(textToSend);
+          const gen = await generateImageZImageTurbo(textToSend, undefined, aiParams);
           sourceUrl = gen.imageUrl || '';
         }
 
@@ -875,7 +925,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
         ]);
       } else if (isImageRequest) {
         setLiveQueueStatus('Création haute fidélité du visuel par Andrea...');
-        const imgRes = await generateImageZImageTurbo(textToSend);
+        const imgRes = await generateImageZImageTurbo(textToSend, undefined, aiParams);
         setLiveQueueStatus(null);
         if (imgRes.imageUrl) {
           appendMessagesAndFocusLast([
@@ -884,6 +934,9 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
               sender: 'andrea',
               text: `Voici le visuel haute définition que je viens de préparer pour toi.`,
               imageUrl: imgRes.imageUrl,
+              ideaKind: 'image_studio',
+              sourcePrompt: textToSend,
+              safetyNotice: safetyNoticeForReply,
               timestamp: Date.now(),
             },
           ]);
@@ -972,6 +1025,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
             biasId: selectedBiasId,
             aspectRatio: ratioToUse,
             customImageUrl: orderedFiles.find((f) => f.kind === 'image')?.mediaUrl,
+            aiParams,
           },
           (st) => setLiveQueueStatus(st)
         );
@@ -1007,6 +1061,9 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           id: `andrea_mont_${Date.now()}`,
           sender: 'andrea',
           text: `${summaryLine} La fenêtre de montage est ouverte à droite pour visualiser la piste et ajuster si tu veux.`,
+          ideaKind: hasDroppedVideoOrAudio || montageMarkers.length > 0 ? 'media_edit' : undefined,
+          sourceAttachmentName: summaryLabel,
+          safetyNotice: safetyNoticeForReply,
           timestamp: Date.now(),
         };
         const updatedMsgs = [...historySnapshot, replyMsg];
@@ -1063,6 +1120,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                   audioCues: stagedAudioCues,
                   timedEffects: stagedTimedEffects,
                   aspectRatio: ratioToUse,
+                  aiParams,
                 },
                 (status) => setLiveQueueStatus(status)
               );
@@ -1162,12 +1220,15 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           {
             id: `andrea_coach_${Date.now()}`,
             sender: 'andrea',
-            text: cleanOfferReply,
+            text: filterAndreaOutput(cleanOfferReply),
             coachingOffer: {
               situation: textToSend,
               label: `Ouvrir mon espace de concentration`,
               methodNames: offer.methods.map((m) => m.nom),
             },
+            ideaKind: 'action_2min',
+            sourcePrompt: textToSend,
+            safetyNotice: safetyNoticeForReply,
             timestamp: Date.now(),
           },
         ]);
@@ -1214,6 +1275,16 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
           finalReplyText = humanizeText(prof.text, language);
         }
 
+        finalReplyText = filterAndreaOutput(finalReplyText);
+        if (safety.prudentNote && !finalReplyText.toLowerCase().includes('professionnel')) {
+          finalReplyText = `${finalReplyText}\n\n${safety.prudentNote}`;
+        }
+
+        const detectedIdeaKind = detectContextualIdeaKind({
+          text: textToSend,
+          hasDroppedVideoOrAudio,
+        });
+
         if (handsFreeMode) {
           andreaVoice.speak(finalReplyText, undefined, {
             lang: language,
@@ -1226,6 +1297,10 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
             id: `andrea_${Date.now()}`,
             sender: 'andrea',
             text: finalReplyText,
+            ideaKind: detectedIdeaKind,
+            sourcePrompt: textToSend,
+            sourceAttachmentName: summaryLabel,
+            safetyNotice: safetyNoticeForReply,
             timestamp: Date.now(),
           },
         ]);
@@ -1406,7 +1481,7 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
     a.click();
   };
 
-  const openCoachCanvas = (situationText?: string, methodName?: string) => {
+  const openCoachCanvas = (situationText?: string, methodName?: string, fullscreen = false) => {
     setIsAtelierOpen(false);
     setIsMontageFullscreen(false);
     const cleaned = situationText?.trim() || '';
@@ -1422,6 +1497,28 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
       }
     }
     setIsCoachPanelOpen(true);
+    setIsCoachFullscreen(fullscreen);
+  };
+
+  const openFullscreenSpaceForCategory = (kind: ContextualIdeaKind, seed?: FullscreenSpaceSeed) => {
+    if (kind === 'media_edit') {
+      setIsCoachPanelOpen(false);
+      setIsCoachFullscreen(false);
+      setIsAtelierOpen(true);
+      setIsMontageFullscreen(true);
+      return;
+    }
+    if (kind === 'action_2min' || kind === 'planning_methods') {
+      openCoachCanvas(seed?.prompt, seed?.methodName, true);
+      return;
+    }
+    if (kind === 'image_studio' || kind === 'text_tone') {
+      setDedicatedSpace({
+        kind,
+        prompt: seed?.prompt,
+        text: seed?.text,
+      });
+    }
   };
 
   const hasSideCanvas = isAtelierOpen || isCoachPanelOpen;
@@ -1911,6 +2008,45 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
                             <span>{m.coachingOffer.label}</span>
                           </button>
                         </div>
+                      )}
+                      {m.safetyNotice && (m.safetyNotice.warning || (m.safetyNotice.helpContacts && m.safetyNotice.helpContacts.length > 0)) && (
+                        <div className="pt-2 border-t border-[var(--andrea-border)] space-y-2">
+                          {m.safetyNotice.warning && (
+                            <div className="rounded-xl border border-[var(--andrea-border-strong)] bg-[var(--andrea-bg)] px-3 py-2 text-[11px] text-[var(--andrea-text-sec)] leading-relaxed">
+                              {m.safetyNotice.warning}
+                            </div>
+                          )}
+                          {m.safetyNotice.helpContacts && m.safetyNotice.helpContacts.length > 0 && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              {m.safetyNotice.helpContacts.map((c) => (
+                                <a
+                                  key={c.number}
+                                  href={`tel:${c.number}`}
+                                  className="rounded-xl border border-[var(--andrea-accent)]/50 bg-[var(--andrea-bg)] px-3 py-2 flex flex-col gap-0.5 hover:border-[var(--andrea-accent)] transition-colors"
+                                >
+                                  <span className="text-sm font-black text-[var(--andrea-accent)] tabular-nums">
+                                    {c.label}
+                                  </span>
+                                  <span className="text-[11px] text-[var(--andrea-text-sec)]">
+                                    {c.desc}
+                                  </span>
+                                </a>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {m.ideaKind && (
+                        <ContextualIdeaCards
+                          kind={m.ideaKind}
+                          sourcePrompt={m.sourcePrompt}
+                          sourceText={m.text}
+                          attachmentName={m.sourceAttachmentName}
+                          disabled={isGenerating}
+                          onSendPrompt={(prompt) => void handleSendMessage(prompt)}
+                          onOpenCoaching={(situation, methodName) => openCoachCanvas(situation, methodName)}
+                          onOpenFullscreenSpace={openFullscreenSpaceForCategory}
+                        />
                       )}
                     </div>
 
@@ -2759,6 +2895,18 @@ export const AndreaChat: React.FC<AndreaChatProps> = ({
             }}
           />
         </div>
+      )}
+      {/* Espace dédié plein écran (Studio visuel / Espace rédaction) */}
+      {dedicatedSpace && (
+        <DedicatedSpaceModal
+          kind={dedicatedSpace.kind}
+          initialPrompt={dedicatedSpace.prompt}
+          initialText={dedicatedSpace.text}
+          disabled={isGenerating}
+          aiParams={aiParams}
+          onClose={() => setDedicatedSpace(null)}
+          onSendPrompt={(prompt) => void handleSendMessage(prompt)}
+        />
       )}
     </div>
   );

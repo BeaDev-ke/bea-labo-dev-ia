@@ -1,4 +1,5 @@
 import {
+  AIParameters,
   AnimatedVisualHotspot,
   AnimatedVisualProject,
   AspectRatio,
@@ -1842,6 +1843,7 @@ export interface ChatMontageExecutionInput {
   audioCues: StagedAudioCue[];
   timedEffects: StagedTimedEffect[];
   aspectRatio?: AspectRatio;
+  aiParams?: Partial<AIParameters>;
 }
 
 export interface ParsedNaturalCues {
@@ -2167,7 +2169,7 @@ export async function createVideoFromScratchWithZImage(
   onProgress?.('Andrea génère les 3 scènes visuelles sur mesure...');
   const generatedFrames = await Promise.all(
     beatPrompts.map((bp, idx) =>
-      generateImageZImageTurbo(bp).catch(() => ({
+      generateImageZImageTurbo(bp, undefined, input.aiParams).catch(() => ({
         imageUrl: null,
         modelUsed: `Scene ${idx + 1}`,
       }))
@@ -2309,6 +2311,7 @@ export async function buildInteractiveAnimatedVisual(
     biasId?: string;
     aspectRatio?: AspectRatio;
     customImageUrl?: string;
+    aiParams?: Partial<AIParameters>;
   },
   onProgress?: (status: string) => void
 ): Promise<AnimatedVisualProject> {
@@ -2320,7 +2323,9 @@ export async function buildInteractiveAnimatedVisual(
   let backdropUrl = options?.customImageUrl || '';
   if (!backdropUrl) {
     const imgRes = await generateImageZImageTurbo(
-      `Ultra crisp editorial visual background for interactive presentation: ${topic}, balanced composition, rich dark sapphire depth and glowing focus highlights, zero embedded text`
+      `Ultra crisp editorial visual background for interactive presentation: ${topic}, balanced composition, rich dark sapphire depth and glowing focus highlights, zero embedded text`,
+      undefined,
+      options?.aiParams
     ).catch(() => ({ imageUrl: '' }));
     backdropUrl = imgRes.imageUrl || '';
   }

@@ -91,16 +91,16 @@ jobs:
           # Extraire le module inline de espace/index.html s'il existe afin de le durcir aussi
           if [ -f _site_protege/espace/index.html ]; then
             python3 - <<'PY'
-import pathlib, re
-html_path = pathlib.Path("_site_protege/espace/index.html")
-html = html_path.read_text(encoding="utf-8")
-match = re.search(r'(<script\s+type="module">)([\s\S]*?)(</script>)', html)
-if match:
-    js_path = pathlib.Path("_site_protege/espace/app-espace.mjs")
-    js_path.write_text(match.group(2), encoding="utf-8")
-    remplacement = '<script type="module" src="./app-espace.mjs"></script>'
-    html_path.write_text(html[:match.start()] + remplacement + html[match.end():], encoding="utf-8")
-PY
+          import pathlib, re
+          html_path = pathlib.Path("_site_protege/espace/index.html")
+          html = html_path.read_text(encoding="utf-8")
+          match = re.search(r'(<script\s+type="module">)([\s\S]*?)(</script>)', html)
+          if match:
+              js_path = pathlib.Path("_site_protege/espace/app-espace.mjs")
+              js_path.write_text(match.group(2), encoding="utf-8")
+              remplacement = '<script type="module" src="./app-espace.mjs"></script>'
+              html_path.write_text(html[:match.start()] + remplacement + html[match.end():], encoding="utf-8")
+          PY
           fi
 
           # Audit à blanc puis durcissement BLA sur le dossier de livraison complet

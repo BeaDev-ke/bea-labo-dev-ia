@@ -1,5 +1,18 @@
-import { CameraMovement, CameraMovementId, VideoGenerationOptions, VideoGenerationResult, AspectRatio } from '../types';
+import {
+  AIParameters,
+  AspectRatio,
+  CameraMovement,
+  CameraMovementId,
+  VideoGenerationOptions,
+  VideoGenerationResult,
+} from '../types';
 import { getAuthHeaders } from './authClient';
+import {
+  VisualSkillConfig,
+  enrichImagePromptWithSkills,
+  enrichVideoPromptWithSkills,
+  evaluateRenderedCanvasCritique,
+} from './andreaVisualSkills';
 
 /**
  * 10 Mouvements de caméra cinéma les plus utilisés
@@ -498,9 +511,18 @@ function drawFrame(
  */
 export async function generateVideo(
   options: VideoGenerationOptions,
-  onQueueUpdate?: (status: string) => void
+  onQueueUpdate?: (status: string) => void,
+  aiParams?: Partial<AIParameters>
 ): Promise<VideoGenerationResult> {
-  const cacheKey = `${options.prompt}_${options.cameraMovement || 'none'}_${options.aspectRatio || '9:16'}`;
+  const { prompt: skillPrompt, config: skillConfig } = enrichVideoPromptWithSkills(
+    options.prompt,
+    aiParams
+  );
+  const selectedModel = options.modelPreference || skillConfig.videoModelPreference;
+  const numFrames = options.numFrames || skillConfig.videoFrames;
+  const guidanceScale = options.guidanceScale ?? skillConfig.guidanceScale;
+  const guidanceRescale = options.guidanceRescale ?? skillConfig.guidanceRescale;
+  const cacheKey = `${options.prompt}_${options.cameraMovement || 'none'}_${options.aspectRatio || '9:16'}_${selectedModel}_${numFrames}`;
 
   const cached = freeQueueCache.get(cacheKey);
   if (cached) {
@@ -511,7 +533,7 @@ export async function generateVideo(
   await freeQueueCache.acquireQueueSlot();
 
   const camera = CAMERA_MOVEMENTS.find((m) => m.id === options.cameraMovement) || CAMERA_MOVEMENTS[3];
-  const enhancedPrompt = translateCameraMovementToPrompt(options.prompt, options.cameraMovement);
+  const enhancedPrompt = translateCameraMovementToPrompt(skillPrompt, options.cameraMovement);
 
   try {
     if (onQueueUpdate) onQueueUpdate('Connexion au moteur vidéo Andrea...');
@@ -530,6 +552,10 @@ export async function generateVideo(
           prompt: enhancedPrompt,
           aspectRatio: options.aspectRatio || '9:16',
           mode: 'video',
+          modelPreference: selectedModel,
+          numFrames,
+          guidanceScale,
+          guidanceRescale,
         }),
         signal: controller.signal,
       });
@@ -594,7 +620,29 @@ export interface ZImageResult {
   error?: string;
 }
 
-function buildHighResStudioImageFallback(prompt: string): string {
+function applyDreamLoopTonePass(
+  canvas: HTMLCanvasElement,
+  brightnessFactor: number,
+  contrastFactor: number
+): void {
+  const copy = document.createElement('canvas');
+  copy.width = canvas.width;
+  copy.height = canvas.height;
+  const copyCtx = copy.getContext('2d');
+  const ctx = canvas.getContext('2d');
+  if (!copyCtx || !ctx) return;
+  copyCtx.drawImage(canvas, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.filter = `brightness(${brightnessFactor.toFixed(2)}) contrast(${contrastFactor.toFixed(2)})`;
+  ctx.drawImage(copy, 0, 0);
+  ctx.filter = 'none';
+}
+
+function buildHighResStudioImageFallback(
+  prompt: string,
+  config?: VisualSkillConfig,
+  used3d = false
+): string {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 1024;
@@ -603,45 +651,112 @@ function buildHighResStudioImageFallback(prompt: string): string {
     return `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="100%" height="100%" fill="%230f172a"/><text x="50%" y="50%" fill="white" font-size="36" text-anchor="middle">Andrea Studio</text></svg>`;
   }
 
-  // Palette dynamique dérivée du prompt
+  // Palette dynamique dérivée du prompt + paramètres internes PBR / éclairage
   let hash = 0;
   for (let i = 0; i < prompt.length; i++) {
     hash = (hash * 31 + prompt.charCodeAt(i)) >>> 0;
   }
-  const h1 = hash % 360;
-  const h2 = (h1 + 48) % 360;
+  const finishHue =
+    used3d && config
+      ? config.pbrFinish === 'ceramic'
+        ? 192
+        : config.pbrFinish === 'bronze'
+        ? 34
+        : config.pbrFinish === 'marble'
+        ? 212
+        : hash % 360
+      : hash % 360;
+  const h1 = finishHue;
+  const h2 = (h1 + (config?.studioLighting === 'night' ? 28 : 48)) % 360;
+  const bgL1 = config?.studioLighting === 'museum' ? 18 : config?.studioLighting === 'night' ? 8 : 14;
+  const bgL2 = config?.studioLighting === 'museum' ? 26 : config?.studioLighting === 'night' ? 14 : 22;
 
   const grad = ctx.createLinearGradient(0, 0, 1024, 1024);
-  grad.addColorStop(0, `hsl(${h1}, 62%, 16%)`);
-  grad.addColorStop(0.55, `hsl(${h2}, 58%, 24%)`);
-  grad.addColorStop(1, '#090d1f');
+  grad.addColorStop(0, `hsl(${h1}, ${used3d && config?.pbrFinish === 'marble' ? 22 : 56}%, ${bgL1}%)`);
+  grad.addColorStop(0.55, `hsl(${h2}, ${used3d && config?.pbrFinish === 'marble' ? 18 : 52}%, ${bgL2}%)`);
+  grad.addColorStop(1, '#07080a');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 1024, 1024);
 
-  // Halo lumineux central
+  // Halo lumineux central (intensifié si relief 3D actif)
+  const haloAlpha = used3d ? 0.52 : 0.42;
   const radial = ctx.createRadialGradient(512, 420, 40, 512, 420, 460);
-  radial.addColorStop(0, `hsla(${(h1 + 120) % 360}, 90%, 66%, 0.42)`);
+  radial.addColorStop(0, `hsla(${(h1 + (used3d ? 18 : 120)) % 360}, ${used3d ? 72 : 90}%, 66%, ${haloAlpha})`);
   radial.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = radial;
   ctx.fillRect(0, 0, 1024, 1024);
 
-  // Formes artistiques géométriques haute netteté
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 4; i++) {
+  // Formes artistiques géométriques haute netteté (ou socle/turntable 3D si relief actif)
+  if (used3d && config) {
+    ctx.strokeStyle = 'rgba(127,167,224,0.28)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(512, 430, 140 + i * 75, 0, Math.PI * 2);
+    ctx.ellipse(512, 625, 290, 54, 0, 0, Math.PI * 2);
     ctx.stroke();
+
+    const reliefScale = 0.7 + (config.reliefDepth / 100) * 0.6;
+    const sphere = ctx.createRadialGradient(456, 355, 28, 512, 420, 195 * reliefScale);
+    if (config.inspectionMode3d === 'clay') {
+      sphere.addColorStop(0, '#cfd4dc');
+      sphere.addColorStop(1, '#3b4048');
+    } else if (config.pbrFinish === 'bronze') {
+      sphere.addColorStop(0, '#f3c583');
+      sphere.addColorStop(1, '#4b2d12');
+    } else if (config.pbrFinish === 'marble') {
+      sphere.addColorStop(0, '#eef2f6');
+      sphere.addColorStop(1, '#586270');
+    } else {
+      sphere.addColorStop(0, `hsla(${h1}, 78%, 74%, 0.92)`);
+      sphere.addColorStop(1, `hsla(${h2}, 64%, 24%, 0.95)`);
+    }
+    ctx.fillStyle = sphere;
+    ctx.beginPath();
+    ctx.arc(512, 420, 168 * Math.min(1.15, reliefScale), 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.arc(512, 430, 140 + i * 75, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
 
-  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  // Boucle d'affinage visuel locale (exposition / contraste / netteté)
+  if (config?.enableDreamLoop) {
+    let prevScore: number | null = null;
+    for (let pass = 1; pass <= config.dreamLoopPasses; pass++) {
+      const report = evaluateRenderedCanvasCritique(
+        canvas,
+        pass,
+        prevScore,
+        config.dreamLoopThreshold
+      );
+      if (report.score >= config.dreamLoopThreshold || report.plateauDetected) {
+        break;
+      }
+      const nextBrightness = report.exposureScore < 80 ? 1.08 : 1.02;
+      const nextContrast = report.contrastScore < 82 ? 1.09 : 1.03;
+      applyDreamLoopTonePass(canvas, nextBrightness, nextContrast);
+      prevScore = report.score;
+    }
+  }
+
+  ctx.fillStyle = 'rgba(13,15,18,0.68)';
   ctx.fillRect(72, 740, 880, 200);
-  ctx.strokeStyle = 'rgba(37, 99, 235,0.45)';
+  ctx.strokeStyle = 'rgba(127,167,224,0.42)';
   ctx.strokeRect(72, 740, 880, 200);
 
-  ctx.fillStyle = '#60A5FA';
+  ctx.fillStyle = '#7FA7E0';
   ctx.font = '700 22px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('ANDREA STUDIO · COMPOSITION HD', 110, 795);
+  ctx.fillText(
+    used3d && config
+      ? `ANDREA STUDIO · ${config.pbrFinish.toUpperCase()} · ${config.pbrResolution}PX`
+      : 'ANDREA STUDIO · COMPOSITION HD',
+    110,
+    795
+  );
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '800 32px "Plus Jakarta Sans", sans-serif';
@@ -659,14 +774,49 @@ function buildHighResStudioImageFallback(prompt: string): string {
 }
 
 /**
- * Génération d'images haute définition 100% locale dans le navigateur (sans API tierce).
+ * Génération d'images haute définition pilotée par les paramètres internes Andrea
+ * (modèle prioritaire, étapes, guidance, relief 3D/PBR et boucle d'affinage visuelle).
  */
 export async function generateImageZImageTurbo(
   prompt: string,
-  _tokenOverride?: string
+  _tokenOverride?: string,
+  aiParams?: Partial<AIParameters>
 ): Promise<ZImageResult> {
+  const { prompt: enrichedPrompt, config, used3d } = enrichImagePromptWithSkills(prompt, aiParams);
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    const srvRes = await fetch('/api/andrea/image', {
+      method: 'POST',
+      credentials: 'include',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        prompt: enrichedPrompt,
+        preferredModel: config.imageModelPreference,
+        numInferenceSteps: config.imageInferenceSteps,
+        guidanceScale: config.guidanceScale,
+        guidanceRescale: config.guidanceRescale,
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+
+    if (srvRes.ok) {
+      const data = await srvRes.json().catch(() => null);
+      if (data?.dataUrl) {
+        return {
+          imageUrl: String(data.dataUrl),
+          modelUsed: String(data.modelUsed || 'Studio Visuel Andrea'),
+        };
+      }
+    }
+  } catch {
+    // Repli automatique sur la composition HD locale avec boucle d'affinage
+  }
+
   return {
-    imageUrl: buildHighResStudioImageFallback(prompt),
+    imageUrl: buildHighResStudioImageFallback(prompt, config, used3d),
     modelUsed: 'Studio Visuel Andrea',
   };
 }
@@ -674,8 +824,12 @@ export async function generateImageZImageTurbo(
 /**
  * Wrapper compatible avec les composants existants
  */
-export async function generateImageFlux(prompt: string, hfTokenOverride?: string): Promise<string> {
-  const res = await generateImageZImageTurbo(prompt, hfTokenOverride);
+export async function generateImageFlux(
+  prompt: string,
+  hfTokenOverride?: string,
+  aiParams?: Partial<AIParameters>
+): Promise<string> {
+  const res = await generateImageZImageTurbo(prompt, hfTokenOverride, aiParams);
   return res.imageUrl || buildHighResStudioImageFallback(prompt);
 }
 

@@ -1726,11 +1726,18 @@ app.post('/api/andrea/image', async (req, res) => {
       return res.status(400).json({ error: 'Prompt requis' });
     }
 
-    // Validation & bornage strict des dimensions (anti-DoS VRAM)
+    // Validation & bornage strict des dimensions et paramètres d'inférence (anti-DoS VRAM)
     const rawW = Number(req.body?.width);
     const rawH = Number(req.body?.height);
     const width = Math.max(256, Math.min(1536, Math.round((Number.isFinite(rawW) ? rawW : 1024) / 64) * 64));
     const height = Math.max(256, Math.min(1536, Math.round((Number.isFinite(rawH) ? rawH : 1024) / 64) * 64));
+    const preferredModel = typeof req.body?.preferredModel === 'string' ? req.body.preferredModel.trim() : 'auto';
+    const rawSteps = Number(req.body?.numInferenceSteps);
+    const numInferenceSteps = Number.isFinite(rawSteps) ? Math.max(4, Math.min(30, Math.round(rawSteps))) : 9;
+    const rawGuidance = Number(req.body?.guidanceScale);
+    const guidanceScale = Number.isFinite(rawGuidance) ? Math.max(0, Math.min(12, rawGuidance)) : 0.0;
+    const rawRescale = Number(req.body?.guidanceRescale);
+    const guidanceRescale = Number.isFinite(rawRescale) ? Math.max(0, Math.min(1, rawRescale)) : 0.7;
 
     const hfToken = (process.env.HF_TOKEN || '').trim();
     const headers: Record<string, string> = {
@@ -1741,40 +1748,64 @@ app.post('/api/andrea/image', async (req, res) => {
       headers['Authorization'] = `Bearer ${hfToken}`;
     }
 
+    const baseParams = {
+      num_inference_steps: numInferenceSteps,
+      guidance_scale: guidanceScale,
+      guidance_rescale: guidanceRescale,
+      width,
+      height,
+    };
+
     const attempts = [
       {
+        id: 'z_image_turbo',
         url: 'https://router.huggingface.co/hf-inference/models/Tongyi-MAI/Z-Image-Turbo',
-        body: { inputs: rawPrompt, parameters: { num_inference_steps: 9, guidance_scale: 0.0, width, height } },
+        body: { inputs: rawPrompt, parameters: baseParams },
       },
       {
+        id: 'flux_schnell',
         url: 'https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell',
-        body: { inputs: rawPrompt },
+        body: { inputs: rawPrompt, parameters: { num_inference_steps: Math.min(8, numInferenceSteps), width, height } },
       },
       {
+        id: 'flux_dev',
         url: 'https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-dev',
-        body: { inputs: rawPrompt },
+        body: { inputs: rawPrompt, parameters: baseParams },
       },
       {
+        id: 'sd35_turbo',
         url: 'https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-3.5-large-turbo',
-        body: { inputs: rawPrompt },
+        body: { inputs: rawPrompt, parameters: baseParams },
       },
       {
+        id: 'sdxl',
         url: 'https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0',
-        body: { inputs: rawPrompt },
+        body: { inputs: rawPrompt, parameters: baseParams },
       },
       {
+        id: 'kolors',
         url: 'https://router.huggingface.co/hf-inference/models/Kwai-Kolors/Kolors',
-        body: { inputs: rawPrompt },
+        body: { inputs: rawPrompt, parameters: { num_inference_steps: numInferenceSteps, guidance_scale: guidanceScale } },
       },
       {
+        id: 'playground_v25',
         url: 'https://router.huggingface.co/hf-inference/models/playgroundai/playground-v2.5-1024px-aesthetic',
-        body: { inputs: rawPrompt },
+        body: { inputs: rawPrompt, parameters: { num_inference_steps: numInferenceSteps, guidance_scale: guidanceScale } },
       },
       {
+        id: 'sdxl_lightning',
         url: 'https://router.huggingface.co/hf-inference/models/ByteDance/SDXL-Lightning',
-        body: { inputs: rawPrompt },
+        body: { inputs: rawPrompt, parameters: { num_inference_steps: Math.min(8, numInferenceSteps) } },
       },
     ];
+
+    if (preferredModel && preferredModel !== 'auto') {
+      const idx = attempts.findIndex((a) => a.id === preferredModel);
+      if (idx > 0) {
+        const [picked] = attempts.splice(idx, 1);
+        attempts.unshift(picked);
+      }
+    }
 
     for (const attempt of attempts) {
       try {
@@ -1817,6 +1848,13 @@ app.post('/api/andrea/video', async (req, res) => {
     const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim().slice(0, 800) : '';
     const mode = req.body?.mode === 'avatar' ? 'avatar' : 't2v';
     const aspectRatio = req.body?.aspectRatio === '16:9' ? '1280:720' : '720:1280';
+    const modelPreference = typeof req.body?.modelPreference === 'string' ? req.body.modelPreference.trim() : 'auto';
+    const rawFrames = Number(req.body?.numFrames);
+    const numFrames = Number.isFinite(rawFrames) ? Math.max(16, Math.min(81, Math.round(rawFrames))) : 49;
+    const rawGuidance = Number(req.body?.guidanceScale);
+    const guidanceScale = Number.isFinite(rawGuidance) ? Math.max(0, Math.min(12, rawGuidance)) : 6.0;
+    const rawRescale = Number(req.body?.guidanceRescale);
+    const guidanceRescale = Number.isFinite(rawRescale) ? Math.max(0, Math.min(1, rawRescale)) : 0.7;
 
     if (!prompt) {
       return res.status(400).json({ error: 'Prompt vidéo requis' });
@@ -1832,56 +1870,82 @@ app.post('/api/andrea/video', async (req, res) => {
       Authorization: `Bearer ${hfToken}`,
     };
 
-    const candidates =
+    const videoParams = {
+      num_frames: numFrames,
+      guidance_scale: guidanceScale,
+      guidance_rescale: guidanceRescale,
+      aspect_ratio: aspectRatio,
+    };
+
+    const candidates: Array<{ id: string; url: string; body: Record<string, unknown> }> =
       mode === 'avatar'
         ? [
             {
+              id: 'liveportrait',
               url: 'https://router.huggingface.co/hf-inference/models/KwaiVGI/LivePortrait',
               body: { inputs: { text: prompt, source_image: 'default_avatar' } },
             },
             {
+              id: 'sadtalker',
               url: 'https://router.huggingface.co/hf-inference/models/vinthony/SadTalker',
               body: { inputs: { text: prompt, source_image: 'default_avatar' } },
             },
             {
+              id: 'wan2.1',
               url: 'https://router.huggingface.co/hf-inference/models/Wan-AI/Wan2.1-I2V-14B-480P',
-              body: { inputs: prompt },
+              body: { inputs: prompt, parameters: videoParams },
             },
           ]
         : [
             {
+              id: 'wan2.1',
               url: 'https://router.huggingface.co/hf-inference/models/Wan-AI/Wan2.1-T2V-14B',
-              body: { inputs: prompt, parameters: { num_frames: 49, guidance_scale: 6.0, aspect_ratio: aspectRatio } },
+              body: { inputs: prompt, parameters: videoParams },
             },
             {
+              id: 'wan2.1',
               url: 'https://router.huggingface.co/hf-inference/models/Wan-AI/Wan2.1-T2V-1.3B',
-              body: { inputs: prompt },
+              body: { inputs: prompt, parameters: videoParams },
             },
             {
+              id: 'cogvideox',
               url: 'https://router.huggingface.co/hf-inference/models/zai-org/CogVideoX-5b',
-              body: { inputs: prompt },
+              body: { inputs: prompt, parameters: videoParams },
             },
             {
+              id: 'cogvideox',
               url: 'https://router.huggingface.co/hf-inference/models/THUDM/CogVideoX-5b',
-              body: { inputs: prompt },
+              body: { inputs: prompt, parameters: videoParams },
             },
             {
+              id: 'cogvideox',
               url: 'https://router.huggingface.co/hf-inference/models/THUDM/CogVideoX-2b',
-              body: { inputs: prompt },
+              body: { inputs: prompt, parameters: videoParams },
             },
             {
+              id: 'ltx_video',
               url: 'https://router.huggingface.co/hf-inference/models/Lightricks/LTX-Video',
-              body: { inputs: prompt },
+              body: { inputs: prompt, parameters: videoParams },
             },
             {
+              id: 'mochi_1',
               url: 'https://router.huggingface.co/hf-inference/models/genmo/mochi-1-preview',
-              body: { inputs: prompt },
+              body: { inputs: prompt, parameters: videoParams },
             },
             {
+              id: 'animatediff',
               url: 'https://router.huggingface.co/hf-inference/models/guoyww/animatediff-motion-lora-zoom-in',
-              body: { inputs: prompt },
+              body: { inputs: prompt, parameters: { num_frames: Math.min(32, numFrames), guidance_scale: guidanceScale } },
             },
           ];
+
+    if (mode !== 'avatar' && modelPreference && modelPreference !== 'auto') {
+      const preferred = candidates.filter((c) => c.id === modelPreference);
+      const others = candidates.filter((c) => c.id !== modelPreference);
+      if (preferred.length > 0) {
+        candidates.splice(0, candidates.length, ...preferred, ...others);
+      }
+    }
 
     for (const c of candidates) {
       try {

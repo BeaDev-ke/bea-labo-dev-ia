@@ -90,6 +90,34 @@ export const CATALOGUE_MODELES_OPEN_SOURCE = {
   },
 };
 
+// Métadonnées internes des compétences visuelles adaptées pour les modèles image/vidéo
+// (aucun appel API externe : pilotage déclaratif côté client).
+export const COMPETENCES_VISUELLES = {
+  hunyuan3d_pbr: {
+    architecture: 'decoupled_shape_and_pbr_paint',
+    parametres: {
+      enable3dRelief: false,
+      pbrFinish: ['photo', 'ceramic', 'bronze', 'marble'],
+      inspectionMode3d: ['pbr', 'clay', 'wireframe'],
+      studioLighting: ['studio', 'museum', 'night'],
+      maxNumView: { min: 1, max: 6, defaut: 6 },
+      pbrResolution: [512, 1024],
+      reliefDepth: { min: 10, max: 100, defaut: 48 },
+    },
+    usage: 'Découple la cohérence volumétrique multi-vues de la synthèse PBR (albédo, normales, rugosité).',
+  },
+  dream_loop_critique: {
+    phases: ['dream_target', 'build', 'capture_and_critique', 'iterate_refine'],
+    parametres: {
+      enableDreamLoop: true,
+      dreamLoopPasses: { min: 1, max: 5, defaut: 3 },
+      dreamLoopThreshold: { min: 70, max: 95, defaut: 88 },
+      arretSurPlateau: true,
+    },
+    usage: 'Boucle fermée de critique visuelle (exposition, contraste, netteté) jusqu’au seuil ou plateau.',
+  },
+};
+
 export const STRATEGIE_INDEPENDANCE = {
   zeroApiPayante: true,
   executionLocaleWebGPU: true,

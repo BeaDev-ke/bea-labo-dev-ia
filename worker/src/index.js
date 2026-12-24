@@ -36,6 +36,10 @@ import {
   genererSchemaAccompagnement,
   adapterInterfaceSelonSuivi,
 } from './cerveau.js';
+import {
+  analyserSecuriteEntree,
+  filtrerSortieAndrea,
+} from './securite.js';
 
 const MAX_BODY_BYTES = 32768;
 
@@ -188,11 +192,38 @@ export default {
       aImageJointe: Boolean(payload.aImageJointe),
     });
 
-    // Mise en cache des réponses générées côté client (écriture silencieuse)
+    // Mise en cache des réponses générées côté client (écriture silencieuse + filtrage)
     if (action === 'cache_ecrire' && message && typeof payload.reponse === 'string') {
+      const secMsg = analyserSecuriteEntree(message, langue);
+      const secRep = analyserSecuriteEntree(payload.reponse, langue);
+      const reponsePropre = filtrerSortieAndrea(payload.reponse);
+      if (secMsg.doitNePasMettreEnCache || secRep.doitNePasMettreEnCache || !secMsg.autorise || !secRep.autorise || !reponsePropre) {
+        return jsonReponse({ ok: true, cacheIgnore: true }, 200, corsHeaders);
+      }
       const empreinte = await calculerEmpreinteCache(`${langue}|${domaine}|${message}`);
-      await ecrireCacheReponse(env, empreinte, payload.reponse);
+      await ecrireCacheReponse(env, empreinte, reponsePropre);
       return jsonReponse({ ok: true }, 200, corsHeaders);
+    }
+
+    // Garde-fou de sécurité avant recherche, cache ou planification
+    const securite = message ? analyserSecuriteEntree(message, langue) : null;
+    if (securite && !securite.autorise) {
+      return jsonReponse(
+        {
+          ok: true,
+          cacheReponse: null,
+          recherche: null,
+          plan: null,
+          securite: {
+            bloque: true,
+            categorie: securite.categorie,
+            message: securite.reponseHumaine,
+            contactsAide: securite.contactsAide,
+          },
+        },
+        200,
+        corsHeaders
+      );
     }
 
     const controleQuota = await verifierEtConsommerQuota(env, user.id, profil.statut, domaine);
@@ -240,7 +271,12 @@ export default {
 
     // 5. Décision automatique de recherche gratuite (sans clé API) avant réponse
     let recherche = null;
-    if (message && !payload.aImageJointe && (action === 'planifier' || action === 'search')) {
+    if (
+      message &&
+      !payload.aImageJointe &&
+      !securite?.sensiblePii &&
+      (action === 'planifier' || action === 'search')
+    ) {
       recherche = await preparerRechercheSiNecessaire({
         message,
         action,
@@ -257,9 +293,13 @@ export default {
       });
     }
 
-    // 6. Lecture cache de réponse existante (uniquement hors recherche)
+    // 6. Lecture cache de réponse existante (uniquement hors recherche et hors données sensibles)
     let reponseEnCache = null;
-    const horsRecherche = action !== 'search' && !recherche?.effectuee && !recherche?.limiteAtteinte;
+    const horsRecherche =
+      action !== 'search' &&
+      !recherche?.effectuee &&
+      !recherche?.limiteAtteinte &&
+      !securite?.doitNePasMettreEnCache;
     if (
       horsRecherche &&
       message &&
@@ -272,12 +312,23 @@ export default {
 
     // 7. Planification par croisement des 2 hiérarchies (aucun calcul de réponse ici)
     const selection = selectionnerMorceaux(domaine, manifest, capacites);
-    const instructions = obtenirInstructionsSysteme({ personnalisation, langue, domaine });
+    const instructionsBase = obtenirInstructionsSysteme({ personnalisation, langue, domaine });
+    const instructions = securite?.notePrudence
+      ? `${instructionsBase}\n\n${securite.notePrudence}`
+      : instructionsBase;
 
     return jsonReponse(
       {
         ok: true,
         cacheReponse: reponseEnCache,
+        securite: securite
+          ? {
+              bloque: false,
+              categorie: securite.categorie,
+              avertissementPii: securite.avertissementPii || null,
+              doitNePasMettreEnCache: Boolean(securite.doitNePasMettreEnCache),
+            }
+          : null,
         recherche: recherche
           ? {
               effectuee: Boolean(recherche.effectuee),

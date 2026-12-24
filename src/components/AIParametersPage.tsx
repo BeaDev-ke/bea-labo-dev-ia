@@ -6,6 +6,7 @@ import {
   Lock,
   LayoutGrid,
   Compass,
+  Box,
 } from 'lucide-react';
 import { AIParameters } from '../types';
 import {
@@ -17,6 +18,17 @@ import {
   saveWorkspaceConfig,
 } from '../services/workspaceConfigService';
 import { CHAT_MONTAGE_TEMPLATES } from '../services/chatMontageDirector';
+import {
+  IMAGE_MODEL_CATALOG,
+  ImageModelId,
+  InspectionMode3D,
+  PbrFinishId,
+  StudioLightingId,
+  VIDEO_MODEL_CATALOG,
+  VideoModelId,
+  VisualSkillConfig,
+  extractVisualSkillConfig,
+} from '../services/andreaVisualSkills';
 
 interface AIParametersPageProps {
   parameters: AIParameters;
@@ -25,7 +37,7 @@ interface AIParametersPageProps {
   onUpdateWorkspaceConfig?: (next: WorkspaceConfig) => void;
 }
 
-type ParamsSubTabId = 'reflexion' | 'web' | 'espace' | 'donnees';
+type ParamsSubTabId = 'reflexion' | 'media' | 'web' | 'espace' | 'donnees';
 
 const CAPABILITIES_STORAGE_KEY = 'andrea_capabilities_v1';
 
@@ -72,6 +84,7 @@ interface ParamsSnapshot extends StoredCapabilities {
   smartReflection: boolean;
   behavioralMode: 'auto' | 'always' | 'off';
   defaultVideoStyleId: string;
+  visualSkillsJson: string;
 }
 
 export const AIParametersPage: React.FC<AIParametersPageProps> = ({
@@ -82,6 +95,7 @@ export const AIParametersPage: React.FC<AIParametersPageProps> = ({
 }) => {
   const workspaceConfig = propWorkspaceConfig || loadWorkspaceConfig();
   const [activeSubTab, setActiveSubTab] = useState<ParamsSubTabId>('reflexion');
+  const initialVisualSkills = useMemo(() => extractVisualSkillConfig(parameters), [parameters]);
 
   const [baseline, setBaseline] = useState<ParamsSnapshot>(() => ({
     ...loadCapabilities(),
@@ -89,11 +103,13 @@ export const AIParametersPage: React.FC<AIParametersPageProps> = ({
     smartReflection: parameters.smartReflection !== false,
     behavioralMode: parameters.behavioralMode || 'auto',
     defaultVideoStyleId: parameters.defaultVideoStyleId || CHAT_MONTAGE_TEMPLATES[0]?.id || '',
+    visualSkillsJson: JSON.stringify(extractVisualSkillConfig(parameters)),
   }));
 
   const [smartReflection, setSmartReflection] = useState<boolean>(baseline.smartReflection);
   const [behavioralMode, setBehavioralMode] = useState<'auto' | 'always' | 'off'>(baseline.behavioralMode);
   const [defaultVideoStyleId, setDefaultVideoStyleId] = useState<string>(baseline.defaultVideoStyleId);
+  const [visualSkills, setVisualSkills] = useState<VisualSkillConfig>(initialVisualSkills);
   const [enableWebSearch, setEnableWebSearch] = useState(baseline.enableWebSearch);
   const [enableVideoEngine, setEnableVideoEngine] = useState(baseline.enableVideoEngine);
   const [enableCodeCreation, setEnableCodeCreation] = useState(baseline.enableCodeCreation);
@@ -103,11 +119,14 @@ export const AIParametersPage: React.FC<AIParametersPageProps> = ({
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
 
+  const visualSkillsJson = useMemo(() => JSON.stringify(visualSkills), [visualSkills]);
+
   const hasChanges = useMemo(() => {
     return (
       smartReflection !== baseline.smartReflection ||
       behavioralMode !== baseline.behavioralMode ||
       defaultVideoStyleId !== baseline.defaultVideoStyleId ||
+      visualSkillsJson !== baseline.visualSkillsJson ||
       enableWebSearch !== baseline.enableWebSearch ||
       enableVideoEngine !== baseline.enableVideoEngine ||
       enableCodeCreation !== baseline.enableCodeCreation ||
@@ -118,6 +137,7 @@ export const AIParametersPage: React.FC<AIParametersPageProps> = ({
     smartReflection,
     behavioralMode,
     defaultVideoStyleId,
+    visualSkillsJson,
     enableWebSearch,
     enableVideoEngine,
     enableCodeCreation,
@@ -150,6 +170,7 @@ export const AIParametersPage: React.FC<AIParametersPageProps> = ({
       smartReflection,
       behavioralMode,
       defaultVideoStyleId,
+      ...visualSkills,
     });
     if (onUpdateWorkspaceConfig) {
       onUpdateWorkspaceConfig(draftWorkspace);
@@ -161,6 +182,7 @@ export const AIParametersPage: React.FC<AIParametersPageProps> = ({
       smartReflection,
       behavioralMode,
       defaultVideoStyleId,
+      visualSkillsJson,
       enableWebSearch,
       enableVideoEngine,
       enableCodeCreation,
@@ -196,6 +218,12 @@ export const AIParametersPage: React.FC<AIParametersPageProps> = ({
                   label: 'Réflexion & Comportement',
                   sub: 'Analyse d’intention avant de répondre',
                   icon: Compass,
+                },
+                {
+                  id: 'media' as const,
+                  label: 'Image, Vidéo & 3D',
+                  sub: 'Modèles IA, relief PBR & boucle d’affinage',
+                  icon: Box,
                 },
                 {
                   id: 'web' as const,
@@ -344,6 +372,354 @@ export const AIParametersPage: React.FC<AIParametersPageProps> = ({
                   Après chaque vidéo générée, Andrea propose aussi des modèles illustrés sous le message pour changer de style en un clic.
                 </p>
               </label>
+            </div>
+          )}
+
+          {activeSubTab === 'media' && (
+            <div className="flex-1 h-full min-h-0 overflow-y-auto bea-scroll p-5 rounded-3xl bg-[var(--andrea-surface)] border border-[var(--andrea-border)] space-y-5 text-xs">
+              <div className="flex items-center gap-2">
+                <Box className="w-5 h-5 text-[var(--andrea-accent)]" />
+                <div>
+                  <h3 className="text-base font-black text-[var(--andrea-text)]">Image, Vidéo &amp; 3D</h3>
+                  <p className="text-[11px] text-[var(--andrea-text-sec)]">
+                    Paramètres internes appliqués aux modèles image &amp; vidéo d’Andrea.
+                  </p>
+                </div>
+              </div>
+
+              {/* Section 1 : Modèles IA image & vidéo */}
+              <div className="space-y-3 p-3.5 rounded-2xl bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)]">
+                <div className="font-bold text-[var(--andrea-text)]">Modèles IA image &amp; vidéo</div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="space-y-1">
+                    <span className="text-[11px] font-semibold text-[var(--andrea-text-sec)]">Modèle image prioritaire</span>
+                    <select
+                      value={visualSkills.imageModelPreference}
+                      onChange={(e) => {
+                        const nextId = e.target.value as ImageModelId;
+                        const entry = IMAGE_MODEL_CATALOG.find((m) => m.id === nextId);
+                        setVisualSkills((prev) => ({
+                          ...prev,
+                          imageModelPreference: nextId,
+                          imageInferenceSteps: entry ? entry.defaultSteps : prev.imageInferenceSteps,
+                        }));
+                      }}
+                      className="andrea-input w-full rounded-xl px-3 py-2 text-xs cursor-pointer"
+                    >
+                      {IMAGE_MODEL_CATALOG.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="text-[11px] font-semibold text-[var(--andrea-text-sec)]">Modèle vidéo prioritaire</span>
+                    <select
+                      value={visualSkills.videoModelPreference}
+                      onChange={(e) => {
+                        const nextId = e.target.value as VideoModelId;
+                        const entry = VIDEO_MODEL_CATALOG.find((m) => m.id === nextId);
+                        setVisualSkills((prev) => ({
+                          ...prev,
+                          videoModelPreference: nextId,
+                          videoFrames: entry ? entry.defaultFrames : prev.videoFrames,
+                        }));
+                      }}
+                      className="andrea-input w-full rounded-xl px-3 py-2 text-xs cursor-pointer"
+                    >
+                      {VIDEO_MODEL_CATALOG.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <label className="space-y-1">
+                    <span className="flex justify-between text-[11px] text-[var(--andrea-text-sec)]">
+                      <span>Étapes d’inférence image</span>
+                      <span className="font-mono text-[var(--andrea-accent)] tabular-nums">{visualSkills.imageInferenceSteps}</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={4}
+                      max={30}
+                      step={1}
+                      value={visualSkills.imageInferenceSteps}
+                      onChange={(e) =>
+                        setVisualSkills((prev) => ({ ...prev, imageInferenceSteps: Number(e.target.value) }))
+                      }
+                      className="w-full accent-[var(--andrea-accent)] cursor-pointer"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="flex justify-between text-[11px] text-[var(--andrea-text-sec)]">
+                      <span>Images par vidéo (frames)</span>
+                      <span className="font-mono text-[var(--andrea-accent)] tabular-nums">{visualSkills.videoFrames}</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={16}
+                      max={81}
+                      step={1}
+                      value={visualSkills.videoFrames}
+                      onChange={(e) =>
+                        setVisualSkills((prev) => ({ ...prev, videoFrames: Number(e.target.value) }))
+                      }
+                      className="w-full accent-[var(--andrea-accent)] cursor-pointer"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="flex justify-between text-[11px] text-[var(--andrea-text-sec)]">
+                      <span>Fidélité au texte (guidance)</span>
+                      <span className="font-mono text-[var(--andrea-accent)] tabular-nums">{visualSkills.guidanceScale.toFixed(1)}</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={12}
+                      step={0.5}
+                      value={visualSkills.guidanceScale}
+                      onChange={(e) =>
+                        setVisualSkills((prev) => ({ ...prev, guidanceScale: Number(e.target.value) }))
+                      }
+                      className="w-full accent-[var(--andrea-accent)] cursor-pointer"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="flex justify-between text-[11px] text-[var(--andrea-text-sec)]">
+                      <span>Équilibre lumière (rescale)</span>
+                      <span className="font-mono text-[var(--andrea-accent)] tabular-nums">{visualSkills.guidanceRescale.toFixed(2)}</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={visualSkills.guidanceRescale}
+                      onChange={(e) =>
+                        setVisualSkills((prev) => ({ ...prev, guidanceRescale: Number(e.target.value) }))
+                      }
+                      className="w-full accent-[var(--andrea-accent)] cursor-pointer"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* Section 2 : Paramètres 3D & PBR (forme + matériaux découplés) */}
+              <div className="space-y-3 p-3.5 rounded-2xl bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)]">
+                <label className="flex items-start justify-between gap-3 cursor-pointer">
+                  <div>
+                    <div className="font-bold text-[var(--andrea-text)]">Relief 3D &amp; matériaux PBR automatiques</div>
+                    <p className="text-[11px] text-[var(--andrea-text-sec)] mt-0.5 leading-relaxed">
+                      Sépare la cohérence du volume (multi-vues) de la matière (albédo, normales, rugosité) pour vos rendus et scènes 3D.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={visualSkills.enable3dRelief}
+                    onChange={(e) =>
+                      setVisualSkills((prev) => ({ ...prev, enable3dRelief: e.target.checked }))
+                    }
+                    className="w-4 h-4 mt-0.5 accent-[var(--andrea-accent)] shrink-0"
+                  />
+                </label>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-semibold text-[var(--andrea-text-sec)]">Finition PBR</span>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(
+                        [
+                          { id: 'photo', label: 'Fidèle' },
+                          { id: 'ceramic', label: 'Céramique' },
+                          { id: 'bronze', label: 'Bronze' },
+                          { id: 'marble', label: 'Marbre' },
+                        ] as Array<{ id: PbrFinishId; label: string }>
+                      ).map((item) => {
+                        const active = visualSkills.pbrFinish === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setVisualSkills((prev) => ({ ...prev, pbrFinish: item.id }))}
+                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${
+                              active
+                                ? 'bg-[var(--andrea-surface-hover)] border-[var(--andrea-accent)] text-[var(--andrea-accent)]'
+                                : 'bg-[var(--andrea-bg)] border-[var(--andrea-border)] text-[var(--andrea-text-sec)] hover:text-[var(--andrea-text)]'
+                            }`}
+                          >
+                            {item.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block space-y-1">
+                      <span className="text-[11px] font-semibold text-[var(--andrea-text-sec)]">Mode d’inspection 3D</span>
+                      <select
+                        value={visualSkills.inspectionMode3d}
+                        onChange={(e) =>
+                          setVisualSkills((prev) => ({
+                            ...prev,
+                            inspectionMode3d: e.target.value as InspectionMode3D,
+                          }))
+                        }
+                        className="andrea-input w-full rounded-xl px-3 py-1.5 text-xs cursor-pointer"
+                      >
+                        <option value="pbr">Rendu PBR complet</option>
+                        <option value="clay">Argile neutre (forme pure)</option>
+                        <option value="wireframe">Maillage (fil de fer)</option>
+                      </select>
+                    </label>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="block space-y-1">
+                        <span className="text-[11px] font-semibold text-[var(--andrea-text-sec)]">Éclairage</span>
+                        <select
+                          value={visualSkills.studioLighting}
+                          onChange={(e) =>
+                            setVisualSkills((prev) => ({
+                              ...prev,
+                              studioLighting: e.target.value as StudioLightingId,
+                            }))
+                          }
+                          className="andrea-input w-full rounded-xl px-2 py-1.5 text-xs cursor-pointer"
+                        >
+                          <option value="studio">Studio</option>
+                          <option value="museum">Musée</option>
+                          <option value="night">Nocturne</option>
+                        </select>
+                      </label>
+
+                      <label className="block space-y-1">
+                        <span className="text-[11px] font-semibold text-[var(--andrea-text-sec)]">Texture PBR</span>
+                        <select
+                          value={visualSkills.pbrResolution}
+                          onChange={(e) =>
+                            setVisualSkills((prev) => ({
+                              ...prev,
+                              pbrResolution: Number(e.target.value) === 1024 ? 1024 : 512,
+                            }))
+                          }
+                          className="andrea-input w-full rounded-xl px-2 py-1.5 text-xs cursor-pointer"
+                        >
+                          <option value={512}>512 px</option>
+                          <option value={1024}>1024 px</option>
+                        </select>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <label className="space-y-1">
+                    <span className="flex justify-between text-[11px] text-[var(--andrea-text-sec)]">
+                      <span>Vues de cohérence (max)</span>
+                      <span className="font-mono text-[var(--andrea-accent)] tabular-nums">{visualSkills.maxNumView} vues</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={1}
+                      max={6}
+                      step={1}
+                      value={visualSkills.maxNumView}
+                      onChange={(e) =>
+                        setVisualSkills((prev) => ({ ...prev, maxNumView: Number(e.target.value) }))
+                      }
+                      className="w-full accent-[var(--andrea-accent)] cursor-pointer"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="flex justify-between text-[11px] text-[var(--andrea-text-sec)]">
+                      <span>Profondeur du relief</span>
+                      <span className="font-mono text-[var(--andrea-accent)] tabular-nums">{visualSkills.reliefDepth}%</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={10}
+                      max={100}
+                      step={2}
+                      value={visualSkills.reliefDepth}
+                      onChange={(e) =>
+                        setVisualSkills((prev) => ({ ...prev, reliefDepth: Number(e.target.value) }))
+                      }
+                      className="w-full accent-[var(--andrea-accent)] cursor-pointer"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* Section 3 : Boucle d’affinage visuel (critique & convergence) */}
+              <div className="space-y-3 p-3.5 rounded-2xl bg-[var(--andrea-surface-soft)] border border-[var(--andrea-border)]">
+                <label className="flex items-start justify-between gap-3 cursor-pointer">
+                  <div>
+                    <div className="font-bold text-[var(--andrea-text)]">Boucle d’affinage visuel autonome</div>
+                    <p className="text-[11px] text-[var(--andrea-text-sec)] mt-0.5 leading-relaxed">
+                      Évalue exposition, contraste et netteté après génération, puis affine automatiquement jusqu’au seuil ou détection de plateau.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={visualSkills.enableDreamLoop}
+                    onChange={(e) =>
+                      setVisualSkills((prev) => ({ ...prev, enableDreamLoop: e.target.checked }))
+                    }
+                    className="w-4 h-4 mt-0.5 accent-[var(--andrea-accent)] shrink-0"
+                  />
+                </label>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="space-y-1">
+                    <span className="flex justify-between text-[11px] text-[var(--andrea-text-sec)]">
+                      <span>Passes d’affinage max</span>
+                      <span className="font-mono text-[var(--andrea-accent)] tabular-nums">{visualSkills.dreamLoopPasses}</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={1}
+                      max={5}
+                      step={1}
+                      value={visualSkills.dreamLoopPasses}
+                      disabled={!visualSkills.enableDreamLoop}
+                      onChange={(e) =>
+                        setVisualSkills((prev) => ({ ...prev, dreamLoopPasses: Number(e.target.value) }))
+                      }
+                      className="w-full accent-[var(--andrea-accent)] cursor-pointer disabled:opacity-40"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="flex justify-between text-[11px] text-[var(--andrea-text-sec)]">
+                      <span>Seuil de qualité visé</span>
+                      <span className="font-mono text-[var(--andrea-accent)] tabular-nums">{visualSkills.dreamLoopThreshold}%</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={70}
+                      max={95}
+                      step={1}
+                      value={visualSkills.dreamLoopThreshold}
+                      disabled={!visualSkills.enableDreamLoop}
+                      onChange={(e) =>
+                        setVisualSkills((prev) => ({ ...prev, dreamLoopThreshold: Number(e.target.value) }))
+                      }
+                      className="w-full accent-[var(--andrea-accent)] cursor-pointer disabled:opacity-40"
+                    />
+                  </label>
+                </div>
+              </div>
             </div>
           )}
 

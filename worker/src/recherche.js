@@ -17,6 +17,8 @@
 //   des passages utiles, dans les limites gratuites de Cloudflare Workers.
 // ============================================================================
 
+import { nettoyerPassageWeb } from './securite.js';
+
 const MAX_REQUETES_PAR_QUESTION = 3;
 const MAX_PAGES_CLASSEES = 5;
 const MAX_PAGES_OUVERTES = 4;
@@ -709,10 +711,12 @@ function extraireTextePrincipalHtml(html) {
 }
 
 function selectionnerPassagesUtiles(blocs, motsCles, extraitFallback) {
-  if (!blocs.length) {
-    return extraitFallback ? [extraitFallback.slice(0, MAX_CHARS_PASSAGE)] : [];
+  const propreFallback = extraitFallback ? nettoyerPassageWeb(extraitFallback).slice(0, MAX_CHARS_PASSAGE) : '';
+  const blocsPropres = blocs.map((b) => nettoyerPassageWeb(b)).filter((b) => b.length >= 25);
+  if (!blocsPropres.length) {
+    return propreFallback ? [propreFallback] : [];
   }
-  const scores = blocs.map((bloc, idx) => {
+  const scores = blocsPropres.map((bloc, idx) => {
     const bas = bloc.toLowerCase();
     let s = 0;
     for (const mot of motsCles.slice(0, 8)) {
@@ -728,7 +732,7 @@ function selectionnerPassagesUtiles(blocs, motsCles, extraitFallback) {
     .slice(0, MAX_PASSAGES_PAR_PAGE)
     .map((x) => x.bloc.slice(0, MAX_CHARS_PASSAGE));
   if (top.length) return top;
-  return [blocs[0].slice(0, MAX_CHARS_PASSAGE)];
+  return [blocsPropres[0].slice(0, MAX_CHARS_PASSAGE)];
 }
 
 async function lirePageSecurisee(url, motsCles, extraitFallback) {

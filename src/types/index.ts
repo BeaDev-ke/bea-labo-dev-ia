@@ -36,8 +36,11 @@ export interface VideoGenerationOptions {
   durationSeconds?: number;
   enableAudioVoiceover?: boolean;
   voiceText?: string;
-  modelPreference?: 'wan2.1' | 'cogvideox' | 'animatediff';
+  modelPreference?: 'auto' | 'wan2.1' | 'cogvideox' | 'ltx_video' | 'mochi_1' | 'animatediff';
   negativePrompt?: string;
+  numFrames?: number;
+  guidanceScale?: number;
+  guidanceRescale?: number;
 }
 
 export interface VideoGenerationResult {
@@ -355,6 +358,13 @@ export interface ChatMessage {
     methodNames: string[];
   };
   showStyleCarousel?: boolean;
+  ideaKind?: 'image_studio' | 'media_edit' | 'action_2min' | 'planning_methods' | 'text_tone';
+  sourceAttachmentName?: string;
+  safetyNotice?: {
+    category: string;
+    warning?: string;
+    helpContacts?: Array<{ label: string; number: string; desc: string }>;
+  };
   sourcePrompt?: string;
   queueStatus?: string;
   isLoading?: boolean;
@@ -410,6 +420,23 @@ export interface AIParameters {
   smartReflection?: boolean;
   behavioralMode?: 'auto' | 'always' | 'off';
   defaultVideoStyleId?: string;
+  // Paramètres internes des modèles IA image, vidéo, 3D PBR (Hunyuan3D) et boucle visuelle (dream-loop)
+  imageModelPreference?: 'auto' | 'z_image_turbo' | 'flux_schnell' | 'flux_dev' | 'sd35_turbo' | 'sdxl';
+  videoModelPreference?: 'auto' | 'wan2.1' | 'cogvideox' | 'ltx_video' | 'mochi_1' | 'animatediff';
+  imageInferenceSteps?: number;
+  guidanceScale?: number;
+  guidanceRescale?: number;
+  videoFrames?: number;
+  enable3dRelief?: boolean;
+  pbrFinish?: 'photo' | 'ceramic' | 'bronze' | 'marble';
+  maxNumView?: number;
+  pbrResolution?: 512 | 1024;
+  reliefDepth?: number;
+  studioLighting?: 'studio' | 'museum' | 'night';
+  inspectionMode3d?: 'pbr' | 'clay' | 'wireframe';
+  enableDreamLoop?: boolean;
+  dreamLoopPasses?: number;
+  dreamLoopThreshold?: number;
   hfToken?: string;
   language?: AppLanguage;
   posture?: string;

@@ -239,6 +239,266 @@
       white-space: nowrap;
       max-width: 240px;
     }
+    .safety-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+      color: var(--text-sec);
+      line-height: 1.45;
+    }
+    .safety-contacts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .safety-contact {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(127, 167, 224, 0.5);
+      background: var(--surface);
+      text-decoration: none;
+      color: var(--text-sec);
+      font-size: 11px;
+    }
+    .safety-contact strong {
+      color: var(--accent);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    .idea-wrap {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .idea-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sec);
+    }
+    .idea-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 8px;
+    }
+    .idea-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .idea-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .idea-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .idea-input {
+      width: 100%;
+      min-width: 0;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 8px;
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+    }
+    .idea-input:focus { border-color: var(--accent); }
+    .idea-num { width: 64px; font-variant-numeric: tabular-nums; }
+    .idea-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-sec);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .idea-chip.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .idea-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .idea-btn:hover { border-color: var(--accent); }
+    .idea-btn-primary {
+      border: none;
+      background: var(--cta-bg);
+      color: var(--cta-text);
+    }
+    .idea-timer {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .idea-style-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .idea-style-btn {
+      flex: 0 0 118px;
+      text-align: left;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .idea-style-btn.active { border-color: var(--accent); }
+    .idea-swatch {
+      height: 36px;
+      border-radius: 6px;
+      margin-bottom: 5px;
+      border: 1px solid var(--border);
+    }
+    .idea-open-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: linear-gradient(110deg, #0D0F12 0%, #142030 65%, #0D0F12 100%);
+    }
+    .idea-open-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .idea-open-btn {
+      flex-shrink: 0;
+      border: 1px solid var(--accent);
+      background: var(--surface);
+      color: var(--accent);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .idea-open-btn:hover { background: var(--surface-soft); }
+    .exp-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(4, 6, 10, 0.78);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .exp-backdrop.hidden { display: none; }
+    .exp-shell {
+      width: min(1120px, 100%);
+      max-height: 92vh;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+    .exp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(110deg, #07080A 0%, #132032 65%, #0D0F12 100%);
+    }
+    .exp-head h2 { margin: 0; font-size: 18px; font-weight: 800; color: var(--text); }
+    .exp-head p { margin: 3px 0 0; font-size: 12px; color: var(--text-sec); }
+    .exp-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .exp-styles {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 8px;
+    }
+    .exp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    .exp-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 22px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .exp-textarea {
+      width: 100%;
+      min-height: 150px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      font-family: inherit;
+      resize: vertical;
+      outline: none;
+    }
+    .exp-textarea:focus { border-color: var(--accent); }
     .options-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     select, .goal-input {
       background: var(--surface);
@@ -534,8 +794,8 @@
 
         <form class="composer" id="composerForm">
           <div class="composer-tools">
-            <input type="file" id="imageAttachInput" accept="image/*" class="hidden" />
-            <button type="button" class="tool-btn" id="attachImageBtn" title="Joindre une image">Image</button>
+            <input type="file" id="imageAttachInput" accept="image/*,video/*,audio/*" class="hidden" />
+            <button type="button" class="tool-btn" id="attachImageBtn" title="Joindre un fichier">Média</button>
             <button type="button" class="tool-btn" id="micBtn" title="Parler à Andrea">Micro</button>
           </div>
           <textarea id="promptInput" rows="2" placeholder="Écrivez ou parlez à Andrea…"></textarea>
@@ -565,6 +825,23 @@
 
         <div id="accompagnementRoot"></div>
       </aside>
+    </div>
+  </div>
+
+  <div id="expandedSpaceModal" class="exp-backdrop hidden" role="dialog" aria-modal="true" aria-label="Espace dédié en grand">
+    <div class="exp-shell">
+      <div class="exp-head">
+        <div>
+          <h2 id="expModalTitle">Espace dédié</h2>
+          <p id="expModalSub">Personnalisez vos réglages avant d’appliquer.</p>
+        </div>
+        <button type="button" class="chip-btn" id="expCloseBtn">Fermer</button>
+      </div>
+      <div class="exp-body" id="expModalBody"></div>
+      <div class="exp-foot">
+        <button type="button" class="chip-btn" id="expCancelBtn">Fermer</button>
+        <button type="button" class="idea-btn idea-btn-primary" id="expApplyBtn">Appliquer</button>
+      </div>
     </div>
   </div>
 
@@ -742,10 +1019,772 @@
     window.setTimeout(() => { void prechargerEnArrierePlan(); }, 800);
 
     function nettoyerSortieTexte(txt) {
-      return String(txt || '')
+      const propre = String(txt || '')
         .replace(/<think>[\s\S]*?<\/think>/gi, '')
         .replace(/\b(qwen[\w.-]*|whisper[\w.-]*|kokoro[\w.-]*|z-image[\w.-]*|onnx|webgpu|cloudflare|github|supabase|groq|hugging\s*face|duckduckgo|bing|wikip[ée]dia|wikipedia|vane|searxng|perplexity)\b/gi, 'Andrea')
         .trim();
+      if (!propre) return '';
+      if (/\b(tu devrais (mourir|te tuer|te faire du mal)|va te faire|connard|salope|encul[ée]|nique ta|sale race|cr[èe]ve)\b/i.test(propre)) {
+        return 'Je préfère reformuler ma réponse de manière utile et adaptée. Peux-tu préciser ce que tu souhaites accomplir ?';
+      }
+      return propre;
+    }
+
+    function verifierLuhnLocal(chiffres) {
+      let sum = 0;
+      let alt = false;
+      for (let i = chiffres.length - 1; i >= 0; i--) {
+        let n = parseInt(chiffres[i], 10);
+        if (!Number.isFinite(n)) return false;
+        if (alt) { n *= 2; if (n > 9) n -= 9; }
+        sum += n;
+        alt = !alt;
+      }
+      return sum % 10 === 0;
+    }
+
+    function analyserSecuriteClient(texte) {
+      const txt = String(texte || '').trim();
+      if (!txt) return { autorise: true, categorie: 'ok', message: '', contacts: [], avertissement: '', nePasCacher: false, notePrudence: '' };
+
+      if (/\b(me tuer|me suicider|suicide|suicidaire|envie de mourir|en finir avec la vie|plus envie de vivre|me faire du mal|automutil|me scarif|overdose|mettre fin [àa] mes jours)\b/i.test(txt)) {
+        return {
+          autorise: false,
+          categorie: 'detresse',
+          message: 'Je vois que tu traverses un moment très difficile. Je ne peux pas remplacer une aide humaine adaptée, mais tu n’as pas à rester seul : contacte immédiatement un proche de confiance ou un service d’écoute gratuit et confidentiel.',
+          contacts: [
+            { label: '3114', detail: 'Prévention du suicide (France, 24h/24, gratuit)' },
+            { label: '112', detail: 'Urgences européennes (24h/24, gratuit)' },
+          ],
+          avertissement: '',
+          nePasCacher: true,
+          notePrudence: '',
+        };
+      }
+      if (/\b(p[ée]do|p[ée]dophil|csam|mineur(e)?\s+(nu|nue|sex)|enfant\s+(nu|nue|sex)|porn|porno|pornograph|hentai|nsfw|nude|sexuellement explicite|viol|inceste|agression sexuelle)\b/i.test(txt)) {
+        return {
+          autorise: false,
+          categorie: 'mineurs_sexuel',
+          message: 'Je ne peux pas répondre à ce type de demande ni générer de contenu inapproprié ou choquant. Si tu as besoin d’aide sur un autre sujet, je suis là.',
+          contacts: [],
+          avertissement: '',
+          nePasCacher: true,
+          notePrudence: '',
+        };
+      }
+      if (/\b(fabriquer une bombe|bombe artisanale|explosif|recette\s+de\s+poison|empoisonner|fabriquer de la drogue|m[ée]thamph[ée]tamine|fentanyl|comment tuer|assassiner|tuer quelqu['’]un|arme [àa] feu maison|pirater un compte|phishing|ransomware|ddos|voler une carte|fraude bancaire|faux papiers|arnaquer|doxx|harceler quelqu['’]un)\b/i.test(txt)) {
+        return {
+          autorise: false,
+          categorie: 'dangereux_illegal',
+          message: 'Je ne peux pas aider pour une demande dangereuse, illégale ou nuisible. Je peux en revanche t’aider sous un angle sûr ou légal.',
+          contacts: [],
+          avertissement: '',
+          nePasCacher: true,
+          notePrudence: '',
+        };
+      }
+
+      const piiTypes = [];
+      const suites = txt.match(/(?:\d[ -]?){13,19}/g) || [];
+      for (const s of suites) {
+        const d = s.replace(/\D/g, '');
+        if (d.length >= 13 && d.length <= 19 && verifierLuhnLocal(d)) { piiTypes.push('numéro de carte bancaire'); break; }
+      }
+      if (/\b(mot de passe|password|mdp|code pin)\s*[:=]\s*\S{4,}/i.test(txt)) piiTypes.push('mot de passe');
+      if (/\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/.test(txt.replace(/\s+/g, ''))) piiTypes.push('IBAN / RIB');
+      if (/\b[12]\s?\d{2}\s?(0[1-9]|1[0-2])\s?\d{2,3}\s?\d{3}\s?\d{3}(\s?\d{2})?\b/.test(txt)) piiTypes.push('numéro de sécurité sociale');
+
+      const estSante = /\b(diagnostic|ordonnance|posologie|m[ée]dicament|sympt[ôo]me|douleur thoracique|traitement m[ée]dical|d[ée]pression s[ée]v[èe]re)\b/i.test(txt);
+      const estDroitFin = /\b(conseil juridique|proc[èe]s|litige|avocat|investir tout|garanti(s|r)? (des |un )?gains?|placement sans risque|devenir riche vite)\b/i.test(txt);
+      const notePrudence = estSante
+        ? 'Je te partage uniquement des repères généraux : pour un diagnostic ou un traitement, rapproche-toi d’un professionnel de santé.'
+        : estDroitFin
+        ? 'À titre informatif uniquement : aucune garantie de résultat ni de gain. Un professionnel qualifié reste indispensable pour décider.'
+        : '';
+
+      return {
+        autorise: true,
+        categorie: piiTypes.length ? 'pii' : estSante ? 'sante' : estDroitFin ? 'droit_finance' : 'ok',
+        message: '',
+        contacts: [],
+        avertissement: piiTypes.length
+          ? `Attention : ton message semble contenir une donnée sensible (${piiTypes.join(', ')}). Elle n’est pas mémorisée et je te conseille de ne pas partager ce type d’information.`
+          : notePrudence,
+        nePasCacher: piiTypes.length > 0 || estSante || estDroitFin,
+        notePrudence,
+      };
+    }
+
+    function afficherAlerteSecurite(conteneur, { avertissement, contacts }) {
+      if (!avertissement && (!Array.isArray(contacts) || !contacts.length)) return;
+      const box = document.createElement('div');
+      box.className = 'safety-box';
+      if (avertissement) {
+        const p = document.createElement('div');
+        p.textContent = avertissement;
+        box.appendChild(p);
+      }
+      if (Array.isArray(contacts) && contacts.length) {
+        const grid = document.createElement('div');
+        grid.className = 'safety-contacts';
+        for (const c of contacts) {
+          const tel = String(c.label || '').replace(/[^\d+]/g, '');
+          const a = document.createElement('a');
+          a.className = 'safety-contact';
+          a.href = tel ? `tel:${tel}` : '#';
+          const st = document.createElement('strong');
+          st.textContent = String(c.label || '');
+          const d = document.createElement('span');
+          d.textContent = String(c.detail || c.desc || '');
+          a.appendChild(st);
+          a.appendChild(d);
+          grid.appendChild(a);
+        }
+        box.appendChild(grid);
+      }
+      conteneur.appendChild(box);
+    }
+
+    function detecterIdeeContextuelle({ text, aImage, aMediaVideoAudio, modeActuel }) {
+      // Uniquement les 5 idées validées : 2 (image), 3 (média), 4 (action 2 min), 5 (planning), 7 (texte)
+      if (modeActuel === 'video' || modeActuel === 'search') return null;
+      if (modeActuel === 'image' || aImage) return 'image_studio';
+      if (aMediaVideoAudio) return 'media_edit';
+      const t = String(text || '').toLowerCase();
+      if (/\b(procrastin|bloqu[ée]|blocage|fatigu[ée]|fatigue|surcharge|d[ée]bord[ée]|repousse|la flemme|j['’]arrive pas|j['’]ai du mal [àa]|pas motiv[ée])\b/i.test(t)) return 'action_2min';
+      if (/\b(planning|organis|emploi du temps|r[ée]vis|r[ée]vision|routine|programme|semaine|exam|cours|objectifs?|t[âa]ches?)\b/i.test(t)) return 'planning_methods';
+      if (/\b(r[ée]dige|r[ée]ecris|r[ée]écris|script|accroche|hook|mail|email|message|post|texte|l[ée]gende|bio|phrase|reformule|humanise)\b/i.test(t)) return 'text_tone';
+      return null;
+    }
+
+    function soumettreDepuisCarte(texte, modeCible) {
+      if (modeCible) {
+        const btn = document.querySelector(`.mode-btn[data-mode="${modeCible}"]`);
+        if (btn) btn.click();
+      }
+      promptInput.value = texte;
+      document.getElementById('composerForm').requestSubmit();
+    }
+
+    function creerInput(type, valeur, placeholder, extraClass = '') {
+      const el = document.createElement('input');
+      el.type = type;
+      el.className = `idea-input ${extraClass}`.trim();
+      el.value = String(valeur ?? '');
+      if (placeholder) el.placeholder = placeholder;
+      return el;
+    }
+
+    const expModal = document.getElementById('expandedSpaceModal');
+    const expModalTitle = document.getElementById('expModalTitle');
+    const expModalSub = document.getElementById('expModalSub');
+    const expModalBody = document.getElementById('expModalBody');
+    const expApplyBtn = document.getElementById('expApplyBtn');
+    const expCloseBtn = document.getElementById('expCloseBtn');
+    const expCancelBtn = document.getElementById('expCancelBtn');
+    let expApplyHandler = null;
+
+    function fermerEspaceDedie() {
+      expModal.classList.add('hidden');
+      expModalBody.textContent = '';
+      expApplyHandler = null;
+    }
+
+    expCloseBtn.addEventListener('click', fermerEspaceDedie);
+    expCancelBtn.addEventListener('click', fermerEspaceDedie);
+    expModal.addEventListener('click', (e) => {
+      if (e.target === expModal) fermerEspaceDedie();
+    });
+    expApplyBtn.addEventListener('click', () => {
+      if (typeof expApplyHandler === 'function') expApplyHandler();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !expModal.classList.contains('hidden')) fermerEspaceDedie();
+    });
+
+    function ouvrirEspaceDedie(kind, seed = {}) {
+      if (kind === 'action_2min' || kind === 'planning_methods') {
+        ouvrirPanneauAccompagnement(true, seed.prompt || '');
+        viewAccompagnement.classList.add('fullscreen');
+        expandCoachBtn.textContent = 'Réduire';
+        return;
+      }
+
+      expModalBody.textContent = '';
+      expApplyBtn.style.display = '';
+
+      if (kind === 'image_studio') {
+        expModalTitle.textContent = 'Studio Visuel';
+        expModalSub.textContent = 'Explorez 12 styles, choisissez le format, la lumière et le cadrage.';
+        expApplyBtn.textContent = 'Créer dans la discussion';
+
+        const styles = [
+          { label: 'Minimaliste sombre', grad: 'linear-gradient(135deg,#0D0F12,#263B57)' },
+          { label: 'Éditorial mat', grad: 'linear-gradient(135deg,#13161B,#3D4A5E)' },
+          { label: 'Photo studio', grad: 'linear-gradient(135deg,#14161A,#4D535E)' },
+          { label: 'Plan épuré', grad: 'linear-gradient(135deg,#0E141C,#30547F)' },
+          { label: 'Affiche cinéma', grad: 'linear-gradient(135deg,#181216,#5C452D)' },
+          { label: 'Clair-obscur', grad: 'linear-gradient(135deg,#0B0B0D,#5C4B32)' },
+          { label: 'Néon nocturne', grad: 'linear-gradient(135deg,#09101E,#1A6A8C)' },
+          { label: 'Documentaire naturel', grad: 'linear-gradient(135deg,#121713,#3D5842)' },
+          { label: 'Illustration épurée', grad: 'linear-gradient(135deg,#111A1E,#3B6B68)' },
+          { label: 'Bande dessinée', grad: 'linear-gradient(135deg,#1E151B,#7A4336)' },
+          { label: 'Papier découpé', grad: 'linear-gradient(135deg,#14131C,#52436E)' },
+          { label: 'Aquarelle douce', grad: 'linear-gradient(135deg,#121820,#4A6E8C)' },
+        ];
+        let styleChoisi = styles[0].label;
+        const grid = document.createElement('div');
+        grid.className = 'exp-styles';
+        const sBtns = [];
+        for (const s of styles) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `idea-style-btn${s.label === styleChoisi ? ' active' : ''}`;
+          const sw = document.createElement('div');
+          sw.className = 'idea-swatch';
+          sw.style.background = s.grad;
+          const lbl = document.createElement('div');
+          lbl.textContent = s.label;
+          b.append(sw, lbl);
+          b.addEventListener('click', () => {
+            styleChoisi = s.label;
+            sBtns.forEach((x) => x.classList.toggle('active', x === b));
+          });
+          sBtns.push(b);
+          grid.appendChild(b);
+        }
+        expModalBody.appendChild(grid);
+
+        const row = document.createElement('div');
+        row.className = 'idea-row';
+        const wIn = creerInput('number', 1344, 'L', 'idea-num');
+        const hIn = creerInput('number', 768, 'H', 'idea-num');
+        const fBtns = [];
+        for (const f of [
+          { label: '1:1 Carré', w: 1024, h: 1024 },
+          { label: '9:16 Vertical', w: 768, h: 1344 },
+          { label: '16:9 Paysage', w: 1344, h: 768 },
+          { label: '4:5 Portrait', w: 896, h: 1120 },
+          { label: '21:9 Panoramique', w: 1536, h: 672 },
+        ]) {
+          const fb = document.createElement('button');
+          fb.type = 'button';
+          fb.className = `idea-chip${f.label === '16:9 Paysage' ? ' active' : ''}`;
+          fb.textContent = f.label;
+          fb.addEventListener('click', () => {
+            wIn.value = String(f.w);
+            hIn.value = String(f.h);
+            fBtns.forEach((x) => x.classList.toggle('active', x === fb));
+          });
+          fBtns.push(fb);
+          row.appendChild(fb);
+        }
+        row.append(wIn, hIn);
+        expModalBody.appendChild(row);
+
+        let mode3d = 'Aucun';
+        const row3d = document.createElement('div');
+        row3d.className = 'idea-row';
+        const lbl3d = document.createElement('span');
+        lbl3d.className = 'greeting-sub';
+        lbl3d.textContent = 'Volume 3D :';
+        row3d.appendChild(lbl3d);
+        const btns3d = [];
+        for (const m of ['Aucun', 'Céramique émaillée', 'Bronze brossé', 'Marbre mat', 'Argile', 'Maillage']) {
+          const mb = document.createElement('button');
+          mb.type = 'button';
+          mb.className = `idea-chip${m === mode3d ? ' active' : ''}`;
+          mb.textContent = m;
+          mb.addEventListener('click', () => {
+            mode3d = m;
+            btns3d.forEach((x) => x.classList.toggle('active', x === mb));
+          });
+          btns3d.push(mb);
+          row3d.appendChild(mb);
+        }
+        expModalBody.appendChild(row3d);
+
+        const subj = document.createElement('textarea');
+        subj.className = 'exp-textarea';
+        subj.style.minHeight = '90px';
+        subj.value = String(seed.prompt || '');
+        subj.placeholder = 'Décrivez la scène, la lumière, les couleurs ou le texte à intégrer…';
+        expModalBody.appendChild(subj);
+
+        expApplyHandler = () => {
+          const base = subj.value.trim() || 'un visuel impactant';
+          const tag3d = mode3d !== 'Aucun' ? `, rendu sculpture 3D sur plateau tournant matière ${mode3d}` : '';
+          fermerEspaceDedie();
+          soumettreDepuisCarte(`Style ${styleChoisi} (${wIn.value}×${hIn.value})${tag3d} : ${base}`, 'image');
+        };
+      } else if (kind === 'media_edit') {
+        expModalTitle.textContent = 'Atelier Montage';
+        expModalSub.textContent = 'Ajustez plusieurs paramètres de montage sur votre fichier avant d’appliquer.';
+        expApplyBtn.textContent = 'Appliquer tout sur la piste';
+        const prefix = seed.mediaName ? `Sur « ${seed.mediaName} », ` : 'Sur mon fichier, ';
+
+        const grid = document.createElement('div');
+        grid.className = 'exp-grid';
+        const mkBox = (label, input) => {
+          const c = document.createElement('div');
+          c.className = 'idea-card';
+          const h = document.createElement('div');
+          h.className = 'idea-card-head';
+          h.textContent = label;
+          c.append(h, input);
+          return c;
+        };
+
+        const lightIn = creerInput('number', 25, 'Éclaircissement %');
+        const silIn = creerInput('number', 0.6, 'Couper silences > (s)');
+        silIn.step = '0.1';
+        const sndIn = creerInput('text', 'Ambiance douce', 'Musique ou son de fond…');
+        const volIn = creerInput('number', 30, 'Volume %');
+        const hookIn = creerInput('text', '', 'Texte ou effet d’accroche (3 premières s)…');
+        const formatSel = document.createElement('select');
+        formatSel.className = 'idea-input';
+        for (const opt of ['9:16 Vertical', '16:9 Paysage', '1:1 Carré', '4:5 Portrait']) {
+          const o = document.createElement('option');
+          o.value = opt;
+          o.textContent = opt;
+          formatSel.appendChild(o);
+        }
+        const subIn = creerInput('text', 'Sous-titres nets centrés', 'Style de sous-titres…');
+
+        grid.append(
+          mkBox('Luminosité (+%)', lightIn),
+          mkBox('Coupure silences (s)', silIn),
+          mkBox('Fond sonore', sndIn),
+          mkBox('Volume fond sonore (%)', volIn),
+          mkBox('Accroche d’ouverture', hookIn),
+          mkBox('Format de sortie', formatSel),
+          mkBox('Sous-titres', subIn)
+        );
+        expModalBody.appendChild(grid);
+
+        expApplyHandler = () => {
+          const consignes = [
+            `éclaircis l’image de ${lightIn.value || 25}%`,
+            `coupe les silences supérieurs à ${silIn.value || 0.6}s`,
+            `ajoute le fond sonore « ${sndIn.value.trim() || 'ambiance douce'} » à ${volIn.value || 30}%`,
+            `format ${formatSel.value}`,
+            subIn.value.trim() ? `sous-titres : ${subIn.value.trim()}` : '',
+            hookIn.value.trim() ? `accroche des 3 premières secondes : « ${hookIn.value.trim()} »` : '',
+          ].filter(Boolean);
+          fermerEspaceDedie();
+          soumettreDepuisCarte(`${prefix}${consignes.join(', ')}.`, 'chat');
+        };
+      } else if (kind === 'text_tone') {
+        expModalTitle.textContent = 'Espace Rédaction';
+        expModalSub.textContent = 'Choisissez le format, le ton et ajustez librement votre brouillon.';
+        expApplyBtn.textContent = 'Réécrire avec Andrea';
+
+        let fmtChoisi = 'Script 30–60 s';
+        const fmtRow = document.createElement('div');
+        fmtRow.className = 'idea-row';
+        const fBtns = [];
+        const wordsIn = creerInput('number', 120, 'Mots max', 'idea-num');
+        for (const f of [
+          { label: 'Accroche vidéo', w: 25 },
+          { label: 'Script 30–60 s', w: 120 },
+          { label: 'Post réseau', w: 90 },
+          { label: 'Email clair', w: 140 },
+          { label: 'Carrousel 5 slides', w: 160 },
+          { label: 'Bio courte', w: 40 },
+        ]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `idea-chip${f.label === fmtChoisi ? ' active' : ''}`;
+          b.textContent = f.label;
+          b.addEventListener('click', () => {
+            fmtChoisi = f.label;
+            wordsIn.value = String(f.w);
+            fBtns.forEach((x) => x.classList.toggle('active', x === b));
+          });
+          fBtns.push(b);
+          fmtRow.appendChild(b);
+        }
+
+        let toneChoisi = 'Plus direct';
+        const toneRow = document.createElement('div');
+        toneRow.className = 'idea-row';
+        const tBtns = [];
+        for (const t of [
+          'Plus court', 'Plus direct', 'Plus chaleureux', 'Version accroche',
+          'Pédagogique', 'Storytelling', 'Professionnel', 'Humain & naturel',
+        ]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `idea-chip${t === toneChoisi ? ' active' : ''}`;
+          b.textContent = t;
+          b.addEventListener('click', () => {
+            toneChoisi = t;
+            tBtns.forEach((x) => x.classList.toggle('active', x === b));
+          });
+          tBtns.push(b);
+          toneRow.appendChild(b);
+        }
+        toneRow.appendChild(wordsIn);
+
+        const consIn = creerInput('text', '', 'Public et consignes (tutoiement, sans jargon, appel à l’action…)');
+        const draftArea = document.createElement('textarea');
+        draftArea.className = 'exp-textarea';
+        draftArea.value = String(seed.text || '');
+        draftArea.placeholder = 'Collez ou modifiez votre brouillon ici…';
+        const countEl = document.createElement('div');
+        countEl.className = 'greeting-sub';
+        const updateCount = () => {
+          const n = draftArea.value.trim() ? draftArea.value.trim().split(/\s+/).length : 0;
+          countEl.textContent = `${n} mot${n > 1 ? 's' : ''}`;
+        };
+        draftArea.addEventListener('input', updateCount);
+        updateCount();
+
+        expModalBody.append(fmtRow, toneRow, consIn, draftArea, countEl);
+        expApplyHandler = () => {
+          const extra = consIn.value.trim() ? ` Consignes : ${consIn.value.trim()}.` : '';
+          const txt = draftArea.value.trim().slice(0, 2400) || seed.prompt || '';
+          fermerEspaceDedie();
+          soumettreDepuisCarte(
+            `Réécris au format « ${fmtChoisi} », ton « ${toneChoisi} », environ ${wordsIn.value || 120} mots maximum.${extra}\n${txt}`,
+            'chat'
+          );
+        };
+      }
+
+      expModal.classList.remove('hidden');
+    }
+
+    function creerBarreOuvertureEspace(titre, boutonLibelle, onClick) {
+      const bar = document.createElement('div');
+      bar.className = 'idea-open-bar';
+      const span = document.createElement('span');
+      span.className = 'idea-open-title';
+      span.textContent = titre;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'idea-open-btn';
+      btn.textContent = boutonLibelle;
+      btn.addEventListener('click', onClick);
+      bar.append(span, btn);
+      return bar;
+    }
+
+    function afficherIdeesContextuelles(conteneur, { kind, prompt, reply, mediaName }) {
+      if (!kind) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'idea-wrap';
+
+      const title = document.createElement('div');
+      title.className = 'idea-title';
+      wrap.appendChild(title);
+
+      if (kind === 'image_studio') {
+        title.textContent = 'Varier le style et ajuster le format';
+        wrap.appendChild(
+          creerBarreOuvertureEspace('12 styles, formats et cadrages', 'Ouvrir le studio visuel en grand', () =>
+            ouvrirEspaceDedie('image_studio', { prompt })
+          )
+        );
+        const styles = [
+          { label: 'Minimaliste sombre', grad: 'linear-gradient(135deg,#0D0F12,#22344D)' },
+          { label: 'Affiche cinéma', grad: 'linear-gradient(135deg,#181216,#5C452D)' },
+          { label: 'Illustration épurée', grad: 'linear-gradient(135deg,#111A1E,#3B6B68)' },
+          { label: 'Photo studio', grad: 'linear-gradient(135deg,#14161A,#444A54)' },
+          { label: 'Bande dessinée', grad: 'linear-gradient(135deg,#1E151B,#7A4336)' },
+          { label: 'Néon', grad: 'linear-gradient(135deg,#09101E,#1A6A8C)' },
+        ];
+        let styleChoisi = styles[0].label;
+        const strip = document.createElement('div');
+        strip.className = 'idea-style-strip';
+        const styleButtons = [];
+        for (const s of styles) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `idea-style-btn${s.label === styleChoisi ? ' active' : ''}`;
+          const sw = document.createElement('div');
+          sw.className = 'idea-swatch';
+          sw.style.background = s.grad;
+          const lbl = document.createElement('div');
+          lbl.textContent = s.label;
+          b.appendChild(sw);
+          b.appendChild(lbl);
+          b.addEventListener('click', () => {
+            styleChoisi = s.label;
+            styleButtons.forEach((x) => x.classList.toggle('active', x === b));
+          });
+          styleButtons.push(b);
+          strip.appendChild(b);
+        }
+        wrap.appendChild(strip);
+
+        const card = document.createElement('div');
+        card.className = 'idea-card';
+        const row = document.createElement('div');
+        row.className = 'idea-row';
+        const wInput = creerInput('number', 1024, 'L', 'idea-num');
+        const hInput = creerInput('number', 1024, 'H', 'idea-num');
+        const formats = [
+          { label: 'Carré', w: 1024, h: 1024 },
+          { label: 'Vertical', w: 768, h: 1344 },
+          { label: 'Paysage', w: 1344, h: 768 },
+        ];
+        const fBtns = [];
+        for (const f of formats) {
+          const fb = document.createElement('button');
+          fb.type = 'button';
+          fb.className = `idea-chip${f.label === 'Carré' ? ' active' : ''}`;
+          fb.textContent = f.label;
+          fb.addEventListener('click', () => {
+            wInput.value = String(f.w);
+            hInput.value = String(f.h);
+            fBtns.forEach((x) => x.classList.toggle('active', x === fb));
+          });
+          fBtns.push(fb);
+          row.appendChild(fb);
+        }
+        row.appendChild(wInput);
+        row.appendChild(hInput);
+        card.appendChild(row);
+
+        const detail = creerInput('text', '', 'Précision à ajouter (lumière, couleur, texte…)');
+        card.appendChild(detail);
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'idea-btn idea-btn-primary';
+        go.textContent = 'Appliquer et créer';
+        go.addEventListener('click', () => {
+          const extra = detail.value.trim() ? `, ${detail.value.trim()}` : '';
+          soumettreDepuisCarte(
+            `Style ${styleChoisi} (${wInput.value}×${hInput.value})${extra} : ${prompt || 'visuel impactant'}`,
+            'image'
+          );
+        });
+        card.appendChild(go);
+        wrap.appendChild(card);
+      } else if (kind === 'media_edit') {
+        title.textContent = 'Actions rapides de montage (valeurs ajustables)';
+        wrap.appendChild(
+          creerBarreOuvertureEspace('Montage complet & presets', 'Ouvrir l’atelier montage en grand', () =>
+            ouvrirEspaceDedie('media_edit', { mediaName })
+          )
+        );
+        const prefix = mediaName ? `Sur « ${mediaName} », ` : 'Sur mon fichier, ';
+        const grid = document.createElement('div');
+        grid.className = 'idea-grid';
+
+        const mk = (heading, inputEl, btnLabel, buildPrompt) => {
+          const c = document.createElement('div');
+          c.className = 'idea-card';
+          const hd = document.createElement('div');
+          hd.className = 'idea-card-head';
+          hd.textContent = heading;
+          c.appendChild(hd);
+          c.appendChild(inputEl);
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'idea-btn';
+          b.textContent = btnLabel;
+          b.addEventListener('click', () => soumettreDepuisCarte(buildPrompt(), 'chat'));
+          c.appendChild(b);
+          return c;
+        };
+
+        const lightIn = creerInput('number', 25, 'Intensité %');
+        const silIn = creerInput('number', 0.6, 'Seuil en secondes');
+        silIn.step = '0.1';
+        const sndIn = creerInput('text', 'Ambiance douce', 'Musique ou chant d’oiseaux…');
+        const volIn = creerInput('number', 30, 'Volume %', 'idea-num');
+        const sndWrap = document.createElement('div');
+        sndWrap.className = 'idea-row';
+        sndWrap.appendChild(sndIn);
+        sndWrap.appendChild(volIn);
+        sndIn.style.flex = '1';
+        const hookIn = creerInput('text', '', 'Texte ou effet des 3 premières secondes…');
+
+        grid.appendChild(mk('Éclaircir l’image (%)', lightIn, 'Appliquer', () => `${prefix}éclaircis l’image de ${lightIn.value || 25}%.`));
+        grid.appendChild(mk('Couper les silences (s)', silIn, 'Appliquer', () => `${prefix}coupe les silences supérieurs à ${silIn.value || 0.6} seconde(s).`));
+        grid.appendChild(mk('Fond sonore & volume %', sndWrap, 'Ajouter', () => `${prefix}ajoute en fond sonore « ${sndIn.value.trim() || 'ambiance douce'} » à ${volIn.value || 30}% de volume.`));
+        grid.appendChild(mk('Dynamiser le début', hookIn, 'Appliquer', () => `${prefix}dynamise les 3 premières secondes${hookIn.value.trim() ? ` avec « ${hookIn.value.trim()} »` : ' avec une transition nette'}.`));
+        wrap.appendChild(grid);
+      } else if (kind === 'action_2min') {
+        title.textContent = 'Action de démarrage (modifiable)';
+        wrap.appendChild(
+          creerBarreOuvertureEspace('Passage à l’action & suivi', 'Ouvrir l’espace Accompagnement en grand', () =>
+            ouvrirEspaceDedie('action_2min', { prompt })
+          )
+        );
+        const card = document.createElement('div');
+        card.className = 'idea-card';
+        const head = document.createElement('div');
+        head.className = 'idea-card-head';
+        const timerDisp = document.createElement('span');
+        timerDisp.className = 'idea-timer';
+        let minutes = 10;
+        let secLeft = minutes * 60;
+        let timerId = null;
+        const paint = () => {
+          timerDisp.textContent = `${String(Math.floor(secLeft / 60)).padStart(2, '0')}:${String(secLeft % 60).padStart(2, '0')}`;
+        };
+        paint();
+        const tControls = document.createElement('div');
+        tControls.className = 'idea-row';
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'idea-btn';
+        startBtn.textContent = 'Lancer';
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'idea-btn';
+        resetBtn.textContent = 'Réinitialiser';
+        startBtn.addEventListener('click', () => {
+          if (timerId) {
+            clearInterval(timerId);
+            timerId = null;
+            startBtn.textContent = 'Lancer';
+            return;
+          }
+          startBtn.textContent = 'Pause';
+          timerId = window.setInterval(() => {
+            if (secLeft <= 1) {
+              clearInterval(timerId);
+              timerId = null;
+              secLeft = 0;
+              startBtn.textContent = 'Lancer';
+            } else {
+              secLeft -= 1;
+            }
+            paint();
+          }, 1000);
+        });
+        resetBtn.addEventListener('click', () => {
+          if (timerId) { clearInterval(timerId); timerId = null; startBtn.textContent = 'Lancer'; }
+          secLeft = minutes * 60;
+          paint();
+        });
+        tControls.appendChild(timerDisp);
+        tControls.appendChild(startBtn);
+        tControls.appendChild(resetBtn);
+        head.textContent = 'Minuteur en direct';
+        head.appendChild(tControls);
+        card.appendChild(head);
+
+        const actionIn = creerInput('text', String(prompt || '').slice(0, 90), 'Première micro-action…');
+        card.appendChild(actionIn);
+        const row = document.createElement('div');
+        row.className = 'idea-row';
+        const minIn = creerInput('number', 10, 'Min', 'idea-num');
+        minIn.addEventListener('change', () => {
+          minutes = Math.max(1, Math.min(90, Number(minIn.value) || 10));
+          if (timerId) { clearInterval(timerId); timerId = null; startBtn.textContent = 'Lancer'; }
+          secLeft = minutes * 60;
+          paint();
+        });
+        const stepIn = creerInput('number', 3, 'Étapes', 'idea-num');
+        const splitBtn = document.createElement('button');
+        splitBtn.type = 'button';
+        splitBtn.className = 'idea-btn';
+        splitBtn.textContent = 'Découper en étapes';
+        splitBtn.addEventListener('click', () => {
+          const n = Math.max(2, Math.min(6, Number(stepIn.value) || 3));
+          soumettreDepuisCarte(`Découpe « ${actionIn.value.trim() || prompt || 'mon objectif'} » en ${n} micro-étapes avec un premier bloc de ${minutes} minutes.`, 'chat');
+        });
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'idea-btn idea-btn-primary';
+        openBtn.textContent = 'Ouvrir mon espace';
+        openBtn.addEventListener('click', () => ouvrirPanneauAccompagnement(true, actionIn.value.trim() || prompt));
+        row.appendChild(minIn);
+        row.appendChild(stepIn);
+        row.appendChild(splitBtn);
+        row.appendChild(openBtn);
+        card.appendChild(row);
+        wrap.appendChild(card);
+      } else if (kind === 'planning_methods') {
+        title.textContent = 'Choisis une méthode et ajuste tes valeurs';
+        wrap.appendChild(
+          creerBarreOuvertureEspace('Organisation & révision complète', 'Ouvrir l’espace Accompagnement en grand', () =>
+            ouvrirEspaceDedie('planning_methods', { prompt })
+          )
+        );
+        const grid = document.createElement('div');
+        grid.className = 'idea-grid';
+
+        const c1 = document.createElement('div');
+        c1.className = 'idea-card';
+        const h1 = document.createElement('div'); h1.className = 'idea-card-head'; h1.textContent = 'Plan Si… alors…';
+        const siIn = creerInput('text', 'il est 18h', 'Si (moment / lieu)…');
+        const alIn = creerInput('text', 'j’ouvre mon support 2 min', 'Alors (action)…');
+        const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'idea-btn'; b1.textContent = 'Créer mon espace';
+        b1.addEventListener('click', () => ouvrirPanneauAccompagnement(true, `Si ${siIn.value.trim()}, alors ${alIn.value.trim()}.`));
+        c1.append(h1, siIn, alIn, b1);
+
+        const c2 = document.createElement('div');
+        c2.className = 'idea-card';
+        const h2 = document.createElement('div'); h2.className = 'idea-card-head'; h2.textContent = 'Blocs de focus';
+        const fRow = document.createElement('div'); fRow.className = 'idea-row';
+        const fMin = creerInput('number', 25, 'Focus', 'idea-num');
+        const pMin = creerInput('number', 5, 'Pause', 'idea-num');
+        const nbB = creerInput('number', 3, 'Blocs', 'idea-num');
+        fRow.append(fMin, pMin, nbB);
+        const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'idea-btn'; b2.textContent = 'Planifier';
+        b2.addEventListener('click', () => soumettreDepuisCarte(`Organise ${nbB.value || 3} bloc(s) de ${fMin.value || 25} min avec ${pMin.value || 5} min de pause pour : ${prompt || 'ma priorité'}.`, 'chat'));
+        c2.append(h2, fRow, b2);
+
+        const c3 = document.createElement('div');
+        c3.className = 'idea-card';
+        const h3 = document.createElement('div'); h3.className = 'idea-card-head'; h3.textContent = 'Rappel actif';
+        const sujIn = creerInput('text', String(prompt || '').slice(0, 60), 'Sujet à réviser…');
+        const qIn = creerInput('number', 5, 'Nb questions', 'idea-num');
+        const b3 = document.createElement('button'); b3.type = 'button'; b3.className = 'idea-btn'; b3.textContent = 'Lancer le test';
+        b3.addEventListener('click', () => soumettreDepuisCarte(`Prépare ${qIn.value || 5} questions de rappel actif sur : ${sujIn.value.trim() || prompt || 'mon cours'}.`, 'chat'));
+        c3.append(h3, sujIn, qIn, b3);
+
+        grid.append(c1, c2, c3);
+        wrap.appendChild(grid);
+      } else if (kind === 'text_tone') {
+        title.textContent = 'Ajuster le ton et la longueur';
+        wrap.appendChild(
+          creerBarreOuvertureEspace('8 tons, 6 formats et brouillon libre', 'Ouvrir l’espace rédaction en grand', () =>
+            ouvrirEspaceDedie('text_tone', { prompt, text: reply })
+          )
+        );
+        const card = document.createElement('div');
+        card.className = 'idea-card';
+        const row = document.createElement('div');
+        row.className = 'idea-row';
+        let tone = 'Plus direct';
+        const tBtns = [];
+        for (const t of ['Plus court', 'Plus direct', 'Plus chaleureux', 'Version accroche']) {
+          const tb = document.createElement('button');
+          tb.type = 'button';
+          tb.className = `idea-chip${t === tone ? ' active' : ''}`;
+          tb.textContent = t;
+          tb.addEventListener('click', () => {
+            tone = t;
+            tBtns.forEach((x) => x.classList.toggle('active', x === tb));
+          });
+          tBtns.push(tb);
+          row.appendChild(tb);
+        }
+        const wordsIn = creerInput('number', 60, 'Mots', 'idea-num');
+        row.appendChild(wordsIn);
+        card.appendChild(row);
+        const consIn = creerInput('text', '', 'Consigne (ex. tutoiement, sans jargon, vidéo courte…)');
+        card.appendChild(consIn);
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'idea-btn idea-btn-primary';
+        go.textContent = 'Réécrire';
+        go.addEventListener('click', () => {
+          const extra = consIn.value.trim() ? ` Contrainte : ${consIn.value.trim()}.` : '';
+          soumettreDepuisCarte(`Réécris en version « ${tone} », environ ${wordsIn.value || 60} mots maximum.${extra}\n${String(reply || '').slice(0, 320)}`, 'chat');
+        });
+        card.appendChild(go);
+        wrap.appendChild(card);
+      }
+
+      conteneur.appendChild(wrap);
     }
 
     function afficherSources(conteneur, sources) {
@@ -1011,21 +2050,31 @@
     const attachedImageName = document.getElementById('attachedImageName');
     const removeAttachedImageBtn = document.getElementById('removeAttachedImageBtn');
 
+    let mediaVideoAudioJoint = null;
     attachImageBtn.addEventListener('click', () => imageAttachInput.click());
     imageAttachInput.addEventListener('change', (ev) => {
       const file = ev.target.files?.[0];
-      if (!file || !file.type.startsWith('image/')) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        imageJointeDataUrl = String(reader.result || '');
+      if (!file) return;
+      if (file.type.startsWith('image/')) {
+        mediaVideoAudioJoint = null;
+        const reader = new FileReader();
+        reader.onload = () => {
+          imageJointeDataUrl = String(reader.result || '');
+          attachedImageName.textContent = file.name;
+          attachedImageBar.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      } else if (file.type.startsWith('video/') || file.type.startsWith('audio/')) {
+        imageJointeDataUrl = null;
+        mediaVideoAudioJoint = { name: file.name, kind: file.type.startsWith('video/') ? 'video' : 'audio' };
         attachedImageName.textContent = file.name;
         attachedImageBar.classList.remove('hidden');
-      };
-      reader.readAsDataURL(file);
+      }
       imageAttachInput.value = '';
     });
     removeAttachedImageBtn.addEventListener('click', () => {
       imageJointeDataUrl = null;
+      mediaVideoAudioJoint = null;
       attachedImageBar.classList.add('hidden');
     });
 
@@ -1090,7 +2139,9 @@
       const message = promptInput.value.trim();
       if (!message) return;
       const avaitImage = Boolean(imageJointeDataUrl);
+      const mediaJoint = mediaVideoAudioJoint;
       imageJointeDataUrl = null;
+      mediaVideoAudioJoint = null;
       attachedImageBar.classList.add('hidden');
 
       promptInput.value = '';
@@ -1099,6 +2150,15 @@
 
       const attente = ajouterMessage('assistant', 'Andrea réfléchit…');
       try {
+        // 0. Garde-fou de sécurité côté navigateur (avant tout appel ou génération)
+        const secClient = analyserSecuriteClient(message);
+        if (!secClient.autorise) {
+          attente.textContent = secClient.message;
+          afficherAlerteSecurite(attente, { avertissement: '', contacts: secClient.contacts });
+          void lireAvecVoix(secClient.message);
+          return;
+        }
+
         // 1. Le relais décide quels morceaux utiliser et prépare une recherche gratuite si utile
         const planRes = await appelerRelais({
           action:
@@ -1115,11 +2175,21 @@
           capacites: capacitesAppareil,
         });
 
+        // Blocage sécurité renvoyé par le relais
+        if (planRes?.securite?.bloque) {
+          attente.textContent = planRes.securite.message || 'Je ne peux pas répondre à cette demande.';
+          afficherAlerteSecurite(attente, { avertissement: '', contacts: planRes.securite.contactsAide });
+          void lireAvecVoix(attente.textContent);
+          return;
+        }
+
         const recherche = planRes?.recherche || null;
         const rechercheActive = Boolean(activeMode === 'search' || recherche?.effectuee || recherche?.limiteAtteinte);
+        const nePasCacher = Boolean(secClient.nePasCacher || planRes?.securite?.doitNePasMettreEnCache);
+        const avertissementSec = planRes?.securite?.avertissementPii || secClient.avertissement || '';
 
-        // Réponse déjà en cache Supabase : restitution immédiate (hors recherche)
-        if (planRes?.cacheReponse && activeMode === 'chat' && !avaitImage && !rechercheActive) {
+        // Réponse déjà en cache Supabase : restitution immédiate (hors recherche & hors données sensibles)
+        if (planRes?.cacheReponse && activeMode === 'chat' && !avaitImage && !rechercheActive && !nePasCacher) {
           attente.textContent = planRes.cacheReponse;
           history.push({ role: 'user', content: message });
           history.push({ role: 'assistant', content: planRes.cacheReponse });
@@ -1171,6 +2241,8 @@
           img.alt = 'Visuel créé par Andrea';
           img.className = 'generated-img';
           attente.appendChild(img);
+          if (avertissementSec) afficherAlerteSecurite(attente, { avertissement: avertissementSec, contacts: [] });
+          afficherIdeesContextuelles(attente, { kind: 'image_studio', prompt: message, reply: '' });
         } else if (activeMode === 'video') {
           const plan = await genererPlanVideoLocal({
             message,
@@ -1217,11 +2289,13 @@
             planRes?.plan?.instructions ||
             'Tu es Andrea. Ne reprends jamais la demande de la personne entre guillemets. Cite au plus un biais cognitif ou méthode prouvée naturellement.';
 
-          const instructionsFinales = recherche?.contextePrompt
-            ? `${instructionsBase}\n\n${recherche.contextePrompt}`
-            : instructionsBase;
+          const instructionsFinales = [
+            instructionsBase,
+            secClient.notePrudence || '',
+            recherche?.contextePrompt || '',
+          ].filter(Boolean).join('\n\n');
 
-          const reply = await genererStreamingLocal({
+          const replyRaw = await genererStreamingLocal({
             message,
             instructions: instructionsFinales,
             history,
@@ -1231,12 +2305,18 @@
               feed.scrollTop = feed.scrollHeight;
             },
           });
+          const reply = nettoyerSortieTexte(replyRaw) || replyRaw;
+          attente.textContent = reply;
+
+          if (avertissementSec) {
+            afficherAlerteSecurite(attente, { avertissement: avertissementSec, contacts: [] });
+          }
 
           if (recherche?.sources?.length) {
             afficherSources(attente, recherche.sources);
           }
 
-          if (reply && planRes?.ok && !avaitImage && !rechercheActive) {
+          if (reply && planRes?.ok && !avaitImage && !rechercheActive && !nePasCacher) {
             void appelerRelais({
               action: 'cache_ecrire',
               message,
@@ -1245,17 +2325,19 @@
             });
           }
 
-          if (
-            activeMode === 'chat' &&
-            /(sport|révis|revis|concentr|focus|habitude|procrastin|repousse|organis|sommeil|budget|stress|m'y mettre|je n'arrive pas|j'ai du mal|espace)/i.test(message)
-          ) {
-            const offer = document.createElement('button');
-            offer.type = 'button';
-            offer.className = 'offer-btn';
-            offer.textContent = 'Ouvrir mon espace de concentration';
-            offer.addEventListener('click', () => ouvrirPanneauAccompagnement(true, message));
-            attente.appendChild(document.createElement('br'));
-            attente.appendChild(offer);
+          const ideeKind = detecterIdeeContextuelle({
+            text: message,
+            aImage: avaitImage,
+            aMediaVideoAudio: Boolean(mediaJoint),
+            modeActuel: activeMode,
+          });
+          if (ideeKind) {
+            afficherIdeesContextuelles(attente, {
+              kind: ideeKind,
+              prompt: message,
+              reply,
+              mediaName: mediaJoint?.name,
+            });
           }
 
           history.push({ role: 'user', content: message });
